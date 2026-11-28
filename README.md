@@ -1,5 +1,7 @@
 # Grocery Planner App
 
+[![Flutter CI](https://github.com/KayesAshfaQ/grocery_planner_app/actions/workflows/ci.yml/badge.svg)](https://github.com/KayesAshfaQ/grocery_planner_app/actions/workflows/ci.yml)
+
 A comprehensive grocery planning and tracking application built with Flutter using Clean Architecture.
 
 ## Table of Contents

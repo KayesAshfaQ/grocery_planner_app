@@ -44,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Registered Schedule and Reports data sources, repositories, consolidated use cases, services, and factory BLoCs in `lib/core/di/service_locator.dart`
 - Configured Android core library desugaring (`desugar_jdk_libs:2.1.4`), notification permissions/receivers, calendar `<queries>` intent, and iOS `NSCalendarsUsageDescription`
 - Added dependencies: `fl_chart`, `flutter_local_notifications`, `timezone`, `add_2_calendar`, `mocktail`
+- Added GitHub Actions CI (`.github/workflows/ci.yml`) for analyzer, unit/BLoC test coverage, Android test APK, and iOS no-codesign builds
+- Added GitHub Actions Release CD (`.github/workflows/release.yml`) for tag-triggered APK/AAB builds with `key.properties` signing support and automated GitHub Releases from `CHANGELOG.md`
 
 ## [1.0.0] - 2025-10-22
 
