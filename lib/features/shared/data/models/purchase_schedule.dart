@@ -1,4 +1,4 @@
-import 'package:floor/floor.dart';
+import 'package:floor_community/floor.dart';
 import 'package:grocery_planner_app/core/db/converter/date_time_converter.dart';
 
 /// Database model for scheduled purchases

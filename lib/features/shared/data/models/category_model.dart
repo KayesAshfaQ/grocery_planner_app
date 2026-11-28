@@ -1,4 +1,4 @@
-import 'package:floor/floor.dart';
+import 'package:floor_community/floor.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/category.dart';
 
 /// Database model for categories of grocery items

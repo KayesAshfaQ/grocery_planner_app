@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:floor/floor.dart';
+import 'package:floor_community/floor.dart';
 // ignore: depend_on_referenced_packages
 import 'package:sqflite/sqflite.dart' as sqflite;
 // Import the core database models

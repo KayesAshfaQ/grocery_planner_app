@@ -1,4 +1,4 @@
-import 'package:floor/floor.dart';
+import 'package:floor_community/floor.dart';
 import 'package:grocery_planner_app/features/shared/data/models/purchase_item_model.dart';
 import 'package:grocery_planner_app/features/shared/data/models/purchase_list_model.dart';
 

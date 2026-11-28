@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Allow Grocery Planner to add your scheduled shopping trips to your calendar.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Allow Grocery Planner to save scheduled shopping trips to your calendar.</string>
 </dict>
 </plist>
