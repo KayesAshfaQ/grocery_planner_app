@@ -1,0 +1,68 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- **Shopping Schedule Feature** (`lib/features/schedule/`):
+  - Full schedule CRUD linked to existing purchase lists (`SchedulePage` with `Upcoming` / `Completed` tabs, `ScheduleDetailPage`, `ScheduleCard`, and unified `ScheduleFormBottomSheet`)
+  - Store address, planning notes, completion toggling, and quick navigation to the linked purchase list editor
+  - Local shopping reminder notifications via `LocalNotificationService` (`flutter_local_notifications` + `timezone`) with lead-time presets (30 min, 1 hr, 1 day, or custom time) respecting user notification settings
+  - Device calendar export via `DeviceCalendarExportService` (`add_2_calendar`)
+  - 32 unit and BLoC tests covering repository notification coordination and `ScheduleBloc` state transitions
+- **Reports & Analytics Feature** (`lib/features/reports/`):
+  - `ReportsPage` with `Weekly` / `Monthly` period toggle and previous/next period navigation
+  - Summary KPI cards (Total Spent, Budget Utilization %, Purchased Items, Completed Lists) formatted using `UserSettingsService.defaultCurrency`
+  - Interactive `fl_chart` `BarChart` for weekly (daily Mon–Sun) and monthly (W1–W5) spending trends
+  - Interactive `fl_chart` donut `PieChart` with touch highlight and sorted legend for category spending breakdown (with `Uncategorized` fallback)
+  - Real-time auto-refresh via `AppEventBus` when purchase lists or items change
+  - 13 unit and BLoC tests covering analytics aggregation, date boundary clamping, and `ReportsBloc` behavior
+- **Shared Navigation Component**:
+  - Reusable `SettingsActionButton` widget for AppBar navigation to `/settings`
+
+### Changed
+
+- Replaced the `Settings` bottom navigation tab in `Dashboard` with **Reports** (`Grocery List`, `Catalog`, `Category`, `Schedule`, `Reports`)
+- Moved `SettingsPage` to a top-level root route (`/settings` on `_rootNavigatorKey`) accessible via AppBar settings icon across all tabs
+- Upgraded `AppDatabase` from version 1 to version 2 with safe SQLite `Migration(1, 2)` updating `purchase_schedules` (`notify_at` nullable, added `store_address`, `note`, `is_completed`)
+- Migrated Floor ORM dependencies to `floor_community` and `floor_generator_community` for Flutter 3.50 / Dart 3.14 compatibility
+- Replaced stale Flutter counter smoke test in `test/widget_test.dart` with an `AppTheme` smoke test
+
+### Removed
+
+- Obsolete placeholder pages `lib/features/dashboard/presentation/pages/schedule_page.dart` and `lib/features/dashboard/presentation/pages/reports_page.dart`
+
+### Technical
+
+- Added `ScheduleDao` and batch `PurchaseDao.getAllItems()` query and regenerated `lib/core/db/app_database.g.dart`
+- Added injectable `NotificationService` and `CalendarExportService` abstractions in `lib/core/services/` and initialized notifications in `initAppServices()`
+- Registered Schedule and Reports data sources, repositories, consolidated use cases, services, and factory BLoCs in `lib/core/di/service_locator.dart`
+- Configured Android core library desugaring (`desugar_jdk_libs:2.1.4`), notification permissions/receivers, calendar `<queries>` intent, and iOS `NSCalendarsUsageDescription`
+- Added dependencies: `fl_chart`, `flutter_local_notifications`, `timezone`, `add_2_calendar`, `mocktail`
+
+## [1.0.0] - 2025-10-22
+
+### Added
+
+- **Purchase List Management**: Create and update purchase lists with budget and currency, add single or bulk catalog items, update quantities and unit prices, mark items as purchased, auto-update list completion status, and track spending with a color-coded budget progress bar
+- **Catalog Management**: Full CRUD for master catalog items with category linkage, default units, and shared delete confirmation dialog
+- **Category Management**: Full CRUD with custom icons serialized via `CategoryIconUtils` and resolved from tree-shake-safe generated icon packs
+- **Settings System**: Persistent user preferences via `SharedPreferences`, `SettingsBloc`, and cross-app `UserSettingsService`
+- **Documentation**: `ARCHITECTURE.md`, `DEVELOPMENT.md`, `FEATURES.md`, `CONTRIBUTING.md`, `PRODUCT_REQUIREMENTS.md`, `SOFTWARE_REQUIREMENTS_SPECIFICATION.md`, and `FLUTTER_ARCHITECTURE_GUIDE.md`
+
+### Changed
+
+- Refactored routing to `GoRouter` `StatefulShellRoute.indexedStack` with `Dashboard` shell
+- Normalized `PurchaseItem` schema by replacing embedded `CatalogItem` with `catalogId` foreign key and removing redundant `totalPrice` field (3NF)
+- Adopted flicker-free direct BLoC state updates and unified Add/Edit form bottom sheets
+
+### Technical
+
+- Implemented `AppEventBus` singleton for reactive cross-BLoC synchronization
+- Extracted service bootstrap into `lib/core/services/app_service.dart`
+- Set up GetIt dependency injection (`lib/core/di/service_locator.dart`) and Floor SQLite local database (`grocery_app.db`)

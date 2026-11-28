@@ -134,12 +134,14 @@ Customize app behavior and appearance.
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Purchase List Management | ✅ Complete | Core functionality implemented |
-| Catalog Management | ✅ Complete | With search and filtering |
+| Purchase List Management | ✅ Complete | Core functionality implemented (delete list fix tracked in #15) |
+| Catalog Management | ✅ Complete | CRUD implemented (search & icon support tracked in #17/#18) |
 | Category Management | ✅ Complete | Custom icons supported |
-| Shopping Schedule | 🚧 In Progress | Notifications pending |
-| Reports & Analytics | 🚧 In Progress | Basic charts implemented |
-| Settings | ✅ Complete | Theme and preferences |
+| Shopping Schedule | ✅ Complete | CRUD, list linking, local reminders & device calendar export |
+| Reports & Analytics | ✅ Complete | Weekly/monthly spending bar charts & category breakdown donut chart (price-trend graph planned) |
+| Settings | 🚧 Partial | Default currency active; theme & notification toggles planned |
+| Recipes | 📋 Planned | Database schema ready (Sprint 5) |
+| AI Agent Suggestions | 📋 Planned | Smart shopping & budget suggestions (Sprint 4) |
 | Barcode Scanner | 📋 Planned | Future enhancement |
 | Cloud Sync | 📋 Planned | Future enhancement |
 
