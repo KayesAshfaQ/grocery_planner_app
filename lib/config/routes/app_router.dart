@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/features/catalog/presentation/pages/catalog_page.dart';
 import 'package:grocery_planner_app/features/category/presentation/pages/category_page.dart';
 import 'package:grocery_planner_app/features/dashboard/presentation/pages/dashboard.dart';
-import 'package:grocery_planner_app/features/dashboard/presentation/pages/schedule_page.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_editor_page.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_page.dart';
+import 'package:grocery_planner_app/features/reports/presentation/pages/reports_page.dart';
+import 'package:grocery_planner_app/features/schedule/presentation/pages/schedule_detail_page.dart';
+import 'package:grocery_planner_app/features/schedule/presentation/pages/schedule_page.dart';
 import 'package:grocery_planner_app/features/settings/presentation/pages/settings_page.dart';
 
 // Create keys for `root` & `section` navigator avoiding unnecessary rebuilds
@@ -99,20 +101,24 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: SchedulePage.routePath,
-                pageBuilder: (context, state) => const NoTransitionPage(
-                  child: SchedulePage(),
+                pageBuilder: (context, state) => NoTransitionPage(
+                  child: SchedulePage.create(),
                 ),
                 routes: [
                   GoRoute(
-                    path: ':id',
+                    path: ScheduleDetailPage.routePath,
+                    parentNavigatorKey: _rootNavigatorKey,
                     builder: (context, state) {
-                      final id = state.pathParameters['id'];
-                      return Scaffold(
-                        body: Center(
-                          child: Text(
-                              'Schedule Detail Screen for ID: $id - Implement me'),
-                        ),
-                      );
+                      final scheduleId =
+                          int.tryParse(state.pathParameters['id'] ?? '');
+                      if (scheduleId == null) {
+                        return const Scaffold(
+                          body: Center(
+                            child: Text('Invalid Schedule ID'),
+                          ),
+                        );
+                      }
+                      return ScheduleDetailPage.create(id: scheduleId);
                     },
                   ),
                 ],
@@ -120,18 +126,25 @@ class AppRouter {
             ],
           ),
 
-          // Settings Branch
+          // Reports & Analytics Branch
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: SettingsPage.routePath,
-                pageBuilder: (context, state) => const NoTransitionPage(
-                  child: SettingsPage(),
+                path: ReportsPage.routePath,
+                pageBuilder: (context, state) => NoTransitionPage(
+                  child: ReportsPage.create(),
                 ),
               ),
             ],
           ),
         ],
+      ),
+
+      // Top-level Settings route (opened via AppBar settings icon)
+      GoRoute(
+        path: SettingsPage.routePath,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const SettingsPage(),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(
