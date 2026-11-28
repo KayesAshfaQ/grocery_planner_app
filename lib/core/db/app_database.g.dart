@@ -78,13 +78,15 @@ class _$AppDatabase extends AppDatabase {
 
   PurchaseDao? _purchaseDaoInstance;
 
+  ScheduleDao? _scheduleDaoInstance;
+
   Future<sqflite.Database> open(
     String path,
     List<Migration> migrations, [
     Callback? callback,
   ]) async {
     final databaseOptions = sqflite.OpenDatabaseOptions(
-      version: 1,
+      version: 2,
       onConfigure: (database) async {
         await database.execute('PRAGMA foreign_keys = ON');
         await callback?.onConfigure?.call(database);
@@ -112,7 +114,7 @@ class _$AppDatabase extends AppDatabase {
         await database.execute(
             'CREATE TABLE IF NOT EXISTS `purchase_price_history` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `item_id` INTEGER, `price` REAL NOT NULL, `recorded_at` TEXT NOT NULL)');
         await database.execute(
-            'CREATE TABLE IF NOT EXISTS `purchase_schedules` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `list_id` INTEGER NOT NULL, `market_date` INTEGER NOT NULL, `notify_at` INTEGER NOT NULL)');
+            'CREATE TABLE IF NOT EXISTS `purchase_schedules` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `list_id` INTEGER NOT NULL, `market_date` INTEGER NOT NULL, `notify_at` INTEGER, `store_address` TEXT, `note` TEXT, `is_completed` INTEGER NOT NULL)');
         await database.execute(
             'CREATE TABLE IF NOT EXISTS `purchase_locations` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `list_id` INTEGER NOT NULL, `latitude` REAL, `longitude` REAL, `address` TEXT)');
         await database.execute(
@@ -140,6 +142,11 @@ class _$AppDatabase extends AppDatabase {
   @override
   PurchaseDao get purchaseDao {
     return _purchaseDaoInstance ??= _$PurchaseDao(database, changeListener);
+  }
+
+  @override
+  ScheduleDao get scheduleDao {
+    return _scheduleDaoInstance ??= _$ScheduleDao(database, changeListener);
   }
 }
 
@@ -590,6 +597,22 @@ class _$PurchaseDao extends PurchaseDao {
   }
 
   @override
+  Future<List<PurchaseItemModel>> getAllItems() async {
+    return _queryAdapter.queryList(
+        'SELECT * FROM purchase_list_items ORDER BY id DESC',
+        mapper: (Map<String, Object?> row) => PurchaseItemModel(
+            id: row['id'] as int?,
+            listId: row['list_id'] as int,
+            catalogId: row['catalog_id'] as int?,
+            customName: row['custom_name'] as String?,
+            quantity: row['quantity'] as double,
+            unitPrice: row['unit_price'] as double?,
+            note: row['note'] as String?,
+            isPurchased: (row['is_purchased'] as int) != 0,
+            purchasedAt: row['purchased_at'] as String?));
+  }
+
+  @override
   Future<List<PurchaseItemModel>> getAllItemsByListId(int listId) async {
     return _queryAdapter.queryList(
         'SELECT * FROM purchase_list_items WHERE list_id = ?1 ORDER BY id DESC',
@@ -668,6 +691,116 @@ class _$PurchaseDao extends PurchaseDao {
   @override
   Future<void> deleteItem(PurchaseItemModel item) async {
     await _purchaseItemModelDeletionAdapter.delete(item);
+  }
+}
+
+class _$ScheduleDao extends ScheduleDao {
+  _$ScheduleDao(
+    this.database,
+    this.changeListener,
+  )   : _queryAdapter = QueryAdapter(database),
+        _purchaseScheduleModelInsertionAdapter = InsertionAdapter(
+            database,
+            'purchase_schedules',
+            (PurchaseScheduleModel item) => <String, Object?>{
+                  'id': item.id,
+                  'list_id': item.listId,
+                  'market_date': _dateTimeConverter.encode(item.marketDate),
+                  'notify_at': _nullableDateTimeConverter.encode(item.notifyAt),
+                  'store_address': item.storeAddress,
+                  'note': item.note,
+                  'is_completed': item.isCompleted ? 1 : 0
+                }),
+        _purchaseScheduleModelUpdateAdapter = UpdateAdapter(
+            database,
+            'purchase_schedules',
+            ['id'],
+            (PurchaseScheduleModel item) => <String, Object?>{
+                  'id': item.id,
+                  'list_id': item.listId,
+                  'market_date': _dateTimeConverter.encode(item.marketDate),
+                  'notify_at': _nullableDateTimeConverter.encode(item.notifyAt),
+                  'store_address': item.storeAddress,
+                  'note': item.note,
+                  'is_completed': item.isCompleted ? 1 : 0
+                });
+
+  final sqflite.DatabaseExecutor database;
+
+  final StreamController<String> changeListener;
+
+  final QueryAdapter _queryAdapter;
+
+  final InsertionAdapter<PurchaseScheduleModel>
+      _purchaseScheduleModelInsertionAdapter;
+
+  final UpdateAdapter<PurchaseScheduleModel>
+      _purchaseScheduleModelUpdateAdapter;
+
+  @override
+  Future<List<PurchaseScheduleModel>> getAllSchedules() async {
+    return _queryAdapter.queryList(
+        'SELECT * FROM purchase_schedules ORDER BY is_completed ASC, market_date ASC',
+        mapper: (Map<String, Object?> row) => PurchaseScheduleModel(
+            id: row['id'] as int?,
+            listId: row['list_id'] as int,
+            marketDate: _dateTimeConverter.decode(row['market_date'] as int),
+            notifyAt:
+                _nullableDateTimeConverter.decode(row['notify_at'] as int?),
+            storeAddress: row['store_address'] as String?,
+            note: row['note'] as String?,
+            isCompleted: (row['is_completed'] as int) != 0));
+  }
+
+  @override
+  Future<PurchaseScheduleModel?> getScheduleById(int id) async {
+    return _queryAdapter.query('SELECT * FROM purchase_schedules WHERE id = ?1',
+        mapper: (Map<String, Object?> row) => PurchaseScheduleModel(
+            id: row['id'] as int?,
+            listId: row['list_id'] as int,
+            marketDate: _dateTimeConverter.decode(row['market_date'] as int),
+            notifyAt:
+                _nullableDateTimeConverter.decode(row['notify_at'] as int?),
+            storeAddress: row['store_address'] as String?,
+            note: row['note'] as String?,
+            isCompleted: (row['is_completed'] as int) != 0),
+        arguments: [id]);
+  }
+
+  @override
+  Future<List<PurchaseScheduleModel>> getSchedulesByListId(int listId) async {
+    return _queryAdapter.queryList(
+        'SELECT * FROM purchase_schedules WHERE list_id = ?1 ORDER BY market_date ASC',
+        mapper: (Map<String, Object?> row) => PurchaseScheduleModel(id: row['id'] as int?, listId: row['list_id'] as int, marketDate: _dateTimeConverter.decode(row['market_date'] as int), notifyAt: _nullableDateTimeConverter.decode(row['notify_at'] as int?), storeAddress: row['store_address'] as String?, note: row['note'] as String?, isCompleted: (row['is_completed'] as int) != 0),
+        arguments: [listId]);
+  }
+
+  @override
+  Future<List<PurchaseScheduleModel>> getUpcomingSchedules(
+      int fromMillis) async {
+    return _queryAdapter.queryList(
+        'SELECT * FROM purchase_schedules WHERE is_completed = 0 AND market_date >= ?1 ORDER BY market_date ASC',
+        mapper: (Map<String, Object?> row) => PurchaseScheduleModel(id: row['id'] as int?, listId: row['list_id'] as int, marketDate: _dateTimeConverter.decode(row['market_date'] as int), notifyAt: _nullableDateTimeConverter.decode(row['notify_at'] as int?), storeAddress: row['store_address'] as String?, note: row['note'] as String?, isCompleted: (row['is_completed'] as int) != 0),
+        arguments: [fromMillis]);
+  }
+
+  @override
+  Future<void> deleteScheduleById(int id) async {
+    await _queryAdapter.queryNoReturn(
+        'DELETE FROM purchase_schedules WHERE id = ?1',
+        arguments: [id]);
+  }
+
+  @override
+  Future<int> insertSchedule(PurchaseScheduleModel schedule) {
+    return _purchaseScheduleModelInsertionAdapter.insertAndReturnId(
+        schedule, OnConflictStrategy.abort);
+  }
+
+  @override
+  Future<void> updateSchedule(PurchaseScheduleModel schedule) async {
+    await _purchaseScheduleModelUpdateAdapter.update(
+        schedule, OnConflictStrategy.abort);
   }
 }
 

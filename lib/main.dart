@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:grocery_planner_app/config/routes/app_router.dart';
 import 'package:grocery_planner_app/config/theme/app_theme.dart';
 import 'package:grocery_planner_app/core/db/app_database.dart';
+import 'package:grocery_planner_app/core/db/migrations/migration_1_to_2.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 
 import 'core/services/app_service.dart';
@@ -22,8 +23,9 @@ Future<void> main() async {
   ]);
 
   // Initialize database
-  final database =
-      await $FloorAppDatabase.databaseBuilder('grocery_app.db').build();
+  final database = await $FloorAppDatabase
+      .databaseBuilder('grocery_app.db')
+      .addMigrations([migration1to2]).build();
 
   // Initialize service locator
   await initServiceLocator(database);

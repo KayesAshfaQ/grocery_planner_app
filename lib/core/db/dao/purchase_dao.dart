@@ -50,6 +50,10 @@ abstract class PurchaseDao {
       'SELECT * FROM purchase_lists WHERE created_at >= :monthStart ORDER BY created_at DESC')
   Future<List<PurchaseListModel>> getListsCreatedThisMonth(int monthStart);
 
+  /// Get all purchase items across all lists (used for analytics aggregation)
+  @Query('SELECT * FROM purchase_list_items ORDER BY id DESC')
+  Future<List<PurchaseItemModel>> getAllItems();
+
   /// Get all purchase items by list ID
   @Query(
       'SELECT * FROM purchase_list_items WHERE list_id = :listId ORDER BY id DESC')
