@@ -90,7 +90,7 @@ class AppBottomSheet extends StatefulWidget {
       isDismissible: isDismissible,
       enableDrag: enableDrag,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) => child,
     );
@@ -170,13 +170,15 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return SafeArea(
-      child: WillPopScope(
-        onWillPop: () async {
-          if (widget.onDismiss != null) {
+      child: PopScope(
+        canPop: true,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop && widget.onDismiss != null) {
             widget.onDismiss!();
           }
-          return true;
         },
         child: Container(
           constraints: BoxConstraints(
@@ -187,7 +189,9 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
             left: 16,
             right: 16,
             // Add padding to avoid keyboard overlap
-            bottom: widget.isScrollControlled ? MediaQuery.of(context).viewInsets.bottom + 8 : 8,
+            bottom: widget.isScrollControlled
+                ? MediaQuery.of(context).viewInsets.bottom + 8
+                : 8,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -200,7 +204,7 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: Colors.grey[300],
+                    color: theme.colorScheme.outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
