@@ -285,32 +285,32 @@ class PurchaseListEditorBloc
     }
 
     final currentState = state as PurchaseListEditorLoadedState;
-    // emit(PurchaseListEditorLoadingState());
-
     final result = await updatePurchaseItemUsecase(event.item);
-    result.fold(
-      (failure) =>
-          emit(PurchaseListEditorErrorState(message: failure.toString())),
-      (updatedItem) async {
-        // ✅ EFFICIENT: Update existing loaded state by replacing the item
-        final currentItems = currentState.purchaseList?.purchaseItems ?? [];
-        final updatedItems = currentItems.map((item) {
-          return item.id == updatedItem.id ? updatedItem : item;
-        }).toList();
-        final updatedPurchaseList =
-            currentState.purchaseList?.copyWith(purchaseItems: updatedItems);
 
-        emit(currentState.copyWith(purchaseList: updatedPurchaseList));
+    if (result.isLeft()) {
+      final failure = result.fold((l) => l, (_) => null);
+      emit(PurchaseListEditorErrorState(message: failure.toString()));
+      return;
+    }
 
-        // 🔧 FIX: Update purchase list completion status
-        if (updatedPurchaseList != null) {
-          await _updatePurchaseListCompletionStatus(updatedPurchaseList);
-        }
+    final updatedItem = result.getOrElse(() => event.item);
+    final currentItems = currentState.purchaseList?.purchaseItems ?? [];
+    final updatedItems = currentItems.map((item) {
+      return item.id == updatedItem.id ? updatedItem : item;
+    }).toList();
+    var updatedPurchaseList =
+        currentState.purchaseList?.copyWith(purchaseItems: updatedItems);
 
-        // 🔥 Fire existing BLoC event to notify main purchase list page to refresh
-        _eventBus.fire(UpdatePurchaseItemEvent(item: updatedItem));
-      },
-    );
+    if (updatedPurchaseList != null) {
+      await _updatePurchaseListCompletionStatus(updatedPurchaseList);
+      final isAllItemsPurchased = updatedItems.isNotEmpty &&
+          updatedItems.every((item) => item.isPurchased);
+      updatedPurchaseList =
+          updatedPurchaseList.copyWith(isCompleted: isAllItemsPurchased);
+    }
+
+    emit(currentState.copyWith(purchaseList: updatedPurchaseList));
+    _eventBus.fire(UpdatePurchaseItemEvent(item: updatedItem));
   }
 
   @override

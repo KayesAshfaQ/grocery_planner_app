@@ -36,8 +36,11 @@ abstract class PurchaseRepository {
   Future<Either<AppException, PurchaseList>> updatePurchaseList(
       PurchaseList item);
 
-  /// Delete a purchase list
+  /// Delete a purchase list and cascade linked items & schedules
   Future<Either<AppException, void>> deletePurchaseList(int id);
+
+  /// Count schedules linked to [listId] for user warnings before deletion
+  Future<Either<AppException, int>> getLinkedScheduleCount(int listId);
 
   /// Mark a purchase list as purchased with optional actual price
   Future<Either<AppException, PurchaseItem>> markItemAsPurchased(String id,

@@ -25,7 +25,7 @@ class GetPurchaseListsByStatusEvent extends PurchaseListEvent {
 }
 
 /// Event to update an existing purchase item
-class UpdatePurchaseListEvent extends PurchaseListEvent {
+class UpdatePurchaseListEvent extends PurchaseListEvent implements AppEvent {
   /// The purchase item to be updated
   final PurchaseList item;
 
@@ -49,7 +49,7 @@ class AddPurchaseListEvent extends PurchaseListEvent implements AppEvent {
 }
 
 /// Event to remove a purchase list
-class RemovePurchaseListEvent extends PurchaseListEvent {
+class RemovePurchaseListEvent extends PurchaseListEvent implements AppEvent {
   /// The ID of the purchase list to remove
   final int id;
 

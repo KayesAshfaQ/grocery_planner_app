@@ -1,28 +1,28 @@
 import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
-import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
-import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/add_purchase_list_usecase.dart';
-import 'package:grocery_planner_app/features/purchase_list/domain/usecases/remove_purchase_list_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/get_purchase_list_usecase.dart';
+import 'package:grocery_planner_app/features/purchase_list/domain/usecases/remove_purchase_list_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/update_purchase_list_usecase.dart';
+import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
+import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 
 part 'purchase_list_event.dart';
 part 'purchase_list_state.dart';
 
-/// BLoC for managing grocery item operations
+/// BLoC for managing grocery list operations
 class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
   final GetPurchaseListUsecase getAllPurchaseListUseCase;
   final AddPurchaseListUsecase addPurchaseListUsecase;
   final RemovePurchaseListUsecase removePurchaseListUsecase;
   final UpdatePurchaseListUsecase updatePurchaseListUsecase;
   final AppEventBus _eventBus;
-  late final StreamSubscription _eventSubscription;
+  late final StreamSubscription<AppEvent> _eventSubscription;
 
-  /// Creates a new GroceryBloc
   PurchaseListBloc({
     required this.getAllPurchaseListUseCase,
     required this.addPurchaseListUsecase,
@@ -37,14 +37,12 @@ class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
     on<UpdatePurchaseListEvent>(_onUpdatePurchaseList);
     on<RemovePurchaseListEvent>(_onRemovePurchaseList);
 
-    // Subscribe to events from the event bus
     _eventSubscription = _eventBus.stream.listen((event) {
-      // Refresh the list when any purchase-related operation happens
-      // This is a simple, robust approach that works with any editor changes
       if (event is AddItemToPurchaseListEvent ||
           event is RemoveItemFromPurchaseListEvent ||
           event is UpdatePurchaseItemEvent ||
-          event is AddMultipleItemsToPurchaseListEvent) {
+          event is AddMultipleItemsToPurchaseListEvent ||
+          event is ScheduleChangedAppEvent) {
         add(GetAllPurchaseItemsEvent());
       }
     });
@@ -60,7 +58,6 @@ class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
     GetAllPurchaseItemsEvent event,
     Emitter<PurchaseListState> emit,
   ) async {
-    // Only emit loading state if we don't have data yet
     if (state is! PurchaseListLoadedState) {
       emit(PurchaseListLoadingState());
     }
@@ -88,22 +85,21 @@ class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
     AddPurchaseListEvent event,
     Emitter<PurchaseListState> emit,
   ) async {
-    emit(PurchaseListLoadingState());
+    final loadedBefore =
+        state is PurchaseListLoadedState ? state as PurchaseListLoadedState : null;
+    if (loadedBefore == null) {
+      emit(PurchaseListLoadingState());
+    }
+
     final result = await addPurchaseListUsecase(event.item);
     result.fold(
       (failure) => emit(PurchaseListErrorState(message: failure.toString())),
       (purchaseList) {
-        // Notify other blocs about the new list through the event bus
-        // _eventBus.fire(AddPurchaseListEvent(item: purchaseList));
-
-        // Only update if we have a loaded state
-        if (state is PurchaseListLoadedState) {
-          final currentState = state as PurchaseListLoadedState;
-          // final updatedLists = List<PurchaseList>.from(currentState.items)..add(purchaseList);
-          final updatedLists = [...currentState.items, purchaseList];
+        _eventBus.fire(AddPurchaseListEvent(item: purchaseList));
+        if (loadedBefore != null) {
+          final updatedLists = [purchaseList, ...loadedBefore.items];
           emit(PurchaseListLoadedState(items: updatedLists));
         } else {
-          // If state is not loaded, trigger a full reload
           add(GetAllPurchaseItemsEvent());
         }
       },
@@ -114,22 +110,22 @@ class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
     UpdatePurchaseListEvent event,
     Emitter<PurchaseListState> emit,
   ) async {
-    // Perform the actual update operation
     final result = await updatePurchaseListUsecase(event.item);
     result.fold(
       (failure) {
-        // Revert UI state on error
         if (state is PurchaseListLoadedState) {
           emit(PurchaseListErrorState(message: failure.toString()));
-          add(GetAllPurchaseItemsEvent()); // Refresh to get correct state
+          add(GetAllPurchaseItemsEvent());
+        } else {
+          emit(PurchaseListErrorState(message: failure.toString()));
         }
       },
       (updatedList) {
-        // Use efficient state updates - avoid loading state for better UX
+        _eventBus.fire(UpdatePurchaseListEvent(item: updatedList));
         if (state is PurchaseListLoadedState) {
           final currentState = state as PurchaseListLoadedState;
           final updatedLists = currentState.items
-              .map((list) => list.id == event.item.id ? event.item : list)
+              .map((list) => list.id == updatedList.id ? updatedList : list)
               .toList();
           emit(PurchaseListLoadedState(items: updatedLists));
         }
@@ -141,18 +137,18 @@ class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
     RemovePurchaseListEvent event,
     Emitter<PurchaseListState> emit,
   ) async {
-    // Perform the actual delete operation
     final result = await removePurchaseListUsecase(event.id);
     result.fold(
       (failure) {
-        // Revert UI state on error
         if (state is PurchaseListLoadedState) {
           emit(PurchaseListErrorState(message: failure.toString()));
-          add(GetAllPurchaseItemsEvent()); // Refresh to get correct state
+          add(GetAllPurchaseItemsEvent());
+        } else {
+          emit(PurchaseListErrorState(message: failure.toString()));
         }
       },
       (_) {
-        // Update existing loaded state by removing the item
+        _eventBus.fire(RemovePurchaseListEvent(id: event.id));
         if (state is PurchaseListLoadedState) {
           final currentState = state as PurchaseListLoadedState;
           final updatedLists =
