@@ -1,4 +1,4 @@
-import 'package:floor/floor.dart';
+import 'package:floor_community/floor.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 
 /// Database model for items in a purchase list

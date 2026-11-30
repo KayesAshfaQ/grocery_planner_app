@@ -1,5 +1,7 @@
 # Grocery Planner App
 
+[![Flutter CI](https://github.com/KayesAshfaQ/grocery_planner_app/actions/workflows/ci.yml/badge.svg)](https://github.com/KayesAshfaQ/grocery_planner_app/actions/workflows/ci.yml)
+
 A comprehensive grocery planning and tracking application built with Flutter using Clean Architecture.
 
 ## Table of Contents
@@ -53,11 +55,14 @@ This app follows **Clean Architecture** with three main layers:
 ```text
 lib/
 ├── config/          # Routes, theme, app configuration
-├── core/            # DI, database, error handling, event bus
+├── core/            # DI, database, migrations, error handling, event bus, services
 ├── features/        # Feature modules (domain/data/presentation)
 │   ├── catalog/
 │   ├── category/
 │   ├── purchase_list/
+│   ├── reports/
+│   ├── schedule/
+│   ├── settings/
 │   └── shared/      # Shared entities, models, widgets
 ```
 
@@ -136,6 +141,7 @@ For detailed development guidelines, see [DEVELOPMENT.md](docs/DEVELOPMENT.md)
 
 ## Documentation
 
+- **[CHANGELOG.md](CHANGELOG.md)**: Release history and upcoming changes (Keep a Changelog format)
 - **[ARCHITECTURE.md](docs/ARCHITECTURE.md)**: Clean Architecture patterns, layers, and best practices
 - **[DEVELOPMENT.md](docs/DEVELOPMENT.md)**: Development guide, code organization, and common tasks
 - **[FEATURES.md](docs/FEATURES.md)**: Detailed feature descriptions and implementation status

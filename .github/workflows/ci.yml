@@ -1,0 +1,172 @@
+name: Flutter CI
+
+on:
+  push:
+    branches:
+      - master
+      - "sprint_*"
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run Flutter analyzer
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+  test:
+    name: Unit & BLoC Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run tests with coverage
+        run: flutter test --coverage --reporter expanded
+
+      - name: Summarize coverage
+        if: always() && hashFiles('coverage/lcov.info') != ''
+        run: |
+          awk -F: '
+            /^LF:/ { lf += $2 }
+            /^LH:/ { lh += $2 }
+            END {
+              pct = (lf > 0) ? (lh / lf * 100) : 0
+              printf "## Test Coverage Summary\n\n- **Lines Hit:** %d / %d (%.1f%%)\n", lh, lf, pct
+            }
+          ' coverage/lcov.info >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage artifact
+        if: always() && hashFiles('coverage/lcov.info') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: lcov-coverage-${{ github.sha }}
+          path: coverage/lcov.info
+          retention-days: 7
+
+  build_android:
+    name: Build Android Test APK
+    needs: [analyze, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Configure Android release signing (if secrets are present)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+            cat <<EOF > android/key.properties
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+            echo "Release keystore configured for CI build."
+          else
+            echo "::warning::ANDROID_KEYSTORE_* secrets are not configured; APK will use ephemeral debug signing."
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Android split-per-ABI APKs
+        run: |
+          flutter build apk --release --split-per-abi --build-number=${{ github.run_number }}
+          mkdir -p ci-apks
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "ci-apks/grocery-planner-arm64-v8a-b${{ github.run_number }}.apk"
+
+      - name: Build Android universal APK
+        run: |
+          flutter build apk --release --build-number=${{ github.run_number }}
+          cp build/app/outputs/flutter-apk/app-release.apk "ci-apks/grocery-planner-universal-b${{ github.run_number }}.apk"
+          ls -lh ci-apks/
+
+      - name: Verify APK signature with apksigner
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          echo "Using $APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "ci-apks/grocery-planner-arm64-v8a-b${{ github.run_number }}.apk" | tee apksigner-report.txt
+          {
+            echo "## Android APK Signature Verification"
+            echo '```'
+            cat apksigner-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Android APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: grocery-planner-android-${{ github.sha }}
+          path: ci-apks/*.apk
+          retention-days: 7
+
+  build_ios:
+    name: Build iOS (No Codesign)
+    needs: [analyze, test]
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS without codesigning
+        run: flutter build ios --release --no-codesign

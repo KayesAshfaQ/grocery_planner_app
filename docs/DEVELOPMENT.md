@@ -371,3 +371,31 @@ blocTest<FeatureBloc, FeatureState>(
 | Change theme | Edit `lib/config/theme/app_theme.dart` |
 | Add exception | Edit `lib/core/error/exceptions.dart` |
 | Run tests | `flutter test` |
+
+## CI/CD & Automated Releases (GitHub Actions)
+
+### Continuous Integration (`.github/workflows/ci.yml`)
+Runs automatically on pushes to `master` / `sprint_*` and on PRs targeting `master`:
+- **`analyze`**: `flutter analyze --no-fatal-infos --no-fatal-warnings`
+- **`test`**: `flutter test --coverage --reporter expanded` (publishes coverage summary and `lcov.info` artifact)
+- **`build_android`**: builds a downloadable test APK artifact (`grocery-planner-android-<sha>`)
+- **`build_ios`**: runs `flutter build ios --release --no-codesign` on PRs to `master` and `master` pushes
+
+### Automated Releases (`.github/workflows/release.yml`)
+Triggered by pushing a semantic version tag (`v*.*.*`) or manually via **Actions → Release Build & Publish**:
+
+```bash
+git tag v1.1.0-beta.1
+git push origin v1.1.0-beta.1
+```
+
+#### Optional Android Release Signing Secrets
+Configure these repository secrets (**Settings → Secrets and variables → Actions**) for Play-Store-signed builds (if unset, release builds safely fall back to debug signing for internal beta testing):
+
+| Secret | Description |
+|--------|-------------|
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded upload keystore (`base64 -w0 upload-keystore.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Signing key alias |
+| `ANDROID_KEY_PASSWORD` | Signing key password |
+

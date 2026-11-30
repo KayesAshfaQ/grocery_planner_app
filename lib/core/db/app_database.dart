@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:floor/floor.dart';
+import 'package:floor_community/floor.dart';
 // ignore: depend_on_referenced_packages
 import 'package:sqflite/sqflite.dart' as sqflite;
 // Import the core database models
@@ -20,6 +20,7 @@ import 'converter/nullable_date_time_converter.dart';
 import 'dao/catalog_item_dao.dart';
 import 'dao/category_dao.dart';
 import 'dao/purchase_dao.dart';
+import 'dao/schedule_dao.dart';
 
 // Required for Floor to generate database
 part 'app_database.g.dart';
@@ -35,7 +36,7 @@ part 'app_database.g.dart';
 /// This database contains tables for grocery items, shopping schedules,
 /// catalog items, and price history records.
 @Database(
-  version: 1,
+  version: 2,
   entities: [
     // Core database models
     CategoryModel,
@@ -44,7 +45,7 @@ part 'app_database.g.dart';
     PurchaseListModel,
     PurchaseItemModel,
     PurchasePriceHistoryModel,
-    PurchaseSchedule,
+    PurchaseScheduleModel,
     PurchaseLocation,
     Recipe,
     RecipeIngredient,
@@ -60,9 +61,6 @@ abstract class AppDatabase extends FloorDatabase {
   /// Access to purchase data
   PurchaseDao get purchaseDao;
 
-  // You'll need to add DAO getters for your other models too
-  // For example:
-  // CategoryDao get categoryDao;
-  // PurchaseListDao get purchaseListDao;
-  // etc.
+  /// Access to shopping schedule data
+  ScheduleDao get scheduleDao;
 }

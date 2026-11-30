@@ -7,6 +7,7 @@ import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item
 
 import '../widgets/catalog_item_form_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/dialogs/delete_confirmation_dialog.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/settings_action_button.dart';
 
 class CatalogPage extends StatefulWidget {
   const CatalogPage({super.key});
@@ -60,6 +61,7 @@ class _CatalogPageState extends State<CatalogPage> {
               CatalogItemFormBottomSheet.showAdd(context);
             },
           ),
+          const SettingsActionButton(),
         ],
       ),
       body: BlocBuilder<CatalogBloc, CatalogState>(

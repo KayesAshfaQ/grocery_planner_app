@@ -7,6 +7,8 @@ import 'package:grocery_planner_app/core/api/api_client.dart';
 import 'package:grocery_planner_app/core/db/app_database.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
 import 'package:grocery_planner_app/core/network/network_info.dart';
+import 'package:grocery_planner_app/core/services/calendar_export_service.dart';
+import 'package:grocery_planner_app/core/services/notification_service.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/catalog/data/datasources/catalog_data_source.dart';
 import 'package:grocery_planner_app/features/catalog/data/repositories/catalog_repository_impl.dart';
@@ -37,6 +39,17 @@ import 'package:grocery_planner_app/features/purchase_list/domain/usecases/updat
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/update_purchase_list_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list/purchase_list_bloc.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
+import 'package:grocery_planner_app/features/reports/data/datasources/reports_data_source.dart';
+import 'package:grocery_planner_app/features/reports/data/repositories/reports_repository_impl.dart';
+import 'package:grocery_planner_app/features/reports/domain/repositories/reports_repository.dart';
+import 'package:grocery_planner_app/features/reports/domain/usecases/get_spending_report_usecase.dart';
+import 'package:grocery_planner_app/features/reports/presentation/blocs/reports_bloc.dart';
+import 'package:grocery_planner_app/features/schedule/data/datasources/schedule_data_source.dart';
+import 'package:grocery_planner_app/features/schedule/data/repositories/schedule_repository_impl.dart';
+import 'package:grocery_planner_app/features/schedule/domain/repositories/schedule_repository.dart';
+import 'package:grocery_planner_app/features/schedule/domain/usecases/get_schedules_usecase.dart';
+import 'package:grocery_planner_app/features/schedule/domain/usecases/manage_schedule_usecase.dart';
+import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:grocery_planner_app/features/settings/data/datasources/local/settings_local_data_source.dart';
 import 'package:grocery_planner_app/features/settings/data/repositories/settings_repository_impl.dart';
 import 'package:grocery_planner_app/features/settings/domain/repositories/settings_repository.dart';
@@ -82,6 +95,19 @@ Future<void> initServiceLocator(AppDatabase database) async {
   sl.registerLazySingleton<SettingsLocalDataSource>(
     () => SettingsLocalDataSourceImpl(sharedPreferences: sl()),
   );
+  sl.registerLazySingleton<ScheduleDataSource>(
+    () => ScheduleLocalDataSourceImpl(
+      scheduleDao: database.scheduleDao,
+      purchaseDao: database.purchaseDao,
+    ),
+  );
+  sl.registerLazySingleton<ReportsDataSource>(
+    () => ReportsLocalDataSourceImpl(
+      purchaseDao: database.purchaseDao,
+      catalogItemDao: database.catalogItemDao,
+      categoryDao: database.categoryDao,
+    ),
+  );
 
   // Repositories
   sl.registerLazySingleton<PurchaseRepository>(
@@ -95,6 +121,15 @@ Future<void> initServiceLocator(AppDatabase database) async {
   );
   sl.registerLazySingleton<SettingsRepository>(
     () => SettingsRepositoryImpl(localDataSource: sl()),
+  );
+  sl.registerLazySingleton<ScheduleRepository>(
+    () => ScheduleRepositoryImpl(
+      dataSource: sl(),
+      notificationService: sl(),
+    ),
+  );
+  sl.registerLazySingleton<ReportsRepository>(
+    () => ReportsRepositoryImpl(dataSource: sl()),
   );
 
   // Use cases
@@ -123,11 +158,22 @@ Future<void> initServiceLocator(AppDatabase database) async {
   sl.registerLazySingleton(
       () => UpdateDefaultCurrencyUsecase(repository: sl()));
 
+  sl.registerLazySingleton(() => GetSchedulesUsecase(sl()));
+  sl.registerLazySingleton(() => ManageScheduleUsecase(sl()));
+
+  sl.registerLazySingleton(() => GetSpendingReportUsecase(sl()));
+
   // Services (for easy access across the app)
   sl.registerLazySingleton(() => UserSettingsService(
         getUserSettingsUsecase: sl(),
         updateDefaultCurrencyUsecase: sl(),
       ));
+  sl.registerLazySingleton<NotificationService>(
+    () => LocalNotificationService(userSettingsService: sl()),
+  );
+  sl.registerLazySingleton<CalendarExportService>(
+    () => DeviceCalendarExportService(),
+  );
 
   // Blocs/Cubits
   sl.registerFactory(() => PurchaseListBloc(
@@ -167,5 +213,18 @@ Future<void> initServiceLocator(AppDatabase database) async {
         getUserSettingsUsecase: sl(),
         updateUserSettingsUsecase: sl(),
         updateDefaultCurrencyUsecase: sl(),
+      ));
+
+  sl.registerFactory(() => ScheduleBloc(
+        getSchedulesUsecase: sl(),
+        manageScheduleUsecase: sl(),
+        getPurchaseListUsecase: sl(),
+        calendarExportService: sl(),
+        eventBus: sl(),
+      ));
+
+  sl.registerFactory(() => ReportsBloc(
+        getSpendingReportUsecase: sl(),
+        eventBus: sl(),
       ));
 }

@@ -6,6 +6,7 @@ import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/pu
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/purchase_list_card.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/context_menu.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/confirmation_dialog.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/settings_action_button.dart';
 import '../widgets/purchase_list_form_bottom_sheet.dart';
 import 'purchase_list_editor_page.dart';
 
@@ -50,8 +51,11 @@ class _PurchaseListPageState extends State<PurchaseListPage>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Purchase List'),
+        title: const Text('Purchase List'),
         elevation: 0,
+        actions: const [
+          SettingsActionButton(),
+        ],
       ),
       body: Column(
         children: [

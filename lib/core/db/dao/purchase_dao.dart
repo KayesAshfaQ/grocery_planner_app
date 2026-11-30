@@ -1,4 +1,4 @@
-import 'package:floor/floor.dart';
+import 'package:floor_community/floor.dart';
 import 'package:grocery_planner_app/features/shared/data/models/purchase_item_model.dart';
 import 'package:grocery_planner_app/features/shared/data/models/purchase_list_model.dart';
 
@@ -49,6 +49,10 @@ abstract class PurchaseDao {
   @Query(
       'SELECT * FROM purchase_lists WHERE created_at >= :monthStart ORDER BY created_at DESC')
   Future<List<PurchaseListModel>> getListsCreatedThisMonth(int monthStart);
+
+  /// Get all purchase items across all lists (used for analytics aggregation)
+  @Query('SELECT * FROM purchase_list_items ORDER BY id DESC')
+  Future<List<PurchaseItemModel>> getAllItems();
 
   /// Get all purchase items by list ID
   @Query(

@@ -1,4 +1,4 @@
-import 'package:floor/floor.dart';
+import 'package:floor_community/floor.dart';
 
 /// Database model for recipe ingredients
 @Entity(tableName: 'recipe_ingredients')

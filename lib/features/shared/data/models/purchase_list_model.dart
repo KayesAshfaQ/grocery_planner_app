@@ -1,4 +1,4 @@
-import 'package:floor/floor.dart';
+import 'package:floor_community/floor.dart';
 
 import '../../../../core/db/converter/nullable_date_time_converter.dart';
 import '../../domain/entities/purchase_item.dart';
