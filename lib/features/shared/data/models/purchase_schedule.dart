@@ -3,8 +3,9 @@ import 'package:grocery_planner_app/core/db/converter/date_time_converter.dart';
 import 'package:grocery_planner_app/core/db/converter/nullable_date_time_converter.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
 
-/// Database model for scheduled purchases (AppDatabase v2)
+/// Database model for scheduled purchases (AppDatabase v3)
 @Entity(tableName: 'purchase_schedules')
 class PurchaseScheduleModel {
   /// Primary key identifier for the schedule
@@ -37,6 +38,10 @@ class PurchaseScheduleModel {
   @ColumnInfo(name: 'is_completed')
   final bool isCompleted;
 
+  /// Optional recurrence rule ('weekly', 'biweekly', 'monthly')
+  @ColumnInfo(name: 'recurrence_rule')
+  final String? recurrenceRule;
+
   PurchaseScheduleModel({
     this.id,
     required this.listId,
@@ -45,6 +50,7 @@ class PurchaseScheduleModel {
     this.storeAddress,
     this.note,
     this.isCompleted = false,
+    this.recurrenceRule,
   });
 
   /// Converts the database model to a domain entity
@@ -57,6 +63,7 @@ class PurchaseScheduleModel {
       storeAddress: storeAddress,
       note: note,
       isCompleted: isCompleted,
+      recurrence: ScheduleRecurrence.fromStorage(recurrenceRule),
       purchaseList: purchaseList,
     );
   }
@@ -71,6 +78,9 @@ class PurchaseScheduleModel {
       storeAddress: schedule.storeAddress,
       note: schedule.note,
       isCompleted: schedule.isCompleted,
+      recurrenceRule: schedule.recurrence == ScheduleRecurrence.none
+          ? null
+          : schedule.recurrence.storageValue,
     );
   }
 }
