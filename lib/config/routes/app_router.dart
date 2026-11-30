@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:grocery_planner_app/features/catalog/presentation/pages/catalog_page.dart';
-import 'package:grocery_planner_app/features/category/presentation/pages/category_page.dart';
 import 'package:grocery_planner_app/features/dashboard/presentation/pages/dashboard.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_editor_page.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_page.dart';
@@ -72,25 +71,13 @@ class AppRouter {
             ],
           ),
 
-          // Catalog Branch
+          // Catalog Branch (includes merged Categories tab)
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: CatalogPage.routePath,
                 builder: (context, state) {
                   return CatalogPage.create();
-                },
-              ),
-            ],
-          ),
-
-          // Category Branch
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: CategoryPage.routePath,
-                builder: (context, state) {
-                  return CategoryPage.create();
                 },
               ),
             ],

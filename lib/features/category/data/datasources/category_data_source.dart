@@ -31,8 +31,8 @@ class CategoryLocalDataSourceImpl extends CategoryDataSource {
   @override
   Future<Category> addCategory(Category item) async {
     try {
-      final catalogItemModel = CategoryModel.fromEntity(item);
-      final insertedId = await categoryItemDao.insertItem(catalogItemModel);
+      final categoryModel = CategoryModel.fromEntity(item);
+      final insertedId = await categoryItemDao.insertItem(categoryModel);
       return item.copyWith(id: insertedId);
     } catch (e) {
       throw Exception('Failed to add category item: $e');
@@ -52,33 +52,44 @@ class CategoryLocalDataSourceImpl extends CategoryDataSource {
   Future<List<Category>> getCategories() async {
     try {
       final categoryItemModels = await categoryItemDao.getAllItems();
-      if (categoryItemModels.isNotEmpty) {
-        return categoryItemModels.map((item) => item.toEntity()).toList();
-      } else {
-        return [];
-      }
+      return categoryItemModels.map((item) => item.toEntity()).toList();
     } catch (e) {
       throw Exception('Failed to fetch category items: $e');
     }
   }
 
   @override
-  Future<Category> getCategoryById(int id) {
-    // TODO: implement getCategoryById
-    throw UnimplementedError();
+  Future<Category> getCategoryById(int id) async {
+    try {
+      final model = await categoryItemDao.getItemById(id);
+      if (model == null) {
+        throw Exception('Category not found with ID: $id');
+      }
+      return model.toEntity();
+    } catch (e) {
+      throw Exception('Failed to fetch category by ID: $e');
+    }
   }
 
   @override
-  Future<List<Category>> searchCategories(String query) {
-    // TODO: implement searchCategories
-    throw UnimplementedError();
+  Future<List<Category>> searchCategories(String query) async {
+    try {
+      final trimmed = query.trim();
+      if (trimmed.isEmpty) {
+        return await getCategories();
+      }
+      final models = await categoryItemDao.searchItemsByName('%$trimmed%');
+      return models.map((item) => item.toEntity()).toList();
+    } catch (e) {
+      throw Exception('Failed to search categories: $e');
+    }
   }
 
   @override
   Future<Category> updateCategory(Category item) async {
     try {
-      final catalogItemModel = CategoryModel.fromEntity(item);
-      await categoryItemDao.updateItem(catalogItemModel);
+      final categoryModel = CategoryModel.fromEntity(item);
+      await categoryItemDao.updateItem(categoryModel);
       return item;
     } catch (e) {
       throw Exception('Failed to update category item: $e');

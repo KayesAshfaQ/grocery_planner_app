@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+/// Root navigation shell using Material 3 [NavigationBar] across 4 tabs:
+/// `Lists`, `Catalog` (with embedded Categories), `Schedule`, and `Reports`.
 class Dashboard extends StatelessWidget {
   /// Route path for this page
   static const String routePath = '/';
@@ -8,58 +10,49 @@ class Dashboard extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
   const Dashboard({
-    Key? key,
+    super.key,
     required this.navigationShell,
-  }) : super(key: key);
+  });
 
-  // List of icons for the bottom navigation
-  static const List<IconData> _navigationIcons = [
-    Icons.shopping_cart,
-    Icons.store,
-    Icons.category,
-    Icons.calendar_today,
-    Icons.bar_chart,
-  ];
-
-  // List of labels for the bottom navigation
-  static const List<String> _navigationLabels = [
-    'Grocery List',
-    'Catalog',
-    'Category',
-    'Schedule',
-    'Reports',
+  static const List<NavigationDestination> _destinations = [
+    NavigationDestination(
+      icon: Icon(Icons.shopping_bag_outlined),
+      selectedIcon: Icon(Icons.shopping_bag),
+      label: 'Lists',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.inventory_2_outlined),
+      selectedIcon: Icon(Icons.inventory_2),
+      label: 'Catalog',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.calendar_month_outlined),
+      selectedIcon: Icon(Icons.calendar_month),
+      label: 'Schedule',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.insights_outlined),
+      selectedIcon: Icon(Icons.insights),
+      label: 'Reports',
+    ),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        currentIndex: navigationShell.currentIndex,
-        onTap: (index) => _onTap(context, index),
-        items: List.generate(
-          _navigationLabels.length,
-          (index) => BottomNavigationBarItem(
-            icon: Icon(_navigationIcons[index]),
-            label: _navigationLabels[index],
-          ),
-        ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: (index) => _onTap(context, index),
+        destinations: _destinations,
       ),
     );
   }
 
   void _onTap(BuildContext context, int index) {
-    // Only navigate if the tab is not already selected
-    if (index != navigationShell.currentIndex) {
-      navigationShell.goBranch(
-        index,
-        // A common pattern when using bottom navigation bars is to support
-        // navigating to the initial location when tapping the item that is
-        // already active. This example demonstrates how to support this behavior,
-        // using the initialLocation parameter of goBranch.
-        initialLocation: index == navigationShell.currentIndex,
-      );
-    }
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
   }
 }
