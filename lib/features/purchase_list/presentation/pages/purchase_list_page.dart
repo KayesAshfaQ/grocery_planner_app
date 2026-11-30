@@ -96,6 +96,7 @@ class _PurchaseListPageState extends State<PurchaseListPage> {
             },
           ),
           floatingActionButton: FloatingActionButton.extended(
+            heroTag: 'purchase_list_fab',
             onPressed: () => PurchaseListFormBottomSheet.showAdd(context),
             icon: const Icon(Icons.add_rounded),
             label: const Text('New List'),

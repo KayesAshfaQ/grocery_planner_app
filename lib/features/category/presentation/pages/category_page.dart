@@ -32,6 +32,7 @@ class CategoryPage extends StatelessWidget {
       ),
       body: const CategoriesTabView(),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'category_fab',
         onPressed: () => CategoryFormBottomSheet.showAdd(context),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add Category'),

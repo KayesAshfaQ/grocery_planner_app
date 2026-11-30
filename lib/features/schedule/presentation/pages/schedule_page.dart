@@ -266,6 +266,7 @@ class _SchedulePageState extends State<SchedulePage>
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'schedule_fab',
         onPressed: () => ScheduleFormBottomSheet.showAdd(context),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Schedule Trip'),

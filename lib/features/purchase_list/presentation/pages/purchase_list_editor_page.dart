@@ -175,6 +175,7 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
             ),
           ),
           floatingActionButton: FloatingActionButton.extended(
+            heroTag: 'purchase_list_editor_fab',
             onPressed: () {
               if (state is PurchaseListEditorLoadedState) {
                 final listId = state.purchaseList?.id;

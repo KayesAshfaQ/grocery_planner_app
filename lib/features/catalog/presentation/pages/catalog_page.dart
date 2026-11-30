@@ -130,6 +130,7 @@ class _CatalogPageState extends State<CatalogPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'catalog_fab',
         onPressed: () {
           if (_selectedSegment == 0) {
             CatalogItemFormBottomSheet.showAdd(context);
