@@ -19,6 +19,9 @@ abstract class NotificationService {
 
   /// Cancels any pending reminder notification with the given [id].
   Future<void> cancelReminder(int id);
+
+  /// Cancels all scheduled reminder notifications.
+  Future<void> cancelAllReminders();
 }
 
 /// Local notification implementation backed by [FlutterLocalNotificationsPlugin].
@@ -106,6 +109,15 @@ class LocalNotificationService implements NotificationService {
   Future<void> cancelReminder(int id) async {
     try {
       await _plugin.cancel(id: id);
+    } catch (_) {
+      // Gracefully degrade on unsupported/headless platforms.
+    }
+  }
+
+  @override
+  Future<void> cancelAllReminders() async {
+    try {
+      await _plugin.cancelAll();
     } catch (_) {
       // Gracefully degrade on unsupported/headless platforms.
     }
