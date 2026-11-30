@@ -46,7 +46,7 @@ Include these exact second-level headings:
 | Changes | Resulting changes, decisions, and deviations |
 | Files | Exact repository-relative paths as backtick-enclosed list items |
 | Verification | Actual commands or inspections and their outcomes |
-| Related artifacts | Applicable specs, plans, issues, or an explicit statement that none apply |
+| Related artifacts | Applicable specs, plans, tracked GitHub Issue `#<num>` / Project #5 Kanban link, or an explicit statement that none apply |
 | Handoff | Remaining work, next action, and relevant limitations or rollback guidance |
 
 For Tier 2 (multi-file / feature component) changes, also include a structured
@@ -82,11 +82,14 @@ action. If work is abandoned, preserve the reason and the disposition of any
 changes still present.
 
 Complete a record when its acceptance criteria and applicable verification are
-satisfied. State whether follow-up is needed, and confirm living docs
+satisfied. State whether follow-up is needed, confirm living docs
 (`CHANGELOG.md`, `docs/FEATURES.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`)
-are synced when behavior or structure changes. Preserve completed outcomes;
-correct an inaccurate statement using a dated correction, and use a linked new
-record for independent implementation work.
+are synced when behavior or structure changes, and move the linked GitHub
+Project #5 Kanban card to `Done` (or `In review` for open PRs) and close the
+issue per `grocery-github-project` (or document pending sync under `## Handoff`
+if offline). Preserve completed outcomes; correct an inaccurate statement using
+a dated correction, and use a linked new record for independent implementation
+work.
 
 Commit a completed implementation and its record together when committing is
 authorized. If work is handed off without a commit, explicitly identify the

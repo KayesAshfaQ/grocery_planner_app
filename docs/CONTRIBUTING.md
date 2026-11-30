@@ -54,8 +54,9 @@ All human and AI-agent contributions follow [`AGENTS.md`](../AGENTS.md) and the 
 
 1. **Install opt-in Git hooks (recommended):** Run `./scripts/install-git-hooks.sh` from the repository root so local commits automatically run `scripts/validate_change_records.py --staged --require-completed`.
 2. **Plan proportionally:** Use Tier 1 (in the change record) for single-file fixes, Tier 2 (`## Implementation Plan` inside the change record) for multi-file changes, and Tier 3 (`docs/superpowers/specs/` + `docs/superpowers/plans/`) for architectural or Floor schema changes.
-3. **Create a change record:** Document every intentional change under `docs/changes/YYYY-MM-DD-<slug>.md` (see [Change Records Guide](changes/README.md)) and list all touched paths under `## Files`.
-4. **Include the commit trailer:** Add `Change-Record: docs/changes/YYYY-MM-DD-<slug>.md` to every commit message.
+3. **Sync GitHub Project #5 Kanban:** Follow `Plan -> GitHub Project #5 Kanban -> Implement -> Change Record & Kanban Done` ([Project #5](https://github.com/users/KayesAshfaQ/projects/5)) — link or create the issue (`Ready` / `In progress`) right after planning and move it to `Done` (or `In review` for open PRs) on completion.
+4. **Create a change record:** Document every intentional change under `docs/changes/YYYY-MM-DD-<slug>.md` (see [Change Records Guide](changes/README.md)) and list all touched paths under `## Files`.
+5. **Include the commit trailer:** Add `Change-Record: docs/changes/YYYY-MM-DD-<slug>.md` to every commit message.
 
 ### 3. Follow Code Standards
 

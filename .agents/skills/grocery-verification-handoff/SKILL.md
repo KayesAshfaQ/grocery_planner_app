@@ -38,7 +38,10 @@ python3 -m unittest discover -s scripts/tests -v
 ### 3. Living Docs Sync Check
 Confirm whether `CHANGELOG.md`, `docs/FEATURES.md`, `docs/ROADMAP.md`, or `docs/ARCHITECTURE.md` needs updates for the implemented behavior or schema changes, and list updated doc files under `## Files`.
 
-### 4. Truthful Reporting Rules
+### 4. GitHub Project #5 Kanban Sync
+Follow `grocery-github-project`: move the linked Project #5 Kanban card to `Done` (`98236657`) and close the issue with a completion comment citing `docs/changes/YYYY-MM-DD-<slug>.md` (or move to `In review` if awaiting PR review). If `gh` is unavailable or offline, record the exact pending Kanban/issue sync under `## Handoff`.
+
+### 5. Truthful Reporting Rules
 - Record exact commands and outcomes in `## Verification` inside `docs/changes/YYYY-MM-DD-<slug>.md`.
 - Explicitly distinguish **Passed**, **Failed**, **Skipped**, and **Not Run** (with technical reason, e.g., docs-only change).
 - Never fabricate test results or cite unverified counts.

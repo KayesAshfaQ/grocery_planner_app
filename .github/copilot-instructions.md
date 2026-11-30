@@ -4,11 +4,12 @@
 
 All coding agents (GitHub Copilot, Antigravity, Codex, Claude Code, OpenCode) MUST follow [`AGENTS.md`](../AGENTS.md) and [`docs/AGENT_WORKFLOW.md`](../docs/AGENT_WORKFLOW.md):
 
-- **Canonical Skills:** Read and follow [`.agents/skills/`](../.agents/skills/) (`grocery-change-record`, `grocery-feature-planning`, `grocery-debugging`, `grocery-verification-handoff`).
+- **Canonical Skills:** Read and follow [`.agents/skills/`](../.agents/skills/) (`grocery-change-record`, `grocery-feature-planning`, `grocery-github-project`, `grocery-debugging`, `grocery-verification-handoff`).
 - **Proportional Planning:**
   - Tier 1 (single-file/trivial): plan inside the change record's `## Acceptance criteria` and `## Changes`.
   - Tier 2 (multi-file/component): include `## Implementation Plan` inside `docs/changes/YYYY-MM-DD-<slug>.md`.
   - Tier 3 (cross-feature/architectural/DB migration): author `docs/superpowers/specs/YYYY-MM-DD-<slug>-design.md`, get user approval, then author `docs/superpowers/plans/YYYY-MM-DD-<slug>.md`.
+- **GitHub Project #5 Kanban Sync:** Follow `Plan -> GitHub Project #5 Kanban -> Implement -> Change Record & Kanban Done` ([Project #5](https://github.com/users/KayesAshfaQ/projects/5)). Immediately after planning, create/link the GitHub Issue on Project #5 (`Ready` or `In progress`) and cite `#<num>` in `## Related artifacts`. On completion, finalize `docs/changes/`, move the Project #5 card to `Done` (or `In review` for open PRs), and close the issue (or document pending sync in `## Handoff` if offline).
 - **Mandatory Change Records:** Create `docs/changes/YYYY-MM-DD-<slug>.md` (Asia/Dhaka date) before modifying code, list every modified path under `## Files`, validate with `python3 scripts/validate_change_records.py --staged --require-completed`, and include `Change-Record: docs/changes/YYYY-MM-DD-<slug>.md` in commit messages. See [`docs/changes/README.md`](../docs/changes/README.md).
 - **Living Docs Sync:** Keep `CHANGELOG.md`, `docs/FEATURES.md`, `docs/ROADMAP.md`, and `docs/ARCHITECTURE.md` updated in the same change when features, behavior, or schema change.
 

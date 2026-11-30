@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "github": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/scripts/run-github-mcp.sh",
+      "args": []
+    }
+  }
+}

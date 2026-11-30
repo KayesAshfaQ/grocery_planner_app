@@ -26,6 +26,7 @@ Planner App.
 - **Status:** Proposed | In Progress | Completed
 - **Specification:** [<slug>-design](../specs/YYYY-MM-DD-<slug>-design.md)
 - **Change record:** [YYYY-MM-DD-<slug>](../../changes/YYYY-MM-DD-<slug>.md)
+- **GitHub Issue / Project #5:** #<number> (Kanban: Ready | In progress | Done)
 
 **Goal:** One sentence describing what this builds.
 **Architecture:** 2-3 sentences covering Clean Architecture layers, BLoC, Floor/DI/GoRouter impact.
@@ -37,6 +38,9 @@ Planner App.
 - **Execution & Handoff Sections:** Include `## Execution log`,
   `## Final implementation decisions`, `## Verification`, and `## Handoff` so
   decisions and outcomes are preserved in Git.
+- **Kanban Sync:** Update [GitHub Project #5](https://github.com/users/KayesAshfaQ/projects/5)
+  after planning (`Ready` or `In progress`) and upon completion (`Done` + issue
+  closure) per `grocery-github-project`.
 
 ## Antigravity & Multi-Agent Rule
 

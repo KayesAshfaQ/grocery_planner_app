@@ -37,7 +37,7 @@ Populate all 7 required `##` headings (never leave empty or placeholder markers)
    - `- \`docs/changes/YYYY-MM-DD-<slug>.md\``
    - `- \`lib/features/...\``
 5. `## Verification`: Exact commands and Passed/Failed/Skipped/Not Run outcomes (or why Flutter checks do not apply for docs-only changes).
-6. `## Related artifacts`: Links to `docs/superpowers/specs/`, `docs/superpowers/plans/`, GitHub issues, or `None`.
+6. `## Related artifacts`: Links to `docs/superpowers/specs/`, `docs/superpowers/plans/`, GitHub Issue `#<num>` + Project #5 Kanban card, or `None`.
 7. `## Handoff`: Remaining work, uncommitted status, next action, or completion summary.
 
 For Tier 2 (multi-file / component) work, also add a `## Implementation Plan` section with bite-sized TDD steps.
@@ -49,8 +49,8 @@ Run the deterministic validator before committing:
 python3 scripts/validate_change_records.py --staged --require-completed
 ```
 
-### 4. Finalize Commit
-Set `Status: completed`, ensure every modified file is listed under `## Files`, and commit with the required trailer:
+### 4. Finalize Commit & Sync Kanban
+Set `Status: completed`, ensure every modified file is listed under `## Files`, sync living docs, move the linked GitHub Project #5 Kanban card to `Done` (or `In review` for open PRs) and close the issue per `grocery-github-project` (or note pending sync in `## Handoff` if offline), then commit with the required trailer:
 
 ```bash
 git commit -m "<type>(<scope>): <summary>" \

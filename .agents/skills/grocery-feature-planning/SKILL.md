@@ -43,3 +43,10 @@ Classify scope before implementation:
 ## Tool Planning Artifacts
 
 Antigravity local implementation plans and walkthroughs are review surfaces. Persist approved decisions and later revisions in the canonical repository artifact (Tier 1 acceptance criteria, Tier 2 `## Implementation Plan` in the change record, or Tier 3 spec and plan) and link them under `## Related artifacts`.
+
+## Post-Planning Kanban Gate
+
+Immediately after completing Tier 1, Tier 2, or Tier 3 planning and before implementation, follow `grocery-github-project` (`Plan -> Kanban -> Implement -> Change Docs & Done`):
+- Find the matching open issue or create one on `KayesAshfaQ/grocery_planner_app` and add it to GitHub Project #5.
+- Set Kanban `Status` to `Ready` (queued) or `In progress` (starting immediately) along with `Priority` and `Size`.
+- Link `#<number>` under `## Related artifacts` in `docs/changes/YYYY-MM-DD-<slug>.md` (and Tier 3 spec/plan headers).

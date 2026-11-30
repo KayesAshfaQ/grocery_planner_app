@@ -27,6 +27,8 @@ class TestAgentWorkflowAssets(unittest.TestCase):
             "docs/superpowers/plans/",
             "Antigravity",
             "Clean Architecture",
+            "Project #5",
+            "Kanban",
         ):
             self.assertIn(required, content)
 
@@ -34,6 +36,7 @@ class TestAgentWorkflowAssets(unittest.TestCase):
         canonical_skills = [
             "grocery-change-record",
             "grocery-feature-planning",
+            "grocery-github-project",
             "grocery-debugging",
             "grocery-verification-handoff",
         ]
@@ -100,14 +103,20 @@ class TestAgentWorkflowAssets(unittest.TestCase):
         self.assertTrue(guide.exists(), "docs/AGENT_WORKFLOW.md must exist")
         content = guide.read_text(encoding="utf-8")
 
-        for required in ("Proportional Planning", "validate_change_records.py", "install-git-hooks.sh"):
+        for required in (
+            "Proportional Planning",
+            "validate_change_records.py",
+            "install-git-hooks.sh",
+            "Project #5",
+            "Kanban",
+        ):
             self.assertIn(required, content)
 
         self.assertIn("### Antigravity CLI and IDE", content, "Missing Antigravity onboarding section")
         section = content.split("### Antigravity CLI and IDE", 1)[1].split("\n## ", 1)[0]
         skill_links = re.findall(r"\]\((\.\./\.agents/skills/[^)]+/SKILL\.md)\)", section)
         canonical = {path.resolve() for path in (REPO_ROOT / ".agents" / "skills").glob("*/SKILL.md")}
-        self.assertEqual(len(canonical), 4)
+        self.assertEqual(len(canonical), 5)
         self.assertEqual({(guide.parent / link).resolve() for link in skill_links}, canonical)
         for link in skill_links:
             self.assertTrue((guide.parent / link).is_file(), f"Broken onboarding skill link: {link}")
@@ -125,10 +134,33 @@ class TestAgentWorkflowAssets(unittest.TestCase):
             "scripts/validate_change_records.py",
             "scripts/install-git-hooks.sh",
             "scripts/hooks/pre-commit",
+            "scripts/run-github-mcp.sh",
         ):
             path = REPO_ROOT / rel
             self.assertTrue(path.is_file(), f"Expected script {rel} to exist")
             self.assertTrue(os.access(path, os.X_OK), f"Expected {rel} to be executable")
+
+    def test_github_mcp_configs_valid_and_secret_free(self) -> None:
+        forbidden_prefixes = ("ghp_", "gho_", "github_pat_")
+        launcher = (REPO_ROOT / "scripts" / "run-github-mcp.sh").read_text(encoding="utf-8")
+        for prefix in forbidden_prefixes:
+            self.assertNotIn(prefix, launcher)
+
+        claude_mcp = REPO_ROOT / ".mcp.json"
+        self.assertTrue(claude_mcp.is_file(), "Expected .mcp.json to exist")
+        claude_raw = claude_mcp.read_text(encoding="utf-8")
+        for prefix in forbidden_prefixes:
+            self.assertNotIn(prefix, claude_raw)
+        claude_data = json.loads(claude_raw)
+        self.assertIn("run-github-mcp.sh", claude_data["mcpServers"]["github"]["command"])
+
+        vscode_mcp = REPO_ROOT / ".vscode" / "mcp.json"
+        self.assertTrue(vscode_mcp.is_file(), "Expected .vscode/mcp.json to exist")
+        vscode_raw = vscode_mcp.read_text(encoding="utf-8")
+        for prefix in forbidden_prefixes:
+            self.assertNotIn(prefix, vscode_raw)
+        vscode_data = json.loads(vscode_raw)
+        self.assertIn("run-github-mcp.sh", vscode_data["servers"]["github"]["command"])
 
 
 if __name__ == "__main__":

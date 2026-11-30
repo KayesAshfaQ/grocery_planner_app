@@ -60,11 +60,13 @@ flutter run
   - **Tier 2 (Multi-file / Feature Component):** Add a `## Implementation Plan` section inside `docs/changes/YYYY-MM-DD-<slug>.md`.
   - **Tier 3 (Cross-feature / Architectural / DB Migration / Sprint):** Author a design spec in `docs/superpowers/specs/YYYY-MM-DD-<slug>-design.md`, obtain user approval, then write a step-by-step plan in `docs/superpowers/plans/YYYY-MM-DD-<slug>.md`.
 - **Mandatory Change Records:** Every intentional change requires a record at `docs/changes/YYYY-MM-DD-<slug>.md` (Asia/Dhaka date) listing every touched file under `## Files`, and a `Change-Record: docs/changes/YYYY-MM-DD-<slug>.md` trailer in every commit message. Validate with `python3 scripts/validate_change_records.py --staged --require-completed`.
+- **GitHub Project Kanban Sync:** Every feature, bug fix, refactor, issue, or task follows `Plan -> GitHub Project #5 Kanban -> Implement -> Change Record & Kanban Done` ([Project #5](https://github.com/users/KayesAshfaQ/projects/5)). Prefer the `github` MCP server (`github/github-mcp-server` with `projects` toolset via `scripts/run-github-mcp.sh`) when connected, falling back to `gh` CLI. Immediately after planning, create or link the GitHub Issue on Project #5 (`Ready` or `In progress`) and cite `#<num>` in `## Related artifacts`. On task completion, finalize `docs/changes/`, sync living docs, move the Project #5 card to `Done` (or `In review` for open PRs), and close the issue; if offline, document the pending sync in `## Handoff`.
 - **Living Docs Sync:** Update [`CHANGELOG.md`](CHANGELOG.md), [`docs/FEATURES.md`](docs/FEATURES.md), [`docs/ROADMAP.md`](docs/ROADMAP.md), or [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) in the same change whenever behavior, features, schema, or architecture changes.
 - **Antigravity Artifact Handoff:** Antigravity local implementation plans and walkthroughs are review surfaces only. Persist approved decisions, plan revisions, verification outputs, uncommitted files, and next actions into the repository plan and `docs/changes/` record so any other agent can resume from Git alone.
 - **Canonical Skills (`.agents/skills/`):**
   - `grocery-change-record` — create, update, and validate `docs/changes/` records.
   - `grocery-feature-planning` — classify Tier 1/2/3 scope and verify Clean Architecture + migration impact.
+  - `grocery-github-project` — sync GitHub Project #5 Kanban cards, issues, and milestones after planning and on completion.
   - `grocery-debugging` — 4-step Reproduce, Isolate Layer, Fix, Verify protocol.
   - `grocery-verification-handoff` — run quality gates, sync living docs, and write truthful handoffs.
 
