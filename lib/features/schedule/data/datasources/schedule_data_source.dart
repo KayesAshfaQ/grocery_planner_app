@@ -1,5 +1,7 @@
 import 'package:grocery_planner_app/core/db/dao/purchase_dao.dart';
 import 'package:grocery_planner_app/core/db/dao/schedule_dao.dart';
+import 'package:grocery_planner_app/features/shared/data/models/purchase_item_model.dart';
+import 'package:grocery_planner_app/features/shared/data/models/purchase_list_model.dart';
 import 'package:grocery_planner_app/features/shared/data/models/purchase_schedule.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
@@ -23,6 +25,9 @@ abstract class ScheduleDataSource {
 
   /// Deletes a schedule by [id].
   Future<void> deleteSchedule(int id);
+
+  /// Clones [sourceListId] and its items (all reset to unpurchased) for a recurring trip.
+  Future<int> clonePurchaseListForNextTrip(int sourceListId);
 }
 
 /// Floor-backed local implementation of [ScheduleDataSource].
@@ -122,6 +127,7 @@ class ScheduleLocalDataSourceImpl implements ScheduleDataSource {
         storeAddress: schedule.storeAddress,
         note: schedule.note,
         isCompleted: schedule.isCompleted,
+        recurrence: schedule.recurrence,
         purchaseList: purchaseList,
       );
     } catch (e) {
@@ -146,6 +152,7 @@ class ScheduleLocalDataSourceImpl implements ScheduleDataSource {
         storeAddress: schedule.storeAddress,
         note: schedule.note,
         isCompleted: schedule.isCompleted,
+        recurrence: schedule.recurrence,
         purchaseList: purchaseList,
       );
     } catch (e) {
@@ -159,6 +166,50 @@ class ScheduleLocalDataSourceImpl implements ScheduleDataSource {
       await scheduleDao.deleteScheduleById(id);
     } catch (e) {
       throw Exception('Failed to delete schedule: $e');
+    }
+  }
+
+  @override
+  Future<int> clonePurchaseListForNextTrip(int sourceListId) async {
+    try {
+      final sourceList = await purchaseDao.getListById(sourceListId);
+      if (sourceList == null) {
+        throw Exception('Source purchase list not found with ID: $sourceListId');
+      }
+
+      final newListId = await purchaseDao.insertList(
+        PurchaseListModel(
+          name: sourceList.name,
+          budget: sourceList.budget,
+          currencySymbol: sourceList.currencySymbol,
+          note: sourceList.note,
+          isCompleted: false,
+          createdAt: DateTime.now(),
+        ),
+      );
+
+      final sourceItems = await purchaseDao.getAllItemsByListId(sourceListId);
+      if (sourceItems.isNotEmpty) {
+        final clonedItems = sourceItems
+            .map(
+              (item) => PurchaseItemModel(
+                listId: newListId,
+                catalogId: item.catalogId,
+                customName: item.customName,
+                quantity: item.quantity,
+                unitPrice: item.unitPrice,
+                note: item.note,
+                isPurchased: false,
+                purchasedAt: null,
+              ),
+            )
+            .toList();
+        await purchaseDao.insertItems(clonedItems);
+      }
+
+      return newListId;
+    } catch (e) {
+      throw Exception('Failed to clone purchase list for recurring trip: $e');
     }
   }
 }

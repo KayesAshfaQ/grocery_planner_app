@@ -13,11 +13,12 @@ import 'package:grocery_planner_app/features/schedule/domain/usecases/get_schedu
 import 'package:grocery_planner_app/features/schedule/domain/usecases/manage_schedule_usecase.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
 
 part 'schedule_event.dart';
 part 'schedule_state.dart';
 
-/// BLoC managing shopping schedules, linked purchase lists, and calendar export.
+/// BLoC managing shopping schedules, linked purchase lists, recurrence, and calendar export.
 class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
   final GetSchedulesUsecase getSchedulesUsecase;
   final ManageScheduleUsecase manageScheduleUsecase;
@@ -47,6 +48,8 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
           add(const LoadSchedulesEvent());
         }
       } else if (event is purchase_list_bloc.AddPurchaseListEvent ||
+          event is purchase_list_bloc.UpdatePurchaseListEvent ||
+          event is purchase_list_bloc.RemovePurchaseListEvent ||
           event is editor_bloc.AddPurchaseListEvent ||
           event is editor_bloc.AddItemToPurchaseListEvent ||
           event is editor_bloc.RemoveItemFromPurchaseListEvent ||
@@ -235,6 +238,62 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
     ToggleScheduleCompletionEvent event,
     Emitter<ScheduleState> emit,
   ) async {
+    final shouldRecur = !event.schedule.isCompleted &&
+        event.schedule.recurrence != ScheduleRecurrence.none;
+
+    if (shouldRecur) {
+      final result = await manageScheduleUsecase.completeAndRecur(event.schedule);
+      result.fold(
+        (failure) {
+          if (state is ScheduleLoadedState) {
+            final currentState = state as ScheduleLoadedState;
+            emit(currentState.copyWith(clearFeedback: true));
+            emit(
+              currentState.copyWith(
+                feedbackMessage: failure.message,
+                isErrorFeedback: true,
+              ),
+            );
+          } else {
+            emit(ScheduleErrorState(message: failure.message));
+          }
+        },
+        (outcome) {
+          _eventBus.fire(ScheduleChangedAppEvent(sourceHashCode: hashCode));
+          if (state is ScheduleLoadedState) {
+            final currentState = state as ScheduleLoadedState;
+            final updatedList = currentState.schedules
+                .map((s) => s.id == outcome.updated.id ? outcome.updated : s)
+                .toList();
+            if (outcome.nextOccurrence != null) {
+              updatedList.add(outcome.nextOccurrence!);
+            }
+            final nextAvailable = List<PurchaseList>.from(
+              currentState.availableLists,
+            );
+            final clonedList = outcome.nextOccurrence?.purchaseList;
+            if (clonedList != null &&
+                !nextAvailable.any((l) => l.id == clonedList.id)) {
+              nextAvailable.insert(0, clonedList);
+            }
+
+            emit(
+              ScheduleLoadedState(
+                schedules: _sortSchedules(updatedList),
+                availableLists: nextAvailable,
+                feedbackMessage:
+                    'Trip completed — next ${event.schedule.recurrence.label.toLowerCase()} trip scheduled',
+                isErrorFeedback: false,
+              ),
+            );
+          } else {
+            add(const LoadSchedulesEvent());
+          }
+        },
+      );
+      return;
+    }
+
     final result = await manageScheduleUsecase.toggleCompleted(event.schedule);
     result.fold(
       (failure) {

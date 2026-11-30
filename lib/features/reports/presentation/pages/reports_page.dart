@@ -7,6 +7,7 @@ import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
 import 'package:grocery_planner_app/features/reports/presentation/blocs/reports_bloc.dart';
 import 'package:grocery_planner_app/features/reports/presentation/widgets/category_breakdown_chart.dart';
+import 'package:grocery_planner_app/features/reports/presentation/widgets/price_trend_chart_card.dart';
 import 'package:grocery_planner_app/features/reports/presentation/widgets/spending_bar_chart.dart';
 import 'package:grocery_planner_app/features/reports/presentation/widgets/spending_summary_cards.dart';
 import 'package:intl/intl.dart';
@@ -32,13 +33,20 @@ class ReportsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolvedCurrency =
-        currencySymbol ?? UserSettingsService.instance.defaultCurrency;
+    if (currencySymbol != null) {
+      return _buildScaffold(context, currencySymbol!);
+    }
+    return ValueListenableBuilder<String>(
+      valueListenable: UserSettingsService.instance.currencyNotifier,
+      builder: (context, activeCurrency, _) =>
+          _buildScaffold(context, activeCurrency),
+    );
+  }
 
+  Widget _buildScaffold(BuildContext context, String resolvedCurrency) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Reports & Analytics'),
-        elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined),
@@ -179,6 +187,16 @@ class ReportsPage extends StatelessWidget {
               breakdown: report.categoryBreakdown,
               totalSpent: report.totalSpent,
               currencySymbol: currencySymbol,
+            ),
+            const SizedBox(height: 16),
+            PriceTrendChartCard(
+              trackedItems: state.trackedCatalogItems,
+              selectedTrend: state.selectedPriceTrend,
+              isLoading: state.isLoadingPriceTrend,
+              currencySymbol: currencySymbol,
+              onSelectCatalogItem: (catalogId) {
+                bloc.add(SelectPriceTrendItemEvent(catalogId));
+              },
             ),
             const SizedBox(height: 24),
           ],

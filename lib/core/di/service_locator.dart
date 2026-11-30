@@ -8,6 +8,7 @@ import 'package:grocery_planner_app/core/db/app_database.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
 import 'package:grocery_planner_app/core/network/network_info.dart';
 import 'package:grocery_planner_app/core/services/calendar_export_service.dart';
+import 'package:grocery_planner_app/core/services/catalog_seed_service.dart';
 import 'package:grocery_planner_app/core/services/notification_service.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/catalog/data/datasources/catalog_data_source.dart';
@@ -42,6 +43,7 @@ import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/pu
 import 'package:grocery_planner_app/features/reports/data/datasources/reports_data_source.dart';
 import 'package:grocery_planner_app/features/reports/data/repositories/reports_repository_impl.dart';
 import 'package:grocery_planner_app/features/reports/domain/repositories/reports_repository.dart';
+import 'package:grocery_planner_app/features/reports/domain/usecases/get_price_trend_usecase.dart';
 import 'package:grocery_planner_app/features/reports/domain/usecases/get_spending_report_usecase.dart';
 import 'package:grocery_planner_app/features/reports/presentation/blocs/reports_bloc.dart';
 import 'package:grocery_planner_app/features/schedule/data/datasources/schedule_data_source.dart';
@@ -82,7 +84,13 @@ Future<void> initServiceLocator(AppDatabase database) async {
 
   // Data sources
   sl.registerLazySingleton<PurchaseDataSource>(
-    () => PurchaseLocalDataSourceImpl(purchaseDao: database.purchaseDao),
+    () => PurchaseLocalDataSourceImpl(
+      purchaseDao: database.purchaseDao,
+      scheduleDao: database.scheduleDao,
+      catalogItemDao: database.catalogItemDao,
+      categoryDao: database.categoryDao,
+      priceHistoryDao: database.priceHistoryDao,
+    ),
   );
   sl.registerLazySingleton<CatalogDataSource>(
     () => CatalogLocalDataSourceImpl(
@@ -106,12 +114,16 @@ Future<void> initServiceLocator(AppDatabase database) async {
       purchaseDao: database.purchaseDao,
       catalogItemDao: database.catalogItemDao,
       categoryDao: database.categoryDao,
+      priceHistoryDao: database.priceHistoryDao,
     ),
   );
 
   // Repositories
   sl.registerLazySingleton<PurchaseRepository>(
-    () => PurchaseRepositoryImpl(dataSource: sl()),
+    () => PurchaseRepositoryImpl(
+      dataSource: sl(),
+      notificationService: sl(),
+    ),
   );
   sl.registerLazySingleton<CatalogRepository>(
     () => CatalogRepositoryImpl(dataSource: sl()),
@@ -162,11 +174,17 @@ Future<void> initServiceLocator(AppDatabase database) async {
   sl.registerLazySingleton(() => ManageScheduleUsecase(sl()));
 
   sl.registerLazySingleton(() => GetSpendingReportUsecase(sl()));
+  sl.registerLazySingleton(() => GetPriceTrendUsecase(sl()));
 
   // Services (for easy access across the app)
   sl.registerLazySingleton(() => UserSettingsService(
         getUserSettingsUsecase: sl(),
         updateDefaultCurrencyUsecase: sl(),
+      ));
+  sl.registerLazySingleton(() => CatalogSeedService(
+        categoryDao: database.categoryDao,
+        catalogItemDao: database.catalogItemDao,
+        prefs: sl(),
       ));
   sl.registerLazySingleton<NotificationService>(
     () => LocalNotificationService(userSettingsService: sl()),
@@ -200,6 +218,7 @@ Future<void> initServiceLocator(AppDatabase database) async {
         addCategoryUsecase: sl(),
         deleteCategoryUsecase: sl(),
         updateCategoryUsecase: sl(),
+        eventBus: sl(),
       ));
 
   sl.registerFactory(() => CatalogBloc(
@@ -207,12 +226,17 @@ Future<void> initServiceLocator(AppDatabase database) async {
         addCatalogItemUsecase: sl(),
         updateCatalogItemUsecase: sl(),
         removeCatalogItemUsecase: sl(),
+        eventBus: sl(),
       ));
 
   sl.registerFactory(() => SettingsBloc(
         getUserSettingsUsecase: sl(),
         updateUserSettingsUsecase: sl(),
         updateDefaultCurrencyUsecase: sl(),
+        settingsRepository: sl(),
+        userSettingsService: sl(),
+        notificationService: sl(),
+        scheduleRepository: sl(),
       ));
 
   sl.registerFactory(() => ScheduleBloc(
@@ -225,6 +249,7 @@ Future<void> initServiceLocator(AppDatabase database) async {
 
   sl.registerFactory(() => ReportsBloc(
         getSpendingReportUsecase: sl(),
+        getPriceTrendUsecase: sl(),
         eventBus: sl(),
       ));
 }

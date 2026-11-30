@@ -18,28 +18,49 @@ class ReportsLoadingState extends ReportsState {
   const ReportsLoadingState();
 }
 
-/// State holding the currently loaded [SpendingReport].
+/// State holding the currently loaded [SpendingReport] and optional [PriceTrendReport].
 class ReportsLoadedState extends ReportsState {
   final SpendingReport report;
   final bool isRefreshing;
+  final List<CatalogItem> trackedCatalogItems;
+  final PriceTrendReport? selectedPriceTrend;
+  final bool isLoadingPriceTrend;
 
   const ReportsLoadedState(
     this.report, {
     this.isRefreshing = false,
+    this.trackedCatalogItems = const [],
+    this.selectedPriceTrend,
+    this.isLoadingPriceTrend = false,
   });
 
   ReportsLoadedState copyWith({
     SpendingReport? report,
     bool? isRefreshing,
+    List<CatalogItem>? trackedCatalogItems,
+    PriceTrendReport? selectedPriceTrend,
+    bool clearSelectedPriceTrend = false,
+    bool? isLoadingPriceTrend,
   }) {
     return ReportsLoadedState(
       report ?? this.report,
       isRefreshing: isRefreshing ?? this.isRefreshing,
+      trackedCatalogItems: trackedCatalogItems ?? this.trackedCatalogItems,
+      selectedPriceTrend: clearSelectedPriceTrend
+          ? null
+          : (selectedPriceTrend ?? this.selectedPriceTrend),
+      isLoadingPriceTrend: isLoadingPriceTrend ?? this.isLoadingPriceTrend,
     );
   }
 
   @override
-  List<Object?> get props => [report, isRefreshing];
+  List<Object?> get props => [
+        report,
+        isRefreshing,
+        trackedCatalogItems,
+        selectedPriceTrend,
+        isLoadingPriceTrend,
+      ];
 }
 
 /// Error state emitted when report generation fails.

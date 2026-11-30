@@ -43,3 +43,13 @@ class NavigateReportDateEvent extends ReportsEvent {
   @override
   List<Object?> get props => [delta];
 }
+
+/// Selects a tracked catalog item to display its price history trend chart.
+class SelectPriceTrendItemEvent extends ReportsEvent {
+  final int catalogId;
+
+  const SelectPriceTrendItemEvent(this.catalogId);
+
+  @override
+  List<Object?> get props => [catalogId];
+}

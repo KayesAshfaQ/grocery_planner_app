@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_kpi_card.dart';
 import 'package:intl/intl.dart';
 
-/// Responsive 2x2 KPI summary cards for the active [SpendingReport].
+/// Responsive 2x2 Tocly-style KPI summary cards for the active [SpendingReport].
 class SpendingSummaryCards extends StatelessWidget {
   final SpendingReport report;
   final String currencySymbol;
@@ -16,13 +18,21 @@ class SpendingSummaryCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final semantic = context.semanticColors;
     final currencyFormat = NumberFormat.currency(
       symbol: currencySymbol,
       decimalDigits: 2,
     );
 
     final utilization = report.budgetUtilization;
-    final budgetColor = _budgetStatusColor(utilization, theme);
+    final budgetColor = _budgetStatusColor(utilization, semantic);
+    final budgetBadge = report.hasBudget
+        ? (utilization > 100
+            ? 'Over'
+            : utilization >= 75
+                ? 'Near'
+                : 'On track')
+        : null;
 
     return Column(
       children: [
@@ -31,7 +41,7 @@ class SpendingSummaryCards extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _KpiCard(
+                child: AppKpiCard(
                   icon: Icons.account_balance_wallet_outlined,
                   iconColor: theme.colorScheme.primary,
                   label: 'Total Spent',
@@ -43,16 +53,16 @@ class SpendingSummaryCards extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _KpiCard(
+                child: AppKpiCard(
                   icon: Icons.track_changes_outlined,
                   iconColor: budgetColor,
                   label: 'Budget Used',
                   value: report.hasBudget
                       ? '${utilization.toStringAsFixed(0)}%'
                       : 'No budget',
-                  valueColor: report.hasBudget
-                      ? budgetColor
-                      : theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  valueColor: report.hasBudget ? budgetColor : semantic.subtleText,
+                  badgeText: budgetBadge,
+                  badgeColor: budgetColor,
                   subtitle: report.hasBudget
                       ? 'of ${currencyFormat.format(report.totalBudget)}'
                       : 'Set a list budget',
@@ -83,9 +93,9 @@ class SpendingSummaryCards extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _KpiCard(
+                child: AppKpiCard(
                   icon: Icons.shopping_bag_outlined,
-                  iconColor: Colors.teal.shade600,
+                  iconColor: theme.colorScheme.secondary,
                   label: 'Purchased Items',
                   value: '${report.purchasedItemCount}',
                   subtitle: report.purchasedItemCount == 1
@@ -95,9 +105,9 @@ class SpendingSummaryCards extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _KpiCard(
+                child: AppKpiCard(
                   icon: Icons.check_circle_outline,
-                  iconColor: Colors.indigo.shade500,
+                  iconColor: const Color(0xFF6366F1),
                   label: 'Completed Lists',
                   value: '${report.completedListCount}',
                   subtitle: report.completedListCount == 1
@@ -112,102 +122,16 @@ class SpendingSummaryCards extends StatelessWidget {
     );
   }
 
-  Color _budgetStatusColor(double utilization, ThemeData theme) {
+  Color _budgetStatusColor(double utilization, AppSemanticColors semantic) {
     if (!report.hasBudget) {
-      return theme.colorScheme.onSurface.withValues(alpha: 0.5);
+      return semantic.subtleText;
     }
     if (utilization > 100.0) {
-      return Colors.red.shade600;
+      return semantic.overBudget;
     }
     if (utilization >= 75.0) {
-      return Colors.orange.shade700;
+      return semantic.warning;
     }
-    return Colors.green.shade600;
-  }
-}
-
-class _KpiCard extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String label;
-  final String value;
-  final Color? valueColor;
-  final String subtitle;
-  final Widget? footer;
-
-  const _KpiCard({
-    required this.icon,
-    required this.iconColor,
-    required this.label,
-    required this.value,
-    this.valueColor,
-    required this.subtitle,
-    this.footer,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final mutedColor = theme.colorScheme.onSurface.withValues(alpha: 0.65);
-
-    return Card(
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: iconColor.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(icon, size: 18, color: iconColor),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: mutedColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: valueColor ?? theme.colorScheme.onSurface,
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: theme.textTheme.bodySmall?.copyWith(color: mutedColor),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (footer != null) footer!,
-          ],
-        ),
-      ),
-    );
+    return semantic.success;
   }
 }
