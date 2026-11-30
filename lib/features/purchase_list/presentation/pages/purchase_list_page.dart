@@ -13,6 +13,7 @@ import 'package:grocery_planner_app/features/shared/presentation/widgets/app_emp
 import 'package:grocery_planner_app/features/shared/presentation/widgets/context_menu.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/dialogs/delete_confirmation_dialog.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/settings_action_button.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 
 class PurchaseListPage extends StatefulWidget {
   const PurchaseListPage({super.key});
@@ -151,11 +152,29 @@ class _PurchaseListContent extends StatelessWidget {
   }
 
   void _togglePurchaseStatus(BuildContext context, PurchaseList list) {
-    final updatedList =
-        list.copyWith(isCompleted: !(list.isCompleted ?? false));
-    context.read<PurchaseListBloc>().add(
-          UpdatePurchaseListEvent(item: updatedList),
-        );
+    final bloc = context.read<PurchaseListBloc>();
+    final nextCompleted = !(list.isCompleted ?? false);
+    final updatedList = list.copyWith(isCompleted: nextCompleted);
+    bloc.add(UpdatePurchaseListEvent(item: updatedList));
+
+    if (nextCompleted && list.purchaseItems.isEmpty) {
+      AppToast.showCustom(
+        context,
+        'Marked as purchased (no items added yet)',
+        backgroundColor: Colors.orange,
+        icon: Icons.info_outline_rounded,
+        actionLabel: 'Undo',
+        onAction: () {
+          if (!bloc.isClosed) {
+            bloc.add(
+              UpdatePurchaseListEvent(
+                item: list.copyWith(isCompleted: false),
+              ),
+            );
+          }
+        },
+      );
+    }
   }
 
   @override

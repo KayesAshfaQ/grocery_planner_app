@@ -81,6 +81,14 @@ void main() {
         item: PurchaseItem(listId: 1, quantity: 1, isPurchased: false),
       ),
     );
+    registerFallbackValue(
+      const AddItemToPurchaseListEvent(
+        item: PurchaseItem(listId: 1, quantity: 1, isPurchased: false),
+      ),
+    );
+    registerFallbackValue(
+      const AddMultipleItemsToPurchaseListEvent(items: []),
+    );
   });
 
   setUp(() {
@@ -163,12 +171,347 @@ void main() {
           ),
           categories: const [],
           catalogItems: const [],
+          justAutoCompleted: true,
         ),
       ],
       verify: (_) {
         verify(() => mockUpdateList(any())).called(1);
         verify(() => mockEventBus.fire(any<UpdatePurchaseItemEvent>()))
             .called(1);
+      },
+    );
+
+    const item2 = PurchaseItem(
+      id: 2,
+      listId: 10,
+      catalogId: 101,
+      customName: 'Milk',
+      quantity: 1,
+      isPurchased: false,
+    );
+    final twoItemList = purchaseList.copyWith(purchaseItems: [item1, item2]);
+
+    blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
+      'marking 1 of 2 items purchased keeps isCompleted false and justAutoCompleted false',
+      seed: () => PurchaseListEditorLoadedState(
+        purchaseList: twoItemList,
+        categories: const [],
+        catalogItems: const [],
+      ),
+      build: () {
+        final purchasedItem1 = item1.copyWith(isPurchased: true);
+        when(() => mockUpdateItem(purchasedItem1))
+            .thenAnswer((_) async => Right(purchasedItem1));
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(
+        UpdatePurchaseItemEvent(item: item1.copyWith(isPurchased: true)),
+      ),
+      expect: () => [
+        PurchaseListEditorLoadedState(
+          purchaseList: twoItemList.copyWith(
+            isCompleted: false,
+            purchaseItems: [item1.copyWith(isPurchased: true), item2],
+          ),
+          categories: const [],
+          catalogItems: const [],
+          justAutoCompleted: false,
+        ),
+      ],
+      verify: (_) {
+        verifyNever(() => mockUpdateList(any()));
+      },
+    );
+
+    blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
+      'marking the last remaining item purchased auto-completes with justAutoCompleted true',
+      seed: () => PurchaseListEditorLoadedState(
+        purchaseList: twoItemList.copyWith(
+          purchaseItems: [item1.copyWith(isPurchased: true), item2],
+        ),
+        categories: const [],
+        catalogItems: const [],
+      ),
+      build: () {
+        final purchasedItem2 = item2.copyWith(isPurchased: true);
+        when(() => mockUpdateItem(purchasedItem2))
+            .thenAnswer((_) async => Right(purchasedItem2));
+        when(() => mockUpdateList(any())).thenAnswer(
+          (_) async => Right(twoItemList.copyWith(isCompleted: true)),
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(
+        UpdatePurchaseItemEvent(item: item2.copyWith(isPurchased: true)),
+      ),
+      expect: () => [
+        PurchaseListEditorLoadedState(
+          purchaseList: twoItemList.copyWith(
+            isCompleted: true,
+            purchaseItems: [
+              item1.copyWith(isPurchased: true),
+              item2.copyWith(isPurchased: true),
+            ],
+          ),
+          categories: const [],
+          catalogItems: const [],
+          justAutoCompleted: true,
+        ),
+      ],
+      verify: (_) {
+        verify(() => mockUpdateList(any())).called(1);
+      },
+    );
+
+    blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
+      'SetPurchaseListCompletionEvent(false) reverts only list isCompleted while keeping items purchased',
+      seed: () => PurchaseListEditorLoadedState(
+        purchaseList: twoItemList.copyWith(
+          isCompleted: true,
+          purchaseItems: [
+            item1.copyWith(isPurchased: true),
+            item2.copyWith(isPurchased: true),
+          ],
+        ),
+        categories: const [],
+        catalogItems: const [],
+        justAutoCompleted: true,
+      ),
+      build: () {
+        when(() => mockUpdateList(any())).thenAnswer(
+          (_) async => Right(
+            twoItemList.copyWith(
+              isCompleted: false,
+              purchaseItems: [
+                item1.copyWith(isPurchased: true),
+                item2.copyWith(isPurchased: true),
+              ],
+            ),
+          ),
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(
+        const SetPurchaseListCompletionEvent(isCompleted: false),
+      ),
+      expect: () => [
+        PurchaseListEditorLoadedState(
+          purchaseList: twoItemList.copyWith(
+            isCompleted: false,
+            purchaseItems: [
+              item1.copyWith(isPurchased: true),
+              item2.copyWith(isPurchased: true),
+            ],
+          ),
+          categories: const [],
+          catalogItems: const [],
+          justAutoCompleted: false,
+        ),
+      ],
+      verify: (_) {
+        verify(() => mockEventBus.fire(
+              const SetPurchaseListCompletionEvent(isCompleted: false),
+            )).called(1);
+      },
+    );
+
+    blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
+      'editing price after cancelling auto-complete keeps isCompleted false without re-triggering',
+      seed: () => PurchaseListEditorLoadedState(
+        purchaseList: purchaseList.copyWith(
+          isCompleted: false,
+          purchaseItems: [item1.copyWith(isPurchased: true)],
+        ),
+        categories: const [],
+        catalogItems: const [],
+      ),
+      build: () {
+        final repriced = item1.copyWith(isPurchased: true, unitPrice: 55.0);
+        when(() => mockUpdateItem(repriced))
+            .thenAnswer((_) async => Right(repriced));
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(
+        UpdatePurchaseItemEvent(
+          item: item1.copyWith(isPurchased: true, unitPrice: 55.0),
+        ),
+      ),
+      expect: () => [
+        PurchaseListEditorLoadedState(
+          purchaseList: purchaseList.copyWith(
+            isCompleted: false,
+            purchaseItems: [item1.copyWith(isPurchased: true, unitPrice: 55.0)],
+          ),
+          categories: const [],
+          catalogItems: const [],
+          justAutoCompleted: false,
+        ),
+      ],
+      verify: (_) {
+        verifyNever(() => mockUpdateList(any()));
+      },
+    );
+
+    blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
+      'adding an unpurchased item to a completed list resets isCompleted to false',
+      seed: () => PurchaseListEditorLoadedState(
+        purchaseList: purchaseList.copyWith(
+          isCompleted: true,
+          purchaseItems: [item1.copyWith(isPurchased: true)],
+        ),
+        categories: const [],
+        catalogItems: const [],
+      ),
+      build: () {
+        when(() => mockAddItem(item2)).thenAnswer((_) async => const Right(item2));
+        when(() => mockUpdateList(any())).thenAnswer(
+          (_) async => Right(
+            purchaseList.copyWith(
+              isCompleted: false,
+              purchaseItems: [item1.copyWith(isPurchased: true), item2],
+            ),
+          ),
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const AddItemToPurchaseListEvent(item: item2)),
+      expect: () => [
+        PurchaseListEditorLoadedState(
+          purchaseList: purchaseList.copyWith(
+            isCompleted: false,
+            purchaseItems: [item1.copyWith(isPurchased: true), item2],
+          ),
+          categories: const [],
+          catalogItems: const [],
+          justAutoCompleted: false,
+        ),
+      ],
+      verify: (_) {
+        verify(() => mockUpdateList(any())).called(1);
+        verify(() => mockEventBus.fire(any<AddItemToPurchaseListEvent>()))
+            .called(1);
+      },
+    );
+
+    blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
+      'adding multiple unpurchased items to a completed list resets isCompleted to false',
+      seed: () => PurchaseListEditorLoadedState(
+        purchaseList: purchaseList.copyWith(
+          isCompleted: true,
+          purchaseItems: [item1.copyWith(isPurchased: true)],
+        ),
+        categories: const [],
+        catalogItems: const [],
+      ),
+      build: () {
+        when(() => mockAddItem.addMultiple([item2]))
+            .thenAnswer((_) async => const Right([item2]));
+        when(() => mockUpdateList(any())).thenAnswer(
+          (_) async => Right(
+            purchaseList.copyWith(
+              isCompleted: false,
+              purchaseItems: [item1.copyWith(isPurchased: true), item2],
+            ),
+          ),
+        );
+        return buildBloc();
+      },
+      act: (bloc) =>
+          bloc.add(const AddMultipleItemsToPurchaseListEvent(items: [item2])),
+      expect: () => [
+        PurchaseListEditorLoadedState(
+          purchaseList: purchaseList.copyWith(
+            isCompleted: false,
+            purchaseItems: [item1.copyWith(isPurchased: true), item2],
+          ),
+          categories: const [],
+          catalogItems: const [],
+          justAutoCompleted: false,
+        ),
+      ],
+      verify: (_) {
+        verify(() => mockUpdateList(any())).called(1);
+        verify(() =>
+                mockEventBus.fire(any<AddMultipleItemsToPurchaseListEvent>()))
+            .called(1);
+      },
+    );
+
+    blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
+      'removing the last unpurchased item auto-completes list with justAutoCompleted true',
+      seed: () => PurchaseListEditorLoadedState(
+        purchaseList: twoItemList.copyWith(
+          isCompleted: false,
+          purchaseItems: [item1.copyWith(isPurchased: true), item2],
+        ),
+        categories: const [],
+        catalogItems: const [],
+      ),
+      build: () {
+        when(() => mockRemoveItem(2)).thenAnswer((_) async => const Right(null));
+        when(() => mockUpdateList(any())).thenAnswer(
+          (_) async => Right(
+            purchaseList.copyWith(
+              isCompleted: true,
+              purchaseItems: [item1.copyWith(isPurchased: true)],
+            ),
+          ),
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const RemoveItemFromPurchaseListEvent(id: 2)),
+      expect: () => [
+        PurchaseListEditorLoadedState(
+          purchaseList: purchaseList.copyWith(
+            isCompleted: true,
+            purchaseItems: [item1.copyWith(isPurchased: true)],
+          ),
+          categories: const [],
+          catalogItems: const [],
+          justAutoCompleted: true,
+        ),
+      ],
+      verify: (_) {
+        verify(() => mockUpdateList(any())).called(1);
+      },
+    );
+
+    blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
+      'removing the last purchased item leaving 0 items resets isCompleted to false',
+      seed: () => PurchaseListEditorLoadedState(
+        purchaseList: purchaseList.copyWith(
+          isCompleted: true,
+          purchaseItems: [item1.copyWith(isPurchased: true)],
+        ),
+        categories: const [],
+        catalogItems: const [],
+      ),
+      build: () {
+        when(() => mockRemoveItem(1)).thenAnswer((_) async => const Right(null));
+        when(() => mockUpdateList(any())).thenAnswer(
+          (_) async => Right(
+            purchaseList.copyWith(
+              isCompleted: false,
+              purchaseItems: const [],
+            ),
+          ),
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const RemoveItemFromPurchaseListEvent(id: 1)),
+      expect: () => [
+        PurchaseListEditorLoadedState(
+          purchaseList: purchaseList.copyWith(
+            isCompleted: false,
+            purchaseItems: const [],
+          ),
+          categories: const [],
+          catalogItems: const [],
+          justAutoCompleted: false,
+        ),
+      ],
+      verify: (_) {
+        verify(() => mockUpdateList(any())).called(1);
       },
     );
   });

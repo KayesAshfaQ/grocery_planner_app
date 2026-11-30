@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
+import 'package:grocery_planner_app/core/event/app_event_bus.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
+import 'package:grocery_planner_app/features/purchase_list/domain/usecases/update_purchase_list_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/add_item_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/quantity_update_bottom_sheet.dart';
@@ -61,6 +65,7 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
     final updatedItem = item.copyWith(
       isPurchased: nextPurchased,
       purchasedAt: nextPurchased ? DateTime.now().toIso8601String() : null,
+      clearPurchasedAt: !nextPurchased,
     );
     context.read<PurchaseListEditorBloc>().add(
           UpdatePurchaseItemEvent(item: updatedItem),
@@ -84,9 +89,11 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Removed ${item.customName ?? 'item'}'),
+        persist: false,
         action: SnackBarAction(
           label: 'UNDO',
           onPressed: () {
+            if (bloc.isClosed) return;
             bloc.add(
               AddItemToPurchaseListEvent(
                 item: PurchaseItem(
@@ -113,6 +120,40 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
       listener: (context, state) {
         if (state is PurchaseListEditorErrorState) {
           AppToast.showError(context, state.message);
+        } else if (state is PurchaseListEditorLoadedState &&
+            state.justAutoCompleted) {
+          final editorBloc = context.read<PurchaseListEditorBloc>();
+          final completedList = state.purchaseList;
+          AppToast.showCustom(
+            context,
+            'All items purchased — list marked as Purchased',
+            backgroundColor: context.semanticColors.success,
+            icon: Icons.check_circle_rounded,
+            duration: const Duration(seconds: 4),
+            actionLabel: 'Cancel',
+            onAction: () {
+              if (mounted && !editorBloc.isClosed) {
+                editorBloc.add(
+                  const SetPurchaseListCompletionEvent(isCompleted: false),
+                );
+              } else if (completedList != null &&
+                  sl.isRegistered<UpdatePurchaseListUsecase>()) {
+                unawaited(
+                  sl<UpdatePurchaseListUsecase>()(
+                    completedList.copyWith(isCompleted: false),
+                  ).then((_) {
+                    if (sl.isRegistered<AppEventBus>()) {
+                      sl<AppEventBus>().fire(
+                        const SetPurchaseListCompletionEvent(
+                          isCompleted: false,
+                        ),
+                      );
+                    }
+                  }),
+                );
+              }
+            },
+          );
         }
       },
       builder: (context, state) {

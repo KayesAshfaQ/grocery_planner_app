@@ -32,6 +32,8 @@ class FakePurchasePriceHistoryModel extends Fake
 
 class FakePurchaseItemModel extends Fake implements PurchaseItemModel {}
 
+class FakePurchaseListModel extends Fake implements PurchaseListModel {}
+
 void main() {
   late MockPurchaseDao mockPurchaseDao;
   late MockScheduleDao mockScheduleDao;
@@ -44,6 +46,7 @@ void main() {
     registerFallbackValue(FakePriceHistory());
     registerFallbackValue(FakePurchasePriceHistoryModel());
     registerFallbackValue(FakePurchaseItemModel());
+    registerFallbackValue(FakePurchaseListModel());
   });
 
   setUp(() {
@@ -202,6 +205,97 @@ void main() {
       final items = await dataSource.getPurchaseItemsByCategory('Produce');
       expect(items, hasLength(1));
       expect(items.first.catalogId, 10);
+    });
+
+    test(
+        'addPurchaseItem resets isCompleted to false when adding unpurchased item to completed list',
+        () async {
+      when(() => mockPurchaseDao.insertItem(any())).thenAnswer((_) async => 12);
+      when(() => mockPurchaseDao.getListById(1)).thenAnswer(
+        (_) async => PurchaseListModel(
+          id: 1,
+          name: 'Weekly',
+          isCompleted: true,
+        ),
+      );
+      when(() => mockPurchaseDao.updateList(any())).thenAnswer((_) async {});
+
+      final saved = await dataSource.addPurchaseItem(
+        const PurchaseItem(
+          listId: 1,
+          customName: 'Bread',
+          quantity: 1,
+          isPurchased: false,
+        ),
+      );
+
+      expect(saved.id, 12);
+      final captured = verify(() => mockPurchaseDao.updateList(captureAny()))
+          .captured
+          .single as PurchaseListModel;
+      expect(captured.isCompleted, isFalse);
+    });
+
+    test('addPurchaseItem does not call updateList when list is not completed',
+        () async {
+      when(() => mockPurchaseDao.insertItem(any())).thenAnswer((_) async => 13);
+      when(() => mockPurchaseDao.getListById(1)).thenAnswer(
+        (_) async => PurchaseListModel(
+          id: 1,
+          name: 'Weekly',
+          isCompleted: false,
+        ),
+      );
+
+      await dataSource.addPurchaseItem(
+        const PurchaseItem(
+          listId: 1,
+          customName: 'Eggs',
+          quantity: 6,
+          isPurchased: false,
+        ),
+      );
+
+      verifyNever(() => mockPurchaseDao.updateList(any()));
+    });
+
+    test(
+        'addMultiplePurchaseItems reopens completed list once when any item is unpurchased',
+        () async {
+      when(() => mockPurchaseDao.insertItems(any()))
+          .thenAnswer((_) async => [21, 22]);
+      when(() => mockPurchaseDao.getListById(3)).thenAnswer(
+        (_) async => PurchaseListModel(
+          id: 3,
+          name: 'Party',
+          isCompleted: true,
+        ),
+      );
+      when(() => mockPurchaseDao.updateList(any())).thenAnswer((_) async {});
+
+      final saved = await dataSource.addMultiplePurchaseItems(const [
+        PurchaseItem(listId: 3, customName: 'Cake', quantity: 1, isPurchased: false),
+        PurchaseItem(listId: 3, customName: 'Juice', quantity: 2, isPurchased: false),
+      ]);
+
+      expect(saved.map((e) => e.id), [21, 22]);
+      verify(() => mockPurchaseDao.updateList(any())).called(1);
+    });
+
+    test('getPurchaseLists preserves manual isCompleted flag on read',
+        () async {
+      when(() => mockPurchaseDao.getAllLists()).thenAnswer(
+        (_) async => [
+          PurchaseListModel(id: 5, name: 'Empty Done', isCompleted: true),
+        ],
+      );
+      when(() => mockPurchaseDao.getAllItemsByListId(5))
+          .thenAnswer((_) async => []);
+
+      final lists = await dataSource.getPurchaseLists();
+      expect(lists, hasLength(1));
+      expect(lists.first.isCompleted, isTrue);
+      verifyNever(() => mockPurchaseDao.updateList(any()));
     });
   });
 }

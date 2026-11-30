@@ -31,6 +31,10 @@ class PurchaseListEditorBloc
   final RemovePurchaseItemUsecase removePurchaseItemUsecase;
   final AppEventBus _eventBus;
   late final StreamSubscription _eventSubscription;
+  bool _isClosing = false;
+
+  @override
+  bool get isClosed => _isClosing || super.isClosed;
 
   /// Creates a new EditorBloc
   PurchaseListEditorBloc({
@@ -53,6 +57,7 @@ class PurchaseListEditorBloc
     on<AddMultipleItemsToPurchaseListEvent>(_onAddMultipleItemsToPurchaseList);
     on<UpdatePurchaseItemEvent>(_onUpdatePurchaseItem);
     on<RemoveItemFromPurchaseListEvent>(_onRemoveItemFromPurchaseList);
+    on<SetPurchaseListCompletionEvent>(_onSetPurchaseListCompletion);
 
     // Subscribe to events from the event bus
     _eventSubscription = _eventBus.stream.listen((event) {
@@ -66,20 +71,45 @@ class PurchaseListEditorBloc
     });
   }
 
-  /// Helper method to update purchase list completion status based on its items
-  Future<void> _updatePurchaseListCompletionStatus(
-      PurchaseList purchaseList) async {
-    final purchaseItems = purchaseList.purchaseItems;
-    final isAllItemsPurchased = purchaseItems.isEmpty
-        ? false
-        : purchaseItems.every((item) => item.isPurchased);
+  /// Syncs list completion status on item-count/status transitions and emits updated state.
+  Future<void> _syncAndEmitUpdatedItems({
+    required PurchaseListEditorLoadedState currentState,
+    required List<PurchaseItem> previousItems,
+    required List<PurchaseItem> updatedItems,
+    required Emitter<PurchaseListEditorState> emit,
+    required AppEvent busEvent,
+  }) async {
+    var updatedPurchaseList =
+        currentState.purchaseList?.copyWith(purchaseItems: updatedItems);
+    var justAutoCompleted = false;
 
-    // Only update if the completion status has changed
-    if (purchaseList.isCompleted != isAllItemsPurchased) {
-      final updatedList =
-          purchaseList.copyWith(isCompleted: isAllItemsPurchased);
-      await updatePurchaseListUsecase(updatedList);
+    if (updatedPurchaseList != null) {
+      final wasAllPurchased = previousItems.isNotEmpty &&
+          previousItems.every((item) => item.isPurchased);
+      final isAllPurchased = updatedItems.isNotEmpty &&
+          updatedItems.every((item) => item.isPurchased);
+
+      if (!wasAllPurchased && isAllPurchased) {
+        if (updatedPurchaseList.isCompleted != true) {
+          final completedList = updatedPurchaseList.copyWith(isCompleted: true);
+          await updatePurchaseListUsecase(completedList);
+          updatedPurchaseList = completedList;
+        }
+        justAutoCompleted = true;
+      } else if (!isAllPurchased && updatedPurchaseList.isCompleted == true) {
+        final activeList = updatedPurchaseList.copyWith(isCompleted: false);
+        await updatePurchaseListUsecase(activeList);
+        updatedPurchaseList = activeList;
+      }
     }
+
+    emit(
+      currentState.copyWith(
+        purchaseList: updatedPurchaseList,
+        justAutoCompleted: justAutoCompleted,
+      ),
+    );
+    _eventBus.fire(busEvent);
   }
 
   FutureOr<void> _onLoadInitialData(
@@ -190,24 +220,24 @@ class PurchaseListEditorBloc
     }
 
     final currentState = state as PurchaseListEditorLoadedState;
-    // emit(PurchaseListEditorLoadingState());
-
     final result = await addPurchaseItemUsecase(event.item);
-    result.fold(
-      (failure) =>
-          emit(PurchaseListEditorErrorState(message: failure.toString())),
-      (purchaseItem) {
-        // ✅ EFFICIENT: Update existing loaded state with new item
-        final currentItems = currentState.purchaseList?.purchaseItems ?? [];
-        final updatedItems = [...currentItems, purchaseItem];
-        final updatedPurchaseList =
-            currentState.purchaseList?.copyWith(purchaseItems: updatedItems);
 
-        emit(currentState.copyWith(purchaseList: updatedPurchaseList));
+    if (result.isLeft()) {
+      final failure = result.fold((l) => l, (_) => null);
+      emit(PurchaseListEditorErrorState(message: failure.toString()));
+      return;
+    }
 
-        // 🔥 Fire existing BLoC event to notify main purchase list page to refresh
-        _eventBus.fire(AddItemToPurchaseListEvent(item: purchaseItem));
-      },
+    final purchaseItem = result.getOrElse(() => event.item);
+    final currentItems = currentState.purchaseList?.purchaseItems ?? [];
+    final updatedItems = [...currentItems, purchaseItem];
+
+    await _syncAndEmitUpdatedItems(
+      currentState: currentState,
+      previousItems: currentItems,
+      updatedItems: updatedItems,
+      emit: emit,
+      busEvent: AddItemToPurchaseListEvent(item: purchaseItem),
     );
   }
 
@@ -222,25 +252,24 @@ class PurchaseListEditorBloc
     }
 
     final currentState = state as PurchaseListEditorLoadedState;
-    // emit(PurchaseListEditorLoadingState());
-
-    // ✅ OPTIMIZED: Use bulk insert API instead of for loop
     final result = await addPurchaseItemUsecase.addMultiple(event.items);
-    result.fold(
-      (failure) =>
-          emit(PurchaseListEditorErrorState(message: failure.toString())),
-      (addedItems) {
-        // ✅ EFFICIENT: Update existing loaded state with new items
-        final currentItems = currentState.purchaseList?.purchaseItems ?? [];
-        final updatedItems = [...currentItems, ...addedItems];
-        final updatedPurchaseList =
-            currentState.purchaseList?.copyWith(purchaseItems: updatedItems);
 
-        emit(currentState.copyWith(purchaseList: updatedPurchaseList));
+    if (result.isLeft()) {
+      final failure = result.fold((l) => l, (_) => null);
+      emit(PurchaseListEditorErrorState(message: failure.toString()));
+      return;
+    }
 
-        // 🔥 Fire shared event to notify main purchase list page to refresh
-        _eventBus.fire(AddMultipleItemsToPurchaseListEvent(items: addedItems));
-      },
+    final addedItems = result.getOrElse(() => event.items);
+    final currentItems = currentState.purchaseList?.purchaseItems ?? [];
+    final updatedItems = [...currentItems, ...addedItems];
+
+    await _syncAndEmitUpdatedItems(
+      currentState: currentState,
+      previousItems: currentItems,
+      updatedItems: updatedItems,
+      emit: emit,
+      busEvent: AddMultipleItemsToPurchaseListEvent(items: addedItems),
     );
   }
 
@@ -254,25 +283,24 @@ class PurchaseListEditorBloc
     }
 
     final currentState = state as PurchaseListEditorLoadedState;
-    // emit(PurchaseListEditorLoadingState());
-
     final result = await removePurchaseItemUsecase(event.id);
-    result.fold(
-      (failure) =>
-          emit(PurchaseListEditorErrorState(message: failure.toString())),
-      (success) {
-        // ✅ EFFICIENT: Update existing loaded state by removing item
-        final currentItems = currentState.purchaseList?.purchaseItems ?? [];
-        final updatedItems =
-            currentItems.where((item) => item.id != event.id).toList();
-        final updatedPurchaseList =
-            currentState.purchaseList?.copyWith(purchaseItems: updatedItems);
 
-        emit(currentState.copyWith(purchaseList: updatedPurchaseList));
+    if (result.isLeft()) {
+      final failure = result.fold((l) => l, (_) => null);
+      emit(PurchaseListEditorErrorState(message: failure.toString()));
+      return;
+    }
 
-        // 🔥 Fire existing BLoC event to notify main purchase list page to refresh
-        _eventBus.fire(RemoveItemFromPurchaseListEvent(id: event.id));
-      },
+    final currentItems = currentState.purchaseList?.purchaseItems ?? [];
+    final updatedItems =
+        currentItems.where((item) => item.id != event.id).toList();
+
+    await _syncAndEmitUpdatedItems(
+      currentState: currentState,
+      previousItems: currentItems,
+      updatedItems: updatedItems,
+      emit: emit,
+      busEvent: RemoveItemFromPurchaseListEvent(id: event.id),
     );
   }
 
@@ -298,23 +326,52 @@ class PurchaseListEditorBloc
     final updatedItems = currentItems.map((item) {
       return item.id == updatedItem.id ? updatedItem : item;
     }).toList();
-    var updatedPurchaseList =
-        currentState.purchaseList?.copyWith(purchaseItems: updatedItems);
 
-    if (updatedPurchaseList != null) {
-      await _updatePurchaseListCompletionStatus(updatedPurchaseList);
-      final isAllItemsPurchased = updatedItems.isNotEmpty &&
-          updatedItems.every((item) => item.isPurchased);
-      updatedPurchaseList =
-          updatedPurchaseList.copyWith(isCompleted: isAllItemsPurchased);
+    await _syncAndEmitUpdatedItems(
+      currentState: currentState,
+      previousItems: currentItems,
+      updatedItems: updatedItems,
+      emit: emit,
+      busEvent: UpdatePurchaseItemEvent(item: updatedItem),
+    );
+  }
+
+  FutureOr<void> _onSetPurchaseListCompletion(
+    SetPurchaseListCompletionEvent event,
+    Emitter<PurchaseListEditorState> emit,
+  ) async {
+    if (state is! PurchaseListEditorLoadedState) return;
+
+    final currentState = state as PurchaseListEditorLoadedState;
+    final purchaseList = currentState.purchaseList;
+    if (purchaseList == null) return;
+
+    final updatedList = purchaseList.copyWith(isCompleted: event.isCompleted);
+    final result = await updatePurchaseListUsecase(updatedList);
+
+    if (result.isLeft()) {
+      final failure = result.fold((l) => l, (_) => null);
+      emit(PurchaseListEditorErrorState(message: failure.toString()));
+      return;
     }
 
-    emit(currentState.copyWith(purchaseList: updatedPurchaseList));
-    _eventBus.fire(UpdatePurchaseItemEvent(item: updatedItem));
+    final persistedList = result.getOrElse(() => updatedList);
+    final nextList = updatedList.copyWith(
+      isCompleted: persistedList.isCompleted ?? event.isCompleted,
+    );
+
+    emit(
+      currentState.copyWith(
+        purchaseList: nextList,
+        justAutoCompleted: false,
+      ),
+    );
+    _eventBus.fire(event);
   }
 
   @override
   Future<void> close() {
+    _isClosing = true;
     _eventSubscription.cancel();
     return super.close();
   }

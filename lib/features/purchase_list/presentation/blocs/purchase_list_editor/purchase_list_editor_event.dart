@@ -132,3 +132,16 @@ class RemoveItemFromPurchaseListEvent extends PurchaseListEditorEvent
   @override
   List<Object?> get props => [id];
 }
+
+/// Event to explicitly update only the list's completion status
+class SetPurchaseListCompletionEvent extends PurchaseListEditorEvent
+    implements AppEvent {
+  /// Target completion status for the list
+  final bool isCompleted;
+
+  /// Creates an event to set list completion without altering item flags
+  const SetPurchaseListCompletionEvent({required this.isCompleted});
+
+  @override
+  List<Object?> get props => [isCompleted];
+}

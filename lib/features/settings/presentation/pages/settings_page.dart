@@ -381,49 +381,57 @@ class _CurrencyPickerSheetState extends State<_CurrencyPickerSheet> {
             ),
             const SizedBox(height: 12),
             Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: filtered.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 4),
-                itemBuilder: (context, index) {
-                  final option = filtered[index];
-                  final isSelected = option.symbol == widget.currentCurrency;
-                  return ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    tileColor: isSelected
-                        ? theme.colorScheme.primaryContainer
-                            .withValues(alpha: 0.45)
-                        : null,
-                    leading: Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: semantic.mutedSurface,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        option.symbol,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+              child: ClipRect(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 4),
+                    itemBuilder: (context, index) {
+                      final option = filtered[index];
+                      final isSelected = option.symbol == widget.currentCurrency;
+                      return Material(
+                        color: isSelected
+                            ? theme.colorScheme.primaryContainer
+                                .withValues(alpha: 0.45)
+                            : Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      ),
-                    ),
-                    title: Text('${option.name} (${option.code})'),
-                    trailing: isSelected
-                        ? Icon(
-                            Icons.check_circle_rounded,
-                            color: theme.colorScheme.primary,
-                          )
-                        : null,
-                    onTap: () {
-                      widget.onSelected(option.symbol);
-                      Navigator.of(context).pop();
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          leading: Container(
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: semantic.mutedSurface,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              option.symbol,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          title: Text('${option.name} (${option.code})'),
+                          trailing: isSelected
+                              ? Icon(
+                                  Icons.check_circle_rounded,
+                                  color: theme.colorScheme.primary,
+                                )
+                              : null,
+                          onTap: () {
+                            widget.onSelected(option.symbol);
+                            Navigator.of(context).pop();
+                          },
+                        ),
+                      );
                     },
-                  );
-                },
+                  ),
+                ),
               ),
             ),
           ],

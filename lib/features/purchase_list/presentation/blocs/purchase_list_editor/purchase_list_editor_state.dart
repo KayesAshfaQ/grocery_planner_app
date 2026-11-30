@@ -32,6 +32,9 @@ class PurchaseListEditorLoadedState extends PurchaseListEditorState {
   /// The currently selected catalog item
   final CatalogItem? selectedCatalogItem;
 
+  /// One-shot flag set when all items transition to purchased
+  final bool justAutoCompleted;
+
   /// Creates a new state with loaded editor data
   const PurchaseListEditorLoadedState({
     this.purchaseList,
@@ -39,6 +42,7 @@ class PurchaseListEditorLoadedState extends PurchaseListEditorState {
     required this.catalogItems,
     this.selectedCategory,
     this.selectedCatalogItem,
+    this.justAutoCompleted = false,
   });
 
   /// Creates a copy of this state with the given fields replaced
@@ -48,6 +52,7 @@ class PurchaseListEditorLoadedState extends PurchaseListEditorState {
     Category? selectedCategory,
     CatalogItem? selectedCatalogItem,
     PurchaseList? purchaseList,
+    bool justAutoCompleted = false,
   }) {
     return PurchaseListEditorLoadedState(
       purchaseList: purchaseList ?? this.purchaseList,
@@ -55,6 +60,7 @@ class PurchaseListEditorLoadedState extends PurchaseListEditorState {
       catalogItems: catalogItems ?? this.catalogItems,
       selectedCategory: selectedCategory ?? this.selectedCategory,
       selectedCatalogItem: selectedCatalogItem ?? this.selectedCatalogItem,
+      justAutoCompleted: justAutoCompleted,
     );
   }
 
@@ -65,6 +71,7 @@ class PurchaseListEditorLoadedState extends PurchaseListEditorState {
         catalogItems,
         selectedCategory,
         selectedCatalogItem,
+        justAutoCompleted,
       ];
 }
 

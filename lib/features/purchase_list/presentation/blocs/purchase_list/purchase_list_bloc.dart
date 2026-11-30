@@ -22,6 +22,10 @@ class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
   final UpdatePurchaseListUsecase updatePurchaseListUsecase;
   final AppEventBus _eventBus;
   late final StreamSubscription<AppEvent> _eventSubscription;
+  bool _isClosing = false;
+
+  @override
+  bool get isClosed => _isClosing || super.isClosed;
 
   PurchaseListBloc({
     required this.getAllPurchaseListUseCase,
@@ -42,6 +46,7 @@ class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
           event is RemoveItemFromPurchaseListEvent ||
           event is UpdatePurchaseItemEvent ||
           event is AddMultipleItemsToPurchaseListEvent ||
+          event is SetPurchaseListCompletionEvent ||
           event is ScheduleChangedAppEvent) {
         add(GetAllPurchaseItemsEvent());
       }
@@ -50,6 +55,7 @@ class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
 
   @override
   Future<void> close() {
+    _isClosing = true;
     _eventSubscription.cancel();
     return super.close();
   }

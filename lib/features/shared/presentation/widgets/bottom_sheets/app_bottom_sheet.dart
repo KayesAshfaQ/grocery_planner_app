@@ -89,6 +89,8 @@ class AppBottomSheet extends StatefulWidget {
       isScrollControlled: isScrollControlled,
       isDismissible: isDismissible,
       enableDrag: enableDrag,
+      useSafeArea: true,
+      showDragHandle: enableDrag,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -170,9 +172,8 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return SafeArea(
+      top: false,
       child: PopScope(
         canPop: true,
         onPopInvokedWithResult: (didPop, _) {
@@ -185,7 +186,7 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
             maxHeight: MediaQuery.of(context).size.height,
           ),
           padding: EdgeInsets.only(
-            top: 8,
+            top: 0,
             left: 16,
             right: 16,
             // Add padding to avoid keyboard overlap
@@ -197,18 +198,6 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Title bar with drag handle
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
               // Title
               Text(
                 widget.title,
@@ -217,11 +206,16 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
               const SizedBox(height: 16),
               // Content - Make it flexible and scrollable
               Flexible(
-                child: _buildContent(),
+                child: ClipRect(
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: _buildContent(),
+                  ),
+                ),
               ),
               // Actions footer
               if (_buildActions() != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 _buildActions()!,
               ],
             ],

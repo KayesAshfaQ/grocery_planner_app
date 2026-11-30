@@ -190,89 +190,108 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                   const SizedBox(height: 12),
                   Expanded(
                     child: filteredItems.isEmpty
-                        ? const AppEmptyState(
-                            icon: Icons.search_off_rounded,
-                            title: 'No matching items',
-                            description:
-                                'Try another keyword or clear your category filter.',
+                        ? const Center(
+                            child: SingleChildScrollView(
+                              child: AppEmptyState(
+                                icon: Icons.search_off_rounded,
+                                title: 'No matching items',
+                                description:
+                                    'Try another keyword or clear your category filter.',
+                              ),
+                            ),
                           )
-                        : ListView.separated(
-                            itemCount: filteredItems.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 6),
-                            itemBuilder: (context, index) {
-                              final item = filteredItems[index];
-                              final isSelected =
-                                  _selectedCatalogItems.contains(item);
-                              final isAlreadyInList =
-                                  existingCatalogIds.contains(item.id);
+                        : ClipRect(
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: ListView.separated(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                itemCount: filteredItems.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 6),
+                                itemBuilder: (context, index) {
+                                  final item = filteredItems[index];
+                                  final isSelected =
+                                      _selectedCatalogItems.contains(item);
+                                  final isAlreadyInList =
+                                      existingCatalogIds.contains(item.id);
 
-                              return ListTile(
-                                dense: true,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  side: BorderSide(
+                                  return Material(
                                     color: isSelected
-                                        ? theme.colorScheme.primary
-                                        : semantic.cardBorder,
-                                  ),
-                                ),
-                                tileColor: isSelected
-                                    ? theme.colorScheme.primaryContainer
-                                        .withValues(alpha: 0.45)
-                                    : null,
-                                title: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        item.name,
-                                        style:
-                                            theme.textTheme.bodyMedium?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    if (isAlreadyInList)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: semantic.warningContainer,
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                        ),
-                                        child: Text(
-                                          'In List',
-                                          style: theme.textTheme.labelSmall
-                                              ?.copyWith(
-                                            color: semantic.warning,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                subtitle: Text(
-                                  '${item.category?.name ?? 'Uncategorized'} • ${item.defaultUnit ?? 'pcs'}',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: semantic.subtleText,
-                                  ),
-                                ),
-                                onTap: isAlreadyInList
-                                    ? null
-                                    : () => _onCatalogItemSelected(item),
-                                trailing: isAlreadyInList
-                                    ? null
-                                    : Icon(
-                                        isSelected
-                                            ? Icons.check_circle_rounded
-                                            : Icons.add_circle_outline_rounded,
+                                        ? theme.colorScheme.primaryContainer
+                                            .withValues(alpha: 0.45)
+                                        : Colors.transparent,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      side: BorderSide(
                                         color: isSelected
                                             ? theme.colorScheme.primary
-                                            : semantic.subtleText,
+                                            : semantic.cardBorder,
                                       ),
-                              );
-                            },
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: ListTile(
+                                      dense: true,
+                                      title: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              item.name,
+                                              style: theme.textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                          if (isAlreadyInList)
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    semantic.warningContainer,
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                              child: Text(
+                                                'In List',
+                                                style: theme
+                                                    .textTheme.labelSmall
+                                                    ?.copyWith(
+                                                  color: semantic.warning,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      subtitle: Text(
+                                        '${item.category?.name ?? 'Uncategorized'} • ${item.defaultUnit ?? 'pcs'}',
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
+                                          color: semantic.subtleText,
+                                        ),
+                                      ),
+                                      onTap: isAlreadyInList
+                                          ? null
+                                          : () => _onCatalogItemSelected(item),
+                                      trailing: isAlreadyInList
+                                          ? null
+                                          : Icon(
+                                              isSelected
+                                                  ? Icons.check_circle_rounded
+                                                  : Icons
+                                                      .add_circle_outline_rounded,
+                                              color: isSelected
+                                                  ? theme.colorScheme.primary
+                                                  : semantic.subtleText,
+                                            ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                   ),
                   if (_selectedCatalogItems.isNotEmpty) ...[

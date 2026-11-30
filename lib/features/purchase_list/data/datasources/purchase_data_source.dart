@@ -98,6 +98,24 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
     return results;
   }
 
+  /// Reopens a completed list when new unpurchased items are added to it.
+  Future<void> _reopenListIfCompleted(int listId) async {
+    final listModel = await purchaseDao.getListById(listId);
+    if (listModel != null && listModel.isCompleted == true) {
+      await purchaseDao.updateList(
+        PurchaseListModel(
+          id: listModel.id,
+          name: listModel.name,
+          isCompleted: false,
+          budget: listModel.budget,
+          currencySymbol: listModel.currencySymbol,
+          note: listModel.note,
+          createdAt: listModel.createdAt,
+        ),
+      );
+    }
+  }
+
   /// Records catalog & item price snapshots when a positive [unitPrice] is set,
   /// deduplicating identical catalog prices recorded on the same calendar day.
   Future<void> _recordPriceSnapshotIfEligible(PurchaseItem item) async {
@@ -240,6 +258,9 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
       final insertedId =
           await purchaseDao.insertItem(PurchaseItemModel.fromEntity(item));
       final savedItem = item.copyWith(id: insertedId);
+      if (!savedItem.isPurchased) {
+        await _reopenListIfCompleted(savedItem.listId);
+      }
       await _recordPriceSnapshotIfEligible(savedItem);
       return savedItem;
     } catch (e) {
@@ -258,6 +279,14 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
       final savedItems = items.asMap().entries.map((entry) {
         return entry.value.copyWith(id: insertedIds[entry.key]);
       }).toList();
+
+      final listIdsToReopen = savedItems
+          .where((item) => !item.isPurchased)
+          .map((item) => item.listId)
+          .toSet();
+      for (final listId in listIdsToReopen) {
+        await _reopenListIfCompleted(listId);
+      }
 
       for (final saved in savedItems) {
         await _recordPriceSnapshotIfEligible(saved);

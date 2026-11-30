@@ -62,7 +62,7 @@ class AppToast {
     );
   }
 
-  /// Shows a custom snackbar with specified colors and icon
+  /// Shows a custom snackbar with specified colors, icon, and optional action
   static void showCustom(
     BuildContext context,
     String message, {
@@ -71,10 +71,33 @@ class AppToast {
     IconData? icon,
     Duration duration = const Duration(seconds: 3),
     bool showAction = true,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
     if (!context.mounted) return;
 
     final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final SnackBarAction? action;
+    if (actionLabel != null && onAction != null) {
+      action = SnackBarAction(
+        label: actionLabel,
+        textColor: textColor ?? Colors.white,
+        onPressed: onAction,
+      );
+    } else if (showAction) {
+      action = SnackBarAction(
+        label: 'Dismiss',
+        textColor: textColor ?? Colors.white,
+        onPressed: () {
+          // Use the cached ScaffoldMessenger to avoid context lookup
+          scaffoldMessenger.hideCurrentSnackBar();
+        },
+      );
+    } else {
+      action = null;
+    }
+
+    scaffoldMessenger.clearSnackBars();
     scaffoldMessenger.showSnackBar(
       SnackBar(
         content: Row(
@@ -93,20 +116,12 @@ class AppToast {
         ),
         backgroundColor: backgroundColor ?? Colors.grey[800],
         duration: duration,
+        persist: false,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
         ),
-        action: showAction
-            ? SnackBarAction(
-                label: 'Dismiss',
-                textColor: textColor ?? Colors.white,
-                onPressed: () {
-                   // Use the cached ScaffoldMessenger to avoid context lookup
-                  scaffoldMessenger.hideCurrentSnackBar();
-                },
-              )
-            : null,
+        action: action,
       ),
     );
   }
