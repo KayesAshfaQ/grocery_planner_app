@@ -89,8 +89,10 @@ class AppBottomSheet extends StatefulWidget {
       isScrollControlled: isScrollControlled,
       isDismissible: isDismissible,
       enableDrag: enableDrag,
+      useSafeArea: true,
+      showDragHandle: enableDrag,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) => child,
     );
@@ -171,40 +173,31 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: WillPopScope(
-        onWillPop: () async {
-          if (widget.onDismiss != null) {
+      top: false,
+      child: PopScope(
+        canPop: true,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop && widget.onDismiss != null) {
             widget.onDismiss!();
           }
-          return true;
         },
         child: Container(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height,
           ),
           padding: EdgeInsets.only(
-            top: 8,
+            top: 0,
             left: 16,
             right: 16,
             // Add padding to avoid keyboard overlap
-            bottom: widget.isScrollControlled ? MediaQuery.of(context).viewInsets.bottom + 8 : 8,
+            bottom: widget.isScrollControlled
+                ? MediaQuery.of(context).viewInsets.bottom + 8
+                : 8,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Title bar with drag handle
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
               // Title
               Text(
                 widget.title,
@@ -213,11 +206,16 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
               const SizedBox(height: 16),
               // Content - Make it flexible and scrollable
               Flexible(
-                child: _buildContent(),
+                child: ClipRect(
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: _buildContent(),
+                  ),
+                ),
               ),
               // Actions footer
               if (_buildActions() != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 _buildActions()!,
               ],
             ],

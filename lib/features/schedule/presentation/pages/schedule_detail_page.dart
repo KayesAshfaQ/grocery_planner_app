@@ -8,6 +8,7 @@ import 'package:grocery_planner_app/features/purchase_list/presentation/pages/pu
 import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:grocery_planner_app/features/schedule/presentation/widgets/schedule_form_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/dialogs/delete_confirmation_dialog.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 
@@ -313,6 +314,13 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                     label: 'Reminder',
                     value: _buildReminderDescription(schedule),
                     isMuted: schedule.notifyAt == null || schedule.isCompleted,
+                  ),
+                  const Divider(height: 24),
+                  _DetailRow(
+                    icon: Icons.repeat_rounded,
+                    label: 'Repeat',
+                    value: schedule.recurrence.label,
+                    isMuted: false,
                   ),
                   const Divider(height: 24),
                   _DetailRow(

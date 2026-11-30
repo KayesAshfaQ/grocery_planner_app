@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
 
-/// Material 3 card displaying a scheduled shopping trip summary.
+/// Material 3 card displaying a scheduled shopping trip summary, countdown badge,
+/// and optional recurrence cadence indicator.
 class ScheduleCard extends StatelessWidget {
   final PurchaseSchedule schedule;
   final VoidCallback? onTap;
@@ -28,22 +31,16 @@ class ScheduleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final semantic = context.semanticColors;
 
     final statusBadge = _buildStatusBadge(context);
     final address = schedule.storeAddress?.trim();
     final note = schedule.note?.trim();
     final purchaseList = schedule.purchaseList;
+    final isRecurring = schedule.recurrence != ScheduleRecurrence.none;
 
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
       clipBehavior: Clip.antiAlias,
-      elevation: 1,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
-      ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -51,17 +48,18 @@ class ScheduleCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header: Linked list name + status badge
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
                       color: schedule.isCompleted
-                          ? Colors.green.withValues(alpha: 0.14)
-                          : colorScheme.primaryContainer,
+                          ? semantic.successContainer
+                          : _isOverdue
+                              ? semantic.overBudgetContainer
+                              : colorScheme.primaryContainer,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
@@ -69,8 +67,10 @@ class ScheduleCard extends StatelessWidget {
                           ? Icons.check_circle_outline
                           : Icons.shopping_bag_outlined,
                       color: schedule.isCompleted
-                          ? Colors.green.shade700
-                          : colorScheme.onPrimaryContainer,
+                          ? semantic.success
+                          : _isOverdue
+                              ? semantic.overBudget
+                              : colorScheme.onPrimaryContainer,
                       size: 22,
                     ),
                   ),
@@ -97,8 +97,8 @@ class ScheduleCard extends StatelessWidget {
                               Icons.calendar_today_outlined,
                               size: 14,
                               color: _isOverdue
-                                  ? colorScheme.error
-                                  : colorScheme.onSurfaceVariant,
+                                  ? semantic.overBudget
+                                  : semantic.subtleText,
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -106,8 +106,8 @@ class ScheduleCard extends StatelessWidget {
                                 schedule.marketDate.displayDateTime,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: _isOverdue
-                                      ? colorScheme.error
-                                      : colorScheme.onSurfaceVariant,
+                                      ? semantic.overBudget
+                                      : semantic.subtleText,
                                   fontWeight: _isOverdue
                                       ? FontWeight.w600
                                       : FontWeight.normal,
@@ -125,21 +125,27 @@ class ScheduleCard extends StatelessWidget {
                   statusBadge,
                 ],
               ),
-
-              // Chips row: store address + reminder badge
               if ((address != null && address.isNotEmpty) ||
-                  schedule.notifyAt != null) ...[
+                  schedule.notifyAt != null ||
+                  isRecurring) ...[
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
                   children: [
+                    if (isRecurring)
+                      _InfoChip(
+                        icon: Icons.repeat_rounded,
+                        label: schedule.recurrence.label,
+                        backgroundColor: colorScheme.primaryContainer,
+                        foregroundColor: colorScheme.onPrimaryContainer,
+                      ),
                     if (address != null && address.isNotEmpty)
                       _InfoChip(
                         icon: Icons.location_on_outlined,
                         label: address,
-                        backgroundColor: colorScheme.surfaceContainerHighest,
-                        foregroundColor: colorScheme.onSurfaceVariant,
+                        backgroundColor: semantic.mutedSurface,
+                        foregroundColor: semantic.subtleText,
                       ),
                     if (schedule.notifyAt != null)
                       _InfoChip(
@@ -148,17 +154,15 @@ class ScheduleCard extends StatelessWidget {
                             : Icons.notifications_active_outlined,
                         label: _formatReminderLabel(schedule.notifyAt!),
                         backgroundColor: schedule.isCompleted
-                            ? colorScheme.surfaceContainerHighest
+                            ? semantic.mutedSurface
                             : colorScheme.secondaryContainer,
                         foregroundColor: schedule.isCompleted
-                            ? colorScheme.onSurfaceVariant
+                            ? semantic.subtleText
                             : colorScheme.onSecondaryContainer,
                       ),
                   ],
                 ),
               ],
-
-              // Hydrated purchase list item progress
               if (purchaseList != null) ...[
                 const SizedBox(height: 12),
                 _ItemProgressSection(
@@ -169,8 +173,6 @@ class ScheduleCard extends StatelessWidget {
                   isCompleted: schedule.isCompleted,
                 ),
               ],
-
-              // Note preview
               if (note != null && note.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Row(
@@ -179,14 +181,14 @@ class ScheduleCard extends StatelessWidget {
                     Icon(
                       Icons.notes_outlined,
                       size: 16,
-                      color: colorScheme.onSurfaceVariant,
+                      color: semantic.subtleText,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         note,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                          color: semantic.subtleText,
                           fontStyle: FontStyle.italic,
                         ),
                         maxLines: 2,
@@ -203,8 +205,24 @@ class ScheduleCard extends StatelessWidget {
     );
   }
 
+  String _countdownLabel() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final target = DateTime(
+      schedule.marketDate.year,
+      schedule.marketDate.month,
+      schedule.marketDate.day,
+    );
+    final diffDays = target.difference(today).inDays;
+    if (diffDays == 0) return 'Today';
+    if (diffDays == 1) return 'Tomorrow';
+    if (diffDays > 1) return 'In $diffDays days';
+    return 'Upcoming';
+  }
+
   Widget _buildStatusBadge(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final semantic = context.semanticColors;
 
     late final String label;
     late final Color backgroundColor;
@@ -212,18 +230,18 @@ class ScheduleCard extends StatelessWidget {
 
     if (schedule.isCompleted) {
       label = 'Completed';
-      backgroundColor = Colors.green.withValues(alpha: 0.16);
-      textColor = Colors.green.shade800;
+      backgroundColor = semantic.successContainer;
+      textColor = semantic.success;
     } else if (_isOverdue) {
       label = 'Overdue';
-      backgroundColor = colorScheme.errorContainer;
-      textColor = colorScheme.onErrorContainer;
+      backgroundColor = semantic.overBudgetContainer;
+      textColor = semantic.overBudget;
     } else if (schedule.marketDate.isToday) {
       label = 'Today';
-      backgroundColor = colorScheme.tertiaryContainer;
-      textColor = colorScheme.onTertiaryContainer;
+      backgroundColor = semantic.warningContainer;
+      textColor = semantic.warning;
     } else {
-      label = 'Upcoming';
+      label = _countdownLabel();
       backgroundColor = colorScheme.primaryContainer;
       textColor = colorScheme.onPrimaryContainer;
     }
@@ -314,12 +332,13 @@ class _ItemProgressSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final semantic = context.semanticColors;
 
     if (totalCount == 0) {
       return Text(
         'No items in linked list yet',
         style: theme.textTheme.bodySmall?.copyWith(
-          color: colorScheme.onSurfaceVariant,
+          color: semantic.subtleText,
         ),
       );
     }
@@ -336,14 +355,14 @@ class _ItemProgressSection extends StatelessWidget {
             Text(
               'List Progress',
               style: theme.textTheme.labelSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+                color: semantic.subtleText,
               ),
             ),
             Text(
               '$purchasedCount / $totalCount $itemWord',
               style: theme.textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: isCompleted ? Colors.green.shade700 : colorScheme.primary,
+                color: isCompleted ? semantic.success : colorScheme.primary,
               ),
             ),
           ],
@@ -354,9 +373,9 @@ class _ItemProgressSection extends StatelessWidget {
           child: LinearProgressIndicator(
             value: progress,
             minHeight: 6,
-            backgroundColor: colorScheme.surfaceContainerHighest,
+            backgroundColor: semantic.mutedSurface,
             valueColor: AlwaysStoppedAnimation<Color>(
-              isCompleted ? Colors.green : colorScheme.primary,
+              isCompleted ? semantic.success : colorScheme.primary,
             ),
           ),
         ),

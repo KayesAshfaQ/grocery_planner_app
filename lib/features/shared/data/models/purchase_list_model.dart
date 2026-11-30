@@ -97,6 +97,7 @@ class PurchaseListModel {
       name: purchaseList.name,
       isCompleted: purchaseList.isCompleted,
       budget: purchaseList.budget,
+      currencySymbol: purchaseList.currencySymbol,
       note: purchaseList.note,
       createdAt: purchaseList.createdAt,
     );

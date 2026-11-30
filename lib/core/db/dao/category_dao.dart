@@ -28,18 +28,17 @@ abstract class CategoryDao {
   @Query('DELETE FROM categories WHERE id = :id')
   Future<void> deleteItemById(int id);
 
-  /// Get category items by category
-  @Query(
-      'SELECT * FROM categories WHERE category = :category ORDER BY name ASC')
-  Future<List<CategoryModel>> getItemsByCategory(String category);
-
   /// Search category items by name
   @Query('SELECT * FROM categories WHERE name LIKE :query ORDER BY name ASC')
   Future<List<CategoryModel>> searchItemsByName(String query);
 
-  /// Get all distinct categories
-  @Query('SELECT DISTINCT categories FROM category ORDER BY category ASC')
-  Future<List<String>> getAllCategories();
+  /// Get a category by exact case-insensitive name
+  @Query('SELECT * FROM categories WHERE LOWER(name) = LOWER(:name) LIMIT 1')
+  Future<CategoryModel?> getCategoryByName(String name);
+
+  /// Get total count of categories
+  @Query('SELECT COUNT(*) FROM categories')
+  Future<int?> getTotalCount();
 
   /// Check if an item with the same name exists
   @Query('SELECT COUNT(*) FROM categories WHERE name = :name')

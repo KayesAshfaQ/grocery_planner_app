@@ -1,23 +1,24 @@
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
+import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_empty_state.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_filter_chip_bar.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_search_bar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
-import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
-
-import '../../../shared/presentation/widgets/toast/app_toast.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 
 class AddItemBottomSheet extends StatefulWidget {
-  /// The purchase list id to add items to
   final int? listId;
 
   const AddItemBottomSheet({
-    Key? key,
+    super.key,
     this.listId,
-  }) : super(key: key);
+  });
 
   @override
   State<AddItemBottomSheet> createState() => _AddItemBottomSheetState();
@@ -36,44 +37,9 @@ class AddItemBottomSheet extends StatefulWidget {
 
 class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
   final TextEditingController _searchController = TextEditingController();
-
-  List<CatalogItem> _selectedCatalogItems = [];
-  List<CatalogItem> _filteredCatalogItems = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _searchController.addListener(_onSearchChanged);
-    _initializeSelectedItems();
-  }
-
-  void _initializeSelectedItems() {
-    final state = context.read<PurchaseListEditorBloc>().state;
-    if (state is PurchaseListEditorLoadedState) {
-      // Note: For now, we'll start with empty selection since we'd need to fetch
-      // the full CatalogItem objects from the repository to properly initialize
-      setState(() {
-        _selectedCatalogItems = [];
-      });
-    }
-  }
-
-  List<CatalogItem> _getNewCatalogItems() {
-    final state = context.read<PurchaseListEditorBloc>().state;
-    if (state is! PurchaseListEditorLoadedState) return [];
-
-    final existingCatalogIds = state.purchaseList?.purchaseItems
-            .map((purchaseItem) => purchaseItem.catalogId)
-            .where((catalogId) => catalogId != null)
-            .cast<int>()
-            .toList() ??
-        [];
-
-    return _selectedCatalogItems
-        .where((selectedItem) => !existingCatalogIds
-            .any((existingId) => existingId == selectedItem.id))
-        .toList();
-  }
+  final List<CatalogItem> _selectedCatalogItems = [];
+  int? _selectedCategoryId;
+  String _searchQuery = '';
 
   @override
   void dispose() {
@@ -81,22 +47,30 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
     super.dispose();
   }
 
-  void _onSearchChanged() {
-    final state = context.read<PurchaseListEditorBloc>().state;
-    if (state is PurchaseListEditorLoadedState) {
-      setState(() {
-        if (_searchController.text.isEmpty) {
-          _filteredCatalogItems = state.catalogItems;
-        } else {
-          _filteredCatalogItems = state.catalogItems
-              .where((item) => item.name
-                  .toLowerCase()
-                  .contains(_searchController.text.toLowerCase()))
-              .toList();
-        }
-        log('Filtered items count: ${_filteredCatalogItems.length}');
-      });
-    }
+  List<CatalogItem> _filterCatalogItems(List<CatalogItem> allItems) {
+    final trimmed = _searchQuery.trim().toLowerCase();
+    return allItems.where((item) {
+      if (_selectedCategoryId != null &&
+          item.category?.id != _selectedCategoryId) {
+        return false;
+      }
+      if (trimmed.isNotEmpty) {
+        return item.name.toLowerCase().contains(trimmed) ||
+            (item.category?.name ?? '').toLowerCase().contains(trimmed);
+      }
+      return true;
+    }).toList();
+  }
+
+  List<CatalogItem> _getNewCatalogItems(PurchaseListEditorLoadedState state) {
+    final existingCatalogIds = state.purchaseList?.purchaseItems
+            .map((p) => p.catalogId)
+            .whereType<int>()
+            .toSet() ??
+        {};
+    return _selectedCatalogItems
+        .where((item) => !existingCatalogIds.contains(item.id))
+        .toList();
   }
 
   void _onCatalogItemSelected(CatalogItem item) {
@@ -109,297 +83,277 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
     });
   }
 
-  void _onAddItems() {
+  void _onAddItems(PurchaseListEditorLoadedState state) {
     if (_selectedCatalogItems.isEmpty || widget.listId == null) return;
 
-    final state = context.read<PurchaseListEditorBloc>().state;
-    if (state is! PurchaseListEditorLoadedState) return;
-
-    // Get currently existing catalog items in the purchase list
-    final existingCatalogIds = state.purchaseList?.purchaseItems
-            .map((purchaseItem) => purchaseItem.catalogId)
-            .where((catalogId) => catalogId != null)
-            .cast<int>()
-            .toList() ??
-        [];
-
-    // Only create purchase items for newly selected catalog items (not already in list)
-    final newCatalogItems = _selectedCatalogItems
-        .where((selectedItem) => !existingCatalogIds
-            .any((existingId) => existingId == selectedItem.id))
-        .toList();
-
+    final newCatalogItems = _getNewCatalogItems(state);
     if (newCatalogItems.isEmpty) {
       AppToast.showInfo(context, 'All selected items are already in the list');
       context.pop();
       return;
     }
 
-    // Create PurchaseItem objects from newly selected catalog items
     final purchaseItems = newCatalogItems.map((catalogItem) {
       return PurchaseItem(
         listId: widget.listId!,
         catalogId: catalogItem.id,
         customName: catalogItem.name,
-        quantity: 1.0, // Default quantity
+        quantity: 1.0,
         isPurchased: false,
       );
     }).toList();
 
-    // Dispatch the event to add multiple items
     context.read<PurchaseListEditorBloc>().add(
           AddMultipleItemsToPurchaseListEvent(items: purchaseItems),
         );
 
-    // Show success message immediately (optimistic UI)
     final itemCount = newCatalogItems.length;
-    // Show success message
-    AppToast.showSuccess(context,
-        'Successfully added $itemCount item${itemCount > 1 ? 's' : ''} to the list');
-
-    // Close the bottom sheet
+    AppToast.showSuccess(
+      context,
+      'Added $itemCount item${itemCount > 1 ? 's' : ''} to the list',
+    );
     context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+
     return BlocListener<PurchaseListEditorBloc, PurchaseListEditorState>(
       listener: (context, state) {
         if (state is PurchaseListEditorErrorState) {
-          // Show error message
           AppToast.showError(context, 'Error: ${state.message}');
         }
-        // Note: Success messages are now handled directly in _onAddItems method
-        // following the efficient state management pattern
       },
       child: BlocBuilder<PurchaseListEditorBloc, PurchaseListEditorState>(
         builder: (context, state) {
-          if (state is PurchaseListEditorLoadedState) {
-            // Initialize filtered items if not done yet
-            if (_filteredCatalogItems.isEmpty &&
-                _searchController.text.isEmpty) {
-              _filteredCatalogItems = state.catalogItems;
-            }
+          if (state is! PurchaseListEditorLoadedState) {
+            return const AppBottomSheet(
+              title: 'Add Items',
+              content: Center(child: CircularProgressIndicator()),
+            );
+          }
 
-            return ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height *
-                    0.8, // Limit the ListView height
+          final filteredItems = _filterCatalogItems(state.catalogItems);
+          final existingCatalogIds = state.purchaseList?.purchaseItems
+                  .map((p) => p.catalogId)
+                  .whereType<int>()
+                  .toSet() ??
+              {};
+          final newSelected = _getNewCatalogItems(state);
+
+          final chipItems = <AppFilterChipItem<int?>>[
+            const AppFilterChipItem<int?>(
+              value: null,
+              label: 'All',
+              icon: Icons.apps_rounded,
+            ),
+            ...state.categories.map(
+              (cat) => AppFilterChipItem<int?>(
+                value: cat.id,
+                label: cat.name ?? 'Unnamed',
+                icon: CategoryIconUtils.parseIconFromUri(cat.imageUri) ??
+                    Icons.label_outline_rounded,
               ),
-              child: AppBottomSheet(
-                title: 'Add New Item',
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Search field for catalog items
-                    TextField(
-                      controller: _searchController,
-                      decoration: const InputDecoration(
-                        labelText: 'Search catalog items',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.search),
-                      ),
+            ),
+          ];
+
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.82,
+            ),
+            child: AppBottomSheet(
+              title: 'Add Items from Catalog',
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppSearchBar(
+                    controller: _searchController,
+                    hintText: 'Search catalog items...',
+                    onChanged: (value) {
+                      setState(() => _searchQuery = value);
+                    },
+                  ),
+                  if (chipItems.length > 1) ...[
+                    const SizedBox(height: 10),
+                    AppFilterChipBar<int?>(
+                      padding: EdgeInsets.zero,
+                      items: chipItems,
+                      selectedValue: _selectedCategoryId,
+                      onSelected: (catId) {
+                        setState(() => _selectedCategoryId = catId);
+                      },
                     ),
-                    const SizedBox(height: 16),
-
-                    // Catalog items list
-                    if (_filteredCatalogItems.isNotEmpty) ...[
-                      Text(
-                        'Select from catalog:',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Expanded(
-                        child: ListView.builder(
-                          itemCount: _filteredCatalogItems.length,
-                          itemBuilder: (context, index) {
-                            final item = _filteredCatalogItems[index];
-                            final isSelected =
-                                _selectedCatalogItems.contains(item);
-
-                            // Check if item is already in the purchase list
-                            final state =
-                                context.read<PurchaseListEditorBloc>().state;
-                            final isAlreadyInList =
-                                state is PurchaseListEditorLoadedState &&
-                                    (state.purchaseList?.purchaseItems.any(
-                                            (purchaseItem) =>
-                                                purchaseItem.catalogId ==
-                                                item.id) ??
-                                        false);
-
-                            return ListTile(
-                              dense: true,
-                              // leading: CircleAvatar(
-                              //   backgroundImage: item.imageUrl != null
-                              //       ? NetworkImage(item.imageUrl!)
-                              //       : null,
-                              //   child: item.imageUrl == null
-                              //       ? Text(item.name[0].toUpperCase())
-                              //       : null,
-                              // ),
-                              title: Row(
-                                children: [
-                                  Expanded(child: Text(item.name)),
-                                  if (isAlreadyInList)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: Colors.orange
-                                            .withValues(alpha: 0.2),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Text(
-                                        'In List',
-                                        style: TextStyle(
-                                            fontSize: 10, color: Colors.orange),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              subtitle: Text(
-                                'Unit: ${item.defaultUnit ?? 'pcs'}',
-                              ),
-                              selected: isSelected,
-                              selectedTileColor: Theme.of(context)
-                                  .primaryColor
-                                  .withValues(alpha: 0.1),
-                              onTap: isAlreadyInList
-                                  ? null
-                                  : () => _onCatalogItemSelected(item),
-                              trailing: isSelected
-                                  ? Icon(
-                                      Icons.check,
-                                      color: Theme.of(context).primaryColor,
-                                    )
-                                  : null,
-                            );
-                          },
-                        ),
-                      ),
-                    ] else ...[
-                      Expanded(
-                        child: SingleChildScrollView(
-                          child: Padding(
-                            // height: 200,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            child: Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  // icon empty state
-                                  Icon(
-                                    Icons.search_off,
-                                    size: 64,
-                                    color: Colors.grey[400],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  const Text('No catalog items found.'),
-                                ],
+                  ],
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: filteredItems.isEmpty
+                        ? const Center(
+                            child: SingleChildScrollView(
+                              child: AppEmptyState(
+                                icon: Icons.search_off_rounded,
+                                title: 'No matching items',
+                                description:
+                                    'Try another keyword or clear your category filter.',
                               ),
                             ),
-                          ),
-                        ),
-                      ),
-                    ],
+                          )
+                        : ClipRect(
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: ListView.separated(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                itemCount: filteredItems.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 6),
+                                itemBuilder: (context, index) {
+                                  final item = filteredItems[index];
+                                  final isSelected =
+                                      _selectedCatalogItems.contains(item);
+                                  final isAlreadyInList =
+                                      existingCatalogIds.contains(item.id);
 
-                    if (_selectedCatalogItems.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .primaryColor
-                              .withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.info,
-                                color: Theme.of(context).primaryColor),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Builder(
-                                builder: (context) {
-                                  final newItems = _getNewCatalogItems();
-                                  final totalSelected =
-                                      _selectedCatalogItems.length;
-                                  final newCount = newItems.length;
-                                  final existingCount =
-                                      totalSelected - newCount;
-
-                                  String text =
-                                      '$totalSelected item${totalSelected > 1 ? 's' : ''} selected';
-                                  if (existingCount > 0) {
-                                    text +=
-                                        ' ($newCount new, $existingCount already in list)';
-                                  }
-
-                                  return Text(
-                                    text,
-                                    style: TextStyle(
-                                        color: Theme.of(context).primaryColor),
+                                  return Material(
+                                    color: isSelected
+                                        ? theme.colorScheme.primaryContainer
+                                            .withValues(alpha: 0.45)
+                                        : Colors.transparent,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      side: BorderSide(
+                                        color: isSelected
+                                            ? theme.colorScheme.primary
+                                            : semantic.cardBorder,
+                                      ),
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: ListTile(
+                                      dense: true,
+                                      title: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              item.name,
+                                              style: theme.textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                          if (isAlreadyInList)
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    semantic.warningContainer,
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                              child: Text(
+                                                'In List',
+                                                style: theme
+                                                    .textTheme.labelSmall
+                                                    ?.copyWith(
+                                                  color: semantic.warning,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      subtitle: Text(
+                                        '${item.category?.name ?? 'Uncategorized'} • ${item.defaultUnit ?? 'pcs'}',
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
+                                          color: semantic.subtleText,
+                                        ),
+                                      ),
+                                      onTap: isAlreadyInList
+                                          ? null
+                                          : () => _onCatalogItemSelected(item),
+                                      trailing: isAlreadyInList
+                                          ? null
+                                          : Icon(
+                                              isSelected
+                                                  ? Icons.check_circle_rounded
+                                                  : Icons
+                                                      .add_circle_outline_rounded,
+                                              color: isSelected
+                                                  ? theme.colorScheme.primary
+                                                  : semantic.subtleText,
+                                            ),
+                                    ),
                                   );
                                 },
                               ),
                             ),
-                            TextButton(
-                              onPressed: () {
-                                setState(() {
-                                  _selectedCatalogItems.clear();
-                                });
-                              },
-                              child: const Text('Clear All'),
+                          ),
+                  ),
+                  if (_selectedCatalogItems.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primaryContainer
+                            .withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.checklist_rounded,
+                            size: 18,
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${newSelected.length} new item${newSelected.length == 1 ? '' : 's'} ready to add',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: theme.colorScheme.onPrimaryContainer,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                actions: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => context.pop(),
-                      style: ButtonStyle(visualDensity: VisualDensity.compact),
-                      child: const Text('CANCEL'),
-                    ),
-                    const SizedBox(width: 16),
-                    ElevatedButton(
-                      onPressed:
-                          _selectedCatalogItems.isNotEmpty ? _onAddItems : null,
-                      style: ButtonStyle(visualDensity: VisualDensity.compact),
-                      child: Builder(
-                        builder: (context) {
-                          if (_selectedCatalogItems.isEmpty) {
-                            return const Text('SELECT ITEMS TO ADD');
-                          }
-
-                          final newItems = _getNewCatalogItems();
-                          final newItemCount = newItems.length;
-
-                          if (newItemCount == 0) {
-                            return const Text('ALL ITEMS ALREADY IN LIST');
-                          }
-
-                          return Text(
-                              'ADD $newItemCount NEW ITEM${newItemCount > 1 ? 'S' : ''}');
-                        },
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              setState(() => _selectedCatalogItems.clear());
+                            },
+                            child: const Text('Clear'),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ),
+                ],
               ),
-            );
-          }
-
-          return const AppBottomSheet(
-            title: 'Add New Item',
-            content: Center(child: CircularProgressIndicator()),
+              actions: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => context.pop(),
+                    child: const Text('Cancel'),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton(
+                    onPressed: newSelected.isNotEmpty
+                        ? () => _onAddItems(state)
+                        : null,
+                    child: Text(
+                      newSelected.isEmpty
+                          ? 'Select Items'
+                          : 'Add ${newSelected.length} Item${newSelected.length == 1 ? '' : 's'}',
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),

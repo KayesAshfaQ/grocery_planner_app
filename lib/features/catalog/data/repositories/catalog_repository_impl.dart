@@ -23,22 +23,34 @@ class CatalogRepositoryImpl implements CatalogRepository {
 
   @override
   Future<Either<AppException, List<CatalogItem>>> getCatalogItemsByCategory(
-      String category) {
-    // TODO: implement getCatalogItemsByCategory
-    throw UnimplementedError();
+      String category) async {
+    try {
+      final catalogItems = await dataSource.getCatalogsByCategory(category);
+      return Right(catalogItems);
+    } catch (e) {
+      return Left(AppException(message: e.toString()));
+    }
   }
 
   @override
   Future<Either<AppException, List<CatalogItem>>> searchCatalogItems(
-      String query) {
-    // TODO: implement searchCatalogItems
-    throw UnimplementedError();
+      String query) async {
+    try {
+      final catalogItems = await dataSource.searchCatalogs(query);
+      return Right(catalogItems);
+    } catch (e) {
+      return Left(AppException(message: e.toString()));
+    }
   }
 
   @override
-  Future<Either<AppException, CatalogItem>> getCatalogItemById(int id) {
-    // TODO: implement getCatalogItemById
-    throw UnimplementedError();
+  Future<Either<AppException, CatalogItem>> getCatalogItemById(int id) async {
+    try {
+      final catalogItem = await dataSource.getCatalogById(id);
+      return Right(catalogItem);
+    } catch (e) {
+      return Left(AppException(message: e.toString()));
+    }
   }
 
   @override

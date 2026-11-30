@@ -1,24 +1,26 @@
 import 'package:dartz/dartz.dart';
-
 import 'package:grocery_planner_app/core/error/exceptions.dart';
+import 'package:grocery_planner_app/core/services/notification_service.dart';
 import 'package:grocery_planner_app/features/purchase_list/data/datasources/purchase_data_source.dart';
+import 'package:grocery_planner_app/features/purchase_list/domain/repositories/purchase_repository.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
-import 'package:grocery_planner_app/features/purchase_list/domain/repositories/purchase_repository.dart';
 
 class PurchaseRepositoryImpl implements PurchaseRepository {
   final PurchaseDataSource dataSource;
+  final NotificationService? notificationService;
 
   PurchaseRepositoryImpl({
     required this.dataSource,
+    this.notificationService,
   });
 
   @override
   Future<Either<AppException, PurchaseList>> addPurchaseList(
       PurchaseList item) async {
     try {
-      await dataSource.addPurchaseList(item);
-      return Right(item);
+      final created = await dataSource.addPurchaseList(item);
+      return Right(created);
     } catch (error) {
       return Left(AppException(message: error.toString()));
     }
@@ -61,23 +63,47 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
   Future<Either<AppException, void>> removePurchaseItem(int id) async {
     try {
       await dataSource.removePurchaseItem(id);
-      return Right(null);
+      return const Right(null);
     } catch (error) {
       return Left(AppException(message: error.toString()));
     }
   }
 
   @override
-  Future<Either<AppException, void>> deletePurchaseList(int id) {
-    // TODO: implement deletePurchaseList
-    throw UnimplementedError();
+  Future<Either<AppException, int>> getLinkedScheduleCount(int listId) async {
+    try {
+      final scheduleIds = await dataSource.getLinkedScheduleIds(listId);
+      return Right(scheduleIds.length);
+    } catch (error) {
+      return Left(AppException(message: error.toString()));
+    }
+  }
+
+  @override
+  Future<Either<AppException, void>> deletePurchaseList(int id) async {
+    try {
+      final linkedScheduleIds = await dataSource.getLinkedScheduleIds(id);
+      await dataSource.deletePurchaseList(id);
+      if (notificationService != null) {
+        for (final scheduleId in linkedScheduleIds) {
+          await notificationService!.cancelReminder(scheduleId);
+        }
+      }
+      return const Right(null);
+    } catch (error) {
+      return Left(AppException(message: error.toString()));
+    }
   }
 
   @override
   Future<Either<AppException, List<PurchaseItem>>> getPurchaseItemsByCategory(
-      String category) {
-    // TODO: implement getPurchaseItemsByCategory
-    throw UnimplementedError();
+      String category) async {
+    try {
+      final items = await dataSource.getPurchaseItemsByCategory(category);
+      return Right(items);
+    } catch (error) {
+      return Left(AppException(message: error.toString()));
+    }
   }
 
   @override
@@ -102,24 +128,33 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
 
   @override
   Future<Either<AppException, List<PurchaseList>>> getPurchaseListsByStatus(
-      bool isPurchased) {
-    // TODO: implement getPurchaseListsByStatus
-    throw UnimplementedError();
+      bool isPurchased) async {
+    try {
+      final lists = await dataSource.getPurchaseListsByStatus(isPurchased);
+      return Right(lists);
+    } catch (error) {
+      return Left(AppException(message: error.toString()));
+    }
   }
 
   @override
   Future<Either<AppException, PurchaseItem>> markItemAsPurchased(String id,
-      {double? actualPrice}) {
-    // TODO: implement markItemAsPurchased
-    throw UnimplementedError();
+      {double? actualPrice}) async {
+    try {
+      final updated =
+          await dataSource.markItemAsPurchased(id, actualPrice: actualPrice);
+      return Right(updated);
+    } catch (error) {
+      return Left(AppException(message: error.toString()));
+    }
   }
 
   @override
   Future<Either<AppException, PurchaseList>> updatePurchaseList(
       PurchaseList item) async {
     try {
-      await dataSource.updatePurchaseList(item);
-      return Right(item);
+      final updated = await dataSource.updatePurchaseList(item);
+      return Right(updated);
     } catch (error) {
       return Left(AppException(message: error.toString()));
     }

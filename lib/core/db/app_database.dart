@@ -19,6 +19,7 @@ import 'converter/date_time_converter.dart';
 import 'converter/nullable_date_time_converter.dart';
 import 'dao/catalog_item_dao.dart';
 import 'dao/category_dao.dart';
+import 'dao/price_history_dao.dart';
 import 'dao/purchase_dao.dart';
 import 'dao/schedule_dao.dart';
 
@@ -36,7 +37,7 @@ part 'app_database.g.dart';
 /// This database contains tables for grocery items, shopping schedules,
 /// catalog items, and price history records.
 @Database(
-  version: 2,
+  version: 3,
   entities: [
     // Core database models
     CategoryModel,
@@ -63,4 +64,7 @@ abstract class AppDatabase extends FloorDatabase {
 
   /// Access to shopping schedule data
   ScheduleDao get scheduleDao;
+
+  /// Access to price history data
+  PriceHistoryDao get priceHistoryDao;
 }

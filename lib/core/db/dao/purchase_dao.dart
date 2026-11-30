@@ -13,9 +13,18 @@ abstract class PurchaseDao {
   @Query('SELECT * FROM purchase_lists WHERE id = :id')
   Future<PurchaseListModel?> getListById(int id);
 
-  /// Insert a new purchase list
+  /// Insert a new purchase list and return its generated row ID
   @insert
-  Future<void> insertList(PurchaseListModel item);
+  Future<int> insertList(PurchaseListModel item);
+
+  /// Get purchase lists by completion status
+  @Query(
+      'SELECT * FROM purchase_lists WHERE is_completed = :isCompleted ORDER BY created_at DESC')
+  Future<List<PurchaseListModel>> getListsByStatus(bool isCompleted);
+
+  /// Delete all purchase items belonging to a purchase list
+  @Query('DELETE FROM purchase_list_items WHERE list_id = :listId')
+  Future<void> deleteItemsByListId(int listId);
 
   /// Update an existing purchase list
   @update

@@ -1,206 +1,301 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
+import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
+import 'package:intl/intl.dart';
 
-/// Widget for displaying a purchase list item in a card format
+/// Modern Material 3 card displaying a [PurchaseList] with item progress,
+/// budget utilization bar, status pill, and quick overflow actions.
 class PurchaseListCard extends StatelessWidget {
-  /// The purchase list item to display
   final PurchaseList purchaseList;
-
-  /// Optional callback for when the item is pressed
   final VoidCallback? onPressed;
-
-  /// Callback for marking the item as purchased
   final VoidCallback? onMarkPurchased;
-
-  /// Callback for editing the item
   final VoidCallback? onEdit;
-
-  /// Callback for deleting the item
   final VoidCallback? onDelete;
 
-  /// Creates a new purchase list item card
   const PurchaseListCard({
-    Key? key,
+    super.key,
     required this.purchaseList,
     this.onPressed,
     this.onMarkPurchased,
     this.onEdit,
     this.onDelete,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormat = NumberFormat.currency(symbol: '\$');
     final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+    final symbol = purchaseList.currencySymbol?.trim().isNotEmpty == true
+        ? purchaseList.currencySymbol!
+        : UserSettingsService.instance.defaultCurrency;
+    final currencyFormat = NumberFormat.currency(symbol: symbol, decimalDigits: 2);
 
-    return GestureDetector(
-      onTap: onPressed,
-      child: Card(
-        margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+    final items = purchaseList.purchaseItems;
+    final totalItems = items.length;
+    final purchasedItems = items.where((item) => item.isPurchased).length;
+    final itemProgress = totalItems > 0 ? purchasedItems / totalItems : 0.0;
+
+    final totalEstimatedOrSpent = items
+        .where((item) => item.unitPrice != null)
+        .fold<double>(0.0, (sum, item) => sum + (item.unitPrice! * item.quantity));
+    final purchasedSpent = items
+        .where((item) => item.isPurchased && item.unitPrice != null)
+        .fold<double>(0.0, (sum, item) => sum + (item.unitPrice! * item.quantity));
+
+    final budget = purchaseList.budget;
+    final hasBudget = budget != null && budget > 0;
+    final budgetRatio = hasBudget ? totalEstimatedOrSpent / budget : 0.0;
+
+    final isCompleted = purchaseList.isCompleted == true;
+    final isInProgress = !isCompleted && purchasedItems > 0;
+
+    final Color statusColor;
+    final Color statusBg;
+    final String statusLabel;
+    if (isCompleted) {
+      statusColor = semantic.success;
+      statusBg = semantic.successContainer;
+      statusLabel = 'Purchased';
+    } else if (isInProgress) {
+      statusColor = semantic.warning;
+      statusBg = semantic.warningContainer;
+      statusLabel = 'In Progress';
+    } else {
+      statusColor = theme.colorScheme.primary;
+      statusBg = theme.colorScheme.primaryContainer;
+      statusLabel = 'To Buy';
+    }
+
+    Color budgetColor = semantic.success;
+    if (budgetRatio > 1.0) {
+      budgetColor = semantic.overBudget;
+    } else if (budgetRatio >= 0.8) {
+      budgetColor = semantic.warning;
+    }
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: statusBg,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      isCompleted
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.shopping_bag_outlined,
+                      color: statusColor,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      purchaseList.name ?? 'Unnamed List',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        decoration: purchaseList.isCompleted == true
-                            ? TextDecoration.lineThrough
-                            : null,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          purchaseList.name?.trim().isNotEmpty == true
+                              ? purchaseList.name!
+                              : 'Unnamed List',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            decoration:
+                                isCompleted ? TextDecoration.lineThrough : null,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          purchaseList.createdAt != null
+                              ? purchaseList.createdAt!.relativeTime
+                              : 'Ready to shop',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: semantic.subtleText,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: purchaseList.isCompleted == true
-                          ? Colors.green.withValues(alpha: 0.2)
-                          : theme.colorScheme.primary.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(12),
+                      color: statusBg,
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      purchaseList.isCompleted == true ? 'Purchased' : 'To Buy',
-                      style: TextStyle(
-                        color: purchaseList.isCompleted == true
-                            ? Colors.green.shade800
-                            : theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
+                      statusLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: statusColor,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Builder(
-                    builder: (context) {
-                      final itemCount = purchaseList.purchaseItems.length;
-                      final purchasedCount = purchaseList.purchaseItems
-                          .where((item) => item.isPurchased)
-                          .length;
-
-                      String statusText;
-                      if (purchaseList.isCompleted == true) {
-                        statusText = 'All items purchased';
-                      } else if (purchasedCount > 0) {
-                        statusText =
-                            '$purchasedCount out of $itemCount ${purchaseList.purchaseItems.length == 1 ? 'item' : 'items'} purchased';
-                      } else {
-                        statusText = 'Ready to shop';
-                      }
-
-                      return Text(
-                        statusText,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: purchaseList.isCompleted == true
-                              ? Colors.green.shade600
-                              : purchasedCount > 0
-                                  ? Colors.orange.shade600
-                                  : theme.textTheme.bodyMedium?.color,
-                        ),
-                      );
-                    },
-                  ),
-                  const Spacer(),
-                  Builder(builder: (context) {
-                    double totalPurchasedPrice = 0.0;
-                    double totalQty = 0.0;
-                    double purchasedQty = 0.0;
-
-                    for (var item in purchaseList.purchaseItems) {
-                      // Calculate total quantity
-                      totalQty += item.quantity;
-
-                      // Calculate purchased quantity and price
-                      if (item.isPurchased) {
-                        purchasedQty += item.quantity;
-
-                        // Only add to price if item has a unit price
-                        if (item.unitPrice != null) {
-                          totalPurchasedPrice +=
-                              item.unitPrice! * item.quantity;
+                  if (onEdit != null || onDelete != null || onMarkPurchased != null)
+                    PopupMenuButton<String>(
+                      tooltip: 'List actions',
+                      padding: EdgeInsets.zero,
+                      icon: Icon(
+                        Icons.more_vert_rounded,
+                        color: semantic.subtleText,
+                      ),
+                      onSelected: (value) {
+                        if (value == 'edit') {
+                          onEdit?.call();
+                        } else if (value == 'toggle') {
+                          onMarkPurchased?.call();
+                        } else if (value == 'delete') {
+                          onDelete?.call();
                         }
-                      }
-                    }
-
-                    // Format quantity display
-                    String quantityText =
-                        'Qty: ${purchasedQty.toInt()}/${totalQty.toInt()}';
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          quantityText,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        // Only show price if there are purchased items with prices
-                        if (purchasedQty > 0 && totalPurchasedPrice > 0) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            currencyFormat.format(totalPurchasedPrice),
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.green.shade700,
+                      },
+                      itemBuilder: (context) => [
+                        if (onEdit != null)
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Row(
+                              children: [
+                                Icon(Icons.edit_outlined, size: 18),
+                                SizedBox(width: 10),
+                                Text('Edit List'),
+                              ],
                             ),
                           ),
-                        ],
+                        if (onMarkPurchased != null)
+                          PopupMenuItem(
+                            value: 'toggle',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  isCompleted
+                                      ? Icons.undo_rounded
+                                      : Icons.check_circle_outline_rounded,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 10),
+                                Text(isCompleted
+                                    ? 'Move to To Buy'
+                                    : 'Mark Purchased'),
+                              ],
+                            ),
+                          ),
+                        if (onDelete != null)
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                Icon(Icons.delete_outline_rounded,
+                                    size: 18, color: theme.colorScheme.error),
+                                const SizedBox(width: 10),
+                                Text(
+                                  'Delete List',
+                                  style:
+                                      TextStyle(color: theme.colorScheme.error),
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
-                    );
-                  }),
+                    ),
                 ],
               ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    totalItems == 0
+                        ? 'No items added yet'
+                        : '$purchasedItems of $totalItems ${totalItems == 1 ? 'item' : 'items'} bought',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: semantic.subtleText,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (purchasedSpent > 0 || totalEstimatedOrSpent > 0)
+                    Text(
+                      currencyFormat.format(
+                        purchasedSpent > 0
+                            ? purchasedSpent
+                            : totalEstimatedOrSpent,
+                      ),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: itemProgress,
+                  minHeight: 6,
+                  backgroundColor: semantic.mutedSurface,
+                  valueColor: AlwaysStoppedAnimation<Color>(statusColor),
+                ),
+              ),
+              if (hasBudget) ...[
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Budget: ${currencyFormat.format(budget)}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: semantic.subtleText,
+                      ),
+                    ),
+                    Text(
+                      budgetRatio > 1.0
+                          ? 'Over by ${currencyFormat.format(totalEstimatedOrSpent - budget)}'
+                          : '${(budgetRatio * 100).toStringAsFixed(0)}% used',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: budgetColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: budgetRatio.clamp(0.0, 1.0),
+                    minHeight: 5,
+                    backgroundColor: budgetColor.withValues(alpha: 0.14),
+                    valueColor: AlwaysStoppedAnimation<Color>(budgetColor),
+                  ),
+                ),
+              ],
               if (purchaseList.note != null &&
-                  purchaseList.note!.isNotEmpty) ...[
-                const SizedBox(height: 8),
+                  purchaseList.note!.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
                 Text(
-                  'Note: ${purchaseList.note}',
-                  style: theme.textTheme.bodyMedium?.copyWith(
+                  purchaseList.note!.trim(),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: semantic.subtleText,
                     fontStyle: FontStyle.italic,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  if (onDelete != null)
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      color: Colors.red,
-                      onPressed: onDelete,
-                      tooltip: 'Delete',
-                    ),
-                  if (onEdit != null)
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: onEdit,
-                      tooltip: 'Edit',
-                    ),
-                  const Spacer(),
-                  if (onMarkPurchased != null)
-                    TextButton.icon(
-                      onPressed: onMarkPurchased,
-                      icon: const Icon(Icons.check),
-                      label: const Text('MARK PURCHASED'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.green,
-                      ),
-                    ),
-                ],
-              ),
             ],
           ),
         ),

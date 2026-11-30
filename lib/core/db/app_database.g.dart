@@ -80,13 +80,15 @@ class _$AppDatabase extends AppDatabase {
 
   ScheduleDao? _scheduleDaoInstance;
 
+  PriceHistoryDao? _priceHistoryDaoInstance;
+
   Future<sqflite.Database> open(
     String path,
     List<Migration> migrations, [
     Callback? callback,
   ]) async {
     final databaseOptions = sqflite.OpenDatabaseOptions(
-      version: 2,
+      version: 3,
       onConfigure: (database) async {
         await database.execute('PRAGMA foreign_keys = ON');
         await callback?.onConfigure?.call(database);
@@ -114,7 +116,7 @@ class _$AppDatabase extends AppDatabase {
         await database.execute(
             'CREATE TABLE IF NOT EXISTS `purchase_price_history` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `item_id` INTEGER, `price` REAL NOT NULL, `recorded_at` TEXT NOT NULL)');
         await database.execute(
-            'CREATE TABLE IF NOT EXISTS `purchase_schedules` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `list_id` INTEGER NOT NULL, `market_date` INTEGER NOT NULL, `notify_at` INTEGER, `store_address` TEXT, `note` TEXT, `is_completed` INTEGER NOT NULL)');
+            'CREATE TABLE IF NOT EXISTS `purchase_schedules` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `list_id` INTEGER NOT NULL, `market_date` INTEGER NOT NULL, `notify_at` INTEGER, `store_address` TEXT, `note` TEXT, `is_completed` INTEGER NOT NULL, `recurrence_rule` TEXT)');
         await database.execute(
             'CREATE TABLE IF NOT EXISTS `purchase_locations` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `list_id` INTEGER NOT NULL, `latitude` REAL, `longitude` REAL, `address` TEXT)');
         await database.execute(
@@ -147,6 +149,12 @@ class _$AppDatabase extends AppDatabase {
   @override
   ScheduleDao get scheduleDao {
     return _scheduleDaoInstance ??= _$ScheduleDao(database, changeListener);
+  }
+
+  @override
+  PriceHistoryDao get priceHistoryDao {
+    return _priceHistoryDaoInstance ??=
+        _$PriceHistoryDao(database, changeListener);
   }
 }
 
@@ -225,18 +233,6 @@ class _$CategoryDao extends CategoryDao {
   }
 
   @override
-  Future<List<CategoryModel>> getItemsByCategory(String category) async {
-    return _queryAdapter.queryList(
-        'SELECT * FROM categories WHERE category = ?1 ORDER BY name ASC',
-        mapper: (Map<String, Object?> row) => CategoryModel(
-            id: row['id'] as int?,
-            name: row['name'] as String?,
-            description: row['description'] as String?,
-            imageUri: row['image_uri'] as String?),
-        arguments: [category]);
-  }
-
-  @override
   Future<List<CategoryModel>> searchItemsByName(String query) async {
     return _queryAdapter.queryList(
         'SELECT * FROM categories WHERE name LIKE ?1 ORDER BY name ASC',
@@ -249,10 +245,21 @@ class _$CategoryDao extends CategoryDao {
   }
 
   @override
-  Future<List<String>> getAllCategories() async {
-    return _queryAdapter.queryList(
-        'SELECT DISTINCT categories FROM category ORDER BY category ASC',
-        mapper: (Map<String, Object?> row) => row.values.first as String);
+  Future<CategoryModel?> getCategoryByName(String name) async {
+    return _queryAdapter.query(
+        'SELECT * FROM categories WHERE LOWER(name) = LOWER(?1) LIMIT 1',
+        mapper: (Map<String, Object?> row) => CategoryModel(
+            id: row['id'] as int?,
+            name: row['name'] as String?,
+            description: row['description'] as String?,
+            imageUri: row['image_uri'] as String?),
+        arguments: [name]);
+  }
+
+  @override
+  Future<int?> getTotalCount() async {
+    return _queryAdapter.query('SELECT COUNT(*) FROM categories',
+        mapper: (Map<String, Object?> row) => row.values.first as int);
   }
 
   @override
@@ -388,9 +395,35 @@ class _$CatalogItemDao extends CatalogItemDao {
   }
 
   @override
+  Future<List<CatalogItemModel>> getItemsByCategoryId(int categoryId) async {
+    return _queryAdapter.queryList(
+        'SELECT * FROM catalog_items WHERE category_id = ?1 ORDER BY name ASC',
+        mapper: (Map<String, Object?> row) => CatalogItemModel(
+            id: row['id'] as int?,
+            name: row['name'] as String,
+            defaultUnit: row['default_unit'] as String?,
+            barcode: row['barcode'] as String?,
+            categoryId: row['category_id'] as int?,
+            imageUri: row['image_uri'] as String?),
+        arguments: [categoryId]);
+  }
+
+  @override
+  Future<int?> getTotalCount() async {
+    return _queryAdapter.query('SELECT COUNT(*) FROM catalog_items',
+        mapper: (Map<String, Object?> row) => row.values.first as int);
+  }
+
+  @override
   Future<int> insertItem(CatalogItemModel item) {
     return _catalogItemModelInsertionAdapter.insertAndReturnId(
         item, OnConflictStrategy.abort);
+  }
+
+  @override
+  Future<List<int>> insertItems(List<CatalogItemModel> items) {
+    return _catalogItemModelInsertionAdapter.insertListAndReturnIds(
+        items, OnConflictStrategy.abort);
   }
 
   @override
@@ -554,6 +587,21 @@ class _$PurchaseDao extends PurchaseDao {
   }
 
   @override
+  Future<List<PurchaseListModel>> getListsByStatus(bool isCompleted) async {
+    return _queryAdapter.queryList(
+        'SELECT * FROM purchase_lists WHERE is_completed = ?1 ORDER BY created_at DESC',
+        mapper: (Map<String, Object?> row) => PurchaseListModel(id: row['id'] as int?, name: row['name'] as String?, isCompleted: row['is_completed'] == null ? null : (row['is_completed'] as int) != 0, budget: row['budget'] as double?, currencySymbol: row['currency_symbol'] as String?, note: row['note'] as String?, createdAt: _nullableDateTimeConverter.decode(row['created_at'] as int?)),
+        arguments: [isCompleted ? 1 : 0]);
+  }
+
+  @override
+  Future<void> deleteItemsByListId(int listId) async {
+    await _queryAdapter.queryNoReturn(
+        'DELETE FROM purchase_list_items WHERE list_id = ?1',
+        arguments: [listId]);
+  }
+
+  @override
   Future<void> deleteListById(int id) async {
     await _queryAdapter.queryNoReturn(
         'DELETE FROM purchase_lists WHERE id = ?1',
@@ -654,8 +702,8 @@ class _$PurchaseDao extends PurchaseDao {
   }
 
   @override
-  Future<void> insertList(PurchaseListModel item) async {
-    await _purchaseListModelInsertionAdapter.insert(
+  Future<int> insertList(PurchaseListModel item) {
+    return _purchaseListModelInsertionAdapter.insertAndReturnId(
         item, OnConflictStrategy.abort);
   }
 
@@ -709,7 +757,8 @@ class _$ScheduleDao extends ScheduleDao {
                   'notify_at': _nullableDateTimeConverter.encode(item.notifyAt),
                   'store_address': item.storeAddress,
                   'note': item.note,
-                  'is_completed': item.isCompleted ? 1 : 0
+                  'is_completed': item.isCompleted ? 1 : 0,
+                  'recurrence_rule': item.recurrenceRule
                 }),
         _purchaseScheduleModelUpdateAdapter = UpdateAdapter(
             database,
@@ -722,7 +771,8 @@ class _$ScheduleDao extends ScheduleDao {
                   'notify_at': _nullableDateTimeConverter.encode(item.notifyAt),
                   'store_address': item.storeAddress,
                   'note': item.note,
-                  'is_completed': item.isCompleted ? 1 : 0
+                  'is_completed': item.isCompleted ? 1 : 0,
+                  'recurrence_rule': item.recurrenceRule
                 });
 
   final sqflite.DatabaseExecutor database;
@@ -749,7 +799,8 @@ class _$ScheduleDao extends ScheduleDao {
                 _nullableDateTimeConverter.decode(row['notify_at'] as int?),
             storeAddress: row['store_address'] as String?,
             note: row['note'] as String?,
-            isCompleted: (row['is_completed'] as int) != 0));
+            isCompleted: (row['is_completed'] as int) != 0,
+            recurrenceRule: row['recurrence_rule'] as String?));
   }
 
   @override
@@ -763,7 +814,8 @@ class _$ScheduleDao extends ScheduleDao {
                 _nullableDateTimeConverter.decode(row['notify_at'] as int?),
             storeAddress: row['store_address'] as String?,
             note: row['note'] as String?,
-            isCompleted: (row['is_completed'] as int) != 0),
+            isCompleted: (row['is_completed'] as int) != 0,
+            recurrenceRule: row['recurrence_rule'] as String?),
         arguments: [id]);
   }
 
@@ -771,7 +823,7 @@ class _$ScheduleDao extends ScheduleDao {
   Future<List<PurchaseScheduleModel>> getSchedulesByListId(int listId) async {
     return _queryAdapter.queryList(
         'SELECT * FROM purchase_schedules WHERE list_id = ?1 ORDER BY market_date ASC',
-        mapper: (Map<String, Object?> row) => PurchaseScheduleModel(id: row['id'] as int?, listId: row['list_id'] as int, marketDate: _dateTimeConverter.decode(row['market_date'] as int), notifyAt: _nullableDateTimeConverter.decode(row['notify_at'] as int?), storeAddress: row['store_address'] as String?, note: row['note'] as String?, isCompleted: (row['is_completed'] as int) != 0),
+        mapper: (Map<String, Object?> row) => PurchaseScheduleModel(id: row['id'] as int?, listId: row['list_id'] as int, marketDate: _dateTimeConverter.decode(row['market_date'] as int), notifyAt: _nullableDateTimeConverter.decode(row['notify_at'] as int?), storeAddress: row['store_address'] as String?, note: row['note'] as String?, isCompleted: (row['is_completed'] as int) != 0, recurrenceRule: row['recurrence_rule'] as String?),
         arguments: [listId]);
   }
 
@@ -780,7 +832,7 @@ class _$ScheduleDao extends ScheduleDao {
       int fromMillis) async {
     return _queryAdapter.queryList(
         'SELECT * FROM purchase_schedules WHERE is_completed = 0 AND market_date >= ?1 ORDER BY market_date ASC',
-        mapper: (Map<String, Object?> row) => PurchaseScheduleModel(id: row['id'] as int?, listId: row['list_id'] as int, marketDate: _dateTimeConverter.decode(row['market_date'] as int), notifyAt: _nullableDateTimeConverter.decode(row['notify_at'] as int?), storeAddress: row['store_address'] as String?, note: row['note'] as String?, isCompleted: (row['is_completed'] as int) != 0),
+        mapper: (Map<String, Object?> row) => PurchaseScheduleModel(id: row['id'] as int?, listId: row['list_id'] as int, marketDate: _dateTimeConverter.decode(row['market_date'] as int), notifyAt: _nullableDateTimeConverter.decode(row['notify_at'] as int?), storeAddress: row['store_address'] as String?, note: row['note'] as String?, isCompleted: (row['is_completed'] as int) != 0, recurrenceRule: row['recurrence_rule'] as String?),
         arguments: [fromMillis]);
   }
 
@@ -789,6 +841,13 @@ class _$ScheduleDao extends ScheduleDao {
     await _queryAdapter.queryNoReturn(
         'DELETE FROM purchase_schedules WHERE id = ?1',
         arguments: [id]);
+  }
+
+  @override
+  Future<void> deleteSchedulesByListId(int listId) async {
+    await _queryAdapter.queryNoReturn(
+        'DELETE FROM purchase_schedules WHERE list_id = ?1',
+        arguments: [listId]);
   }
 
   @override
@@ -801,6 +860,102 @@ class _$ScheduleDao extends ScheduleDao {
   Future<void> updateSchedule(PurchaseScheduleModel schedule) async {
     await _purchaseScheduleModelUpdateAdapter.update(
         schedule, OnConflictStrategy.abort);
+  }
+}
+
+class _$PriceHistoryDao extends PriceHistoryDao {
+  _$PriceHistoryDao(
+    this.database,
+    this.changeListener,
+  )   : _queryAdapter = QueryAdapter(database),
+        _priceHistoryInsertionAdapter = InsertionAdapter(
+            database,
+            'price_history',
+            (PriceHistory item) => <String, Object?>{
+                  'id': item.id,
+                  'catalog_id': item.catalogId,
+                  'price': item.price,
+                  'recorded_at': item.recordedAt
+                }),
+        _purchasePriceHistoryModelInsertionAdapter = InsertionAdapter(
+            database,
+            'purchase_price_history',
+            (PurchasePriceHistoryModel item) => <String, Object?>{
+                  'id': item.id,
+                  'item_id': item.itemId,
+                  'price': item.price,
+                  'recorded_at': item.recordedAt
+                });
+
+  final sqflite.DatabaseExecutor database;
+
+  final StreamController<String> changeListener;
+
+  final QueryAdapter _queryAdapter;
+
+  final InsertionAdapter<PriceHistory> _priceHistoryInsertionAdapter;
+
+  final InsertionAdapter<PurchasePriceHistoryModel>
+      _purchasePriceHistoryModelInsertionAdapter;
+
+  @override
+  Future<List<PriceHistory>> getHistoryForCatalogItem(int catalogId) async {
+    return _queryAdapter.queryList(
+        'SELECT * FROM price_history WHERE catalog_id = ?1 ORDER BY recorded_at ASC',
+        mapper: (Map<String, Object?> row) => PriceHistory(id: row['id'] as int?, catalogId: row['catalog_id'] as int, price: row['price'] as double, recordedAt: row['recorded_at'] as String),
+        arguments: [catalogId]);
+  }
+
+  @override
+  Future<PriceHistory?> getLatestForCatalogItem(int catalogId) async {
+    return _queryAdapter.query(
+        'SELECT * FROM price_history WHERE catalog_id = ?1 ORDER BY recorded_at DESC LIMIT 1',
+        mapper: (Map<String, Object?> row) => PriceHistory(id: row['id'] as int?, catalogId: row['catalog_id'] as int, price: row['price'] as double, recordedAt: row['recorded_at'] as String),
+        arguments: [catalogId]);
+  }
+
+  @override
+  Future<List<int>> getTrackedCatalogIds() async {
+    return _queryAdapter.queryList(
+        'SELECT DISTINCT catalog_id FROM price_history',
+        mapper: (Map<String, Object?> row) => row.values.first as int);
+  }
+
+  @override
+  Future<PurchasePriceHistoryModel?> getLatestPurchaseHistoryForItem(
+      int itemId) async {
+    return _queryAdapter.query(
+        'SELECT * FROM purchase_price_history WHERE item_id = ?1 ORDER BY recorded_at DESC LIMIT 1',
+        mapper: (Map<String, Object?> row) => PurchasePriceHistoryModel(id: row['id'] as int?, itemId: row['item_id'] as int?, price: row['price'] as double, recordedAt: row['recorded_at'] as String),
+        arguments: [itemId]);
+  }
+
+  @override
+  Future<List<PurchasePriceHistoryModel>> getPurchaseHistoryForItem(
+      int itemId) async {
+    return _queryAdapter.queryList(
+        'SELECT * FROM purchase_price_history WHERE item_id = ?1 ORDER BY recorded_at ASC',
+        mapper: (Map<String, Object?> row) => PurchasePriceHistoryModel(id: row['id'] as int?, itemId: row['item_id'] as int?, price: row['price'] as double, recordedAt: row['recorded_at'] as String),
+        arguments: [itemId]);
+  }
+
+  @override
+  Future<void> deletePurchaseHistoryByListId(int listId) async {
+    await _queryAdapter.queryNoReturn(
+        'DELETE FROM purchase_price_history WHERE item_id IN (SELECT id FROM purchase_list_items WHERE list_id = ?1)',
+        arguments: [listId]);
+  }
+
+  @override
+  Future<int> insertPriceHistory(PriceHistory record) {
+    return _priceHistoryInsertionAdapter.insertAndReturnId(
+        record, OnConflictStrategy.abort);
+  }
+
+  @override
+  Future<int> insertPurchasePriceHistory(PurchasePriceHistoryModel record) {
+    return _purchasePriceHistoryModelInsertionAdapter.insertAndReturnId(
+        record, OnConflictStrategy.abort);
   }
 }
 

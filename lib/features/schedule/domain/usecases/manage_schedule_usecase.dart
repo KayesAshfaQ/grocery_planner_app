@@ -36,4 +36,12 @@ class ManageScheduleUsecase {
       schedule.copyWith(isCompleted: !schedule.isCompleted),
     );
   }
+
+  /// Marks [schedule] completed and, when recurring, spawns the next occurrence.
+  Future<
+          Either<AppException,
+              ({PurchaseSchedule updated, PurchaseSchedule? nextOccurrence})>>
+      completeAndRecur(PurchaseSchedule schedule) {
+    return repository.completeAndRecurSchedule(schedule);
+  }
 }

@@ -32,11 +32,11 @@ class ContextMenu extends StatelessWidget {
     await showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      showDragHandle: false,
       builder: (BuildContext context) {
         return Container(
           margin: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -46,21 +46,26 @@ class ContextMenu extends StatelessWidget {
               ),
             ],
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: items.map((item) {
-              return ListTile(
-                leading: Icon(item.icon, color: item.color),
-                title: Text(
-                  item.label,
-                  style: TextStyle(color: item.color),
-                ),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  item.onTap();
-                },
-              );
-            }).toList(),
+          child: Material(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: items.map((item) {
+                return ListTile(
+                  leading: Icon(item.icon, color: item.color),
+                  title: Text(
+                    item.label,
+                    style: TextStyle(color: item.color),
+                  ),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    item.onTap();
+                  },
+                );
+              }).toList(),
+            ),
           ),
         );
       },

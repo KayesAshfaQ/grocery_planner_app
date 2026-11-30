@@ -9,7 +9,7 @@ abstract class CatalogDataSource {
   /// Fetches all catalog items from db
   Future<List<CatalogItem>> getCatalogs();
 
-  /// Fetches catalog items by their category
+  /// Fetches catalog items by their category (name or numeric ID string)
   Future<List<CatalogItem>> getCatalogsByCategory(String category);
 
   /// Searches for catalog items by their name
@@ -32,49 +32,54 @@ class CatalogLocalDataSourceImpl extends CatalogDataSource {
   final CatalogItemDao catalogItemDao;
   final CategoryDao categoryDao;
 
-  CatalogLocalDataSourceImpl(
-      {required this.catalogItemDao, required this.categoryDao});
+  CatalogLocalDataSourceImpl({
+    required this.catalogItemDao,
+    required this.categoryDao,
+  });
+
+  /// Hydrates a list of [CatalogItemModel]s with their matching [Category] entities.
+  Future<List<CatalogItem>> _hydrateCatalogItems(
+    List<CatalogItemModel> models,
+  ) async {
+    if (models.isEmpty) return [];
+
+    final categoryIds = models
+        .where((item) => item.categoryId != null)
+        .map((item) => item.categoryId!)
+        .toSet()
+        .toList();
+
+    final categoryMap = <int, Category>{};
+    if (categoryIds.isNotEmpty) {
+      final categories = await Future.wait(
+        categoryIds.map((id) => categoryDao.getItemById(id)),
+      );
+      for (final category in categories) {
+        if (category?.id != null) {
+          categoryMap[category!.id!] = category.toEntity();
+        }
+      }
+    }
+
+    return models
+        .map((model) => CatalogItem(
+              id: model.id,
+              name: model.name,
+              defaultUnit: model.defaultUnit,
+              barcode: model.barcode,
+              imageUri: model.imageUri,
+              category: model.categoryId != null
+                  ? categoryMap[model.categoryId]
+                  : null,
+            ))
+        .toList();
+  }
 
   @override
   Future<List<CatalogItem>> getCatalogs() async {
     try {
-      // Fetch all catalog items from the database
-      final catalogItemModels = await catalogItemDao.getAllItems();
-      if (catalogItemModels.isEmpty) return [];
-
-      // Extract unique category IDs
-      final categoryIds = catalogItemModels
-          .where((item) => item.categoryId != null)
-          .map((item) => item.categoryId!)
-          .toSet()
-          .map((id) => id)
-          .toList();
-
-      // Fetch all needed categories in one batch
-      Map<int, Category> categoryMap = {};
-      if (categoryIds.isNotEmpty) {
-        final categories = await Future.wait(
-            categoryIds.map((id) => categoryDao.getItemById(id)));
-
-        // Create lookup map of ID -> Category
-        for (var category in categories.where((c) => c != null)) {
-          categoryMap[category!.id!] = category.toEntity();
-        }
-      }
-
-      // Associate categories with catalog items
-      return catalogItemModels
-          .map((model) => CatalogItem(
-                id: model.id,
-                name: model.name,
-                defaultUnit: model.defaultUnit,
-                barcode: model.barcode,
-                imageUri: model.imageUri,
-                category: model.categoryId != null
-                    ? categoryMap[model.categoryId]
-                    : null,
-              ))
-          .toList();
+      final models = await catalogItemDao.getAllItems();
+      return await _hydrateCatalogItems(models);
     } catch (e) {
       throw Exception('Failed to fetch catalog items: $e');
     }
@@ -101,21 +106,56 @@ class CatalogLocalDataSourceImpl extends CatalogDataSource {
   }
 
   @override
-  Future<CatalogItem> getCatalogById(int id) {
-    // TODO: implement getCatalogById
-    throw UnimplementedError();
+  Future<CatalogItem> getCatalogById(int id) async {
+    try {
+      final model = await catalogItemDao.getItemById(id);
+      if (model == null) {
+        throw Exception('Catalog item not found with ID: $id');
+      }
+      final hydrated = await _hydrateCatalogItems([model]);
+      return hydrated.first;
+    } catch (e) {
+      throw Exception('Failed to fetch catalog item by ID: $e');
+    }
   }
 
   @override
-  Future<List<CatalogItem>> getCatalogsByCategory(String category) {
-    // TODO: implement getCatalogsByCategory
-    throw UnimplementedError();
+  Future<List<CatalogItem>> getCatalogsByCategory(String category) async {
+    try {
+      final trimmed = category.trim();
+      if (trimmed.isEmpty) {
+        return await getCatalogs();
+      }
+
+      int? categoryId = int.tryParse(trimmed);
+      if (categoryId == null) {
+        final matchedCategory = await categoryDao.getCategoryByName(trimmed);
+        categoryId = matchedCategory?.id;
+      }
+
+      if (categoryId == null) {
+        return [];
+      }
+
+      final models = await catalogItemDao.getItemsByCategoryId(categoryId);
+      return await _hydrateCatalogItems(models);
+    } catch (e) {
+      throw Exception('Failed to fetch catalog items by category: $e');
+    }
   }
 
   @override
-  Future<List<CatalogItem>> searchCatalogs(String query) {
-    // TODO: implement searchCatalogs
-    throw UnimplementedError();
+  Future<List<CatalogItem>> searchCatalogs(String query) async {
+    try {
+      final trimmed = query.trim();
+      if (trimmed.isEmpty) {
+        return await getCatalogs();
+      }
+      final models = await catalogItemDao.searchItemsByName('%$trimmed%');
+      return await _hydrateCatalogItems(models);
+    } catch (e) {
+      throw Exception('Failed to search catalog items: $e');
+    }
   }
 
   @override

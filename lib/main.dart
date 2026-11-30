@@ -7,9 +7,11 @@ import 'package:grocery_planner_app/config/routes/app_router.dart';
 import 'package:grocery_planner_app/config/theme/app_theme.dart';
 import 'package:grocery_planner_app/core/db/app_database.dart';
 import 'package:grocery_planner_app/core/db/migrations/migration_1_to_2.dart';
+import 'package:grocery_planner_app/core/db/migrations/migration_2_to_3.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 
-import 'core/services/app_service.dart';
+import 'package:grocery_planner_app/core/services/app_service.dart';
+import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,7 +27,7 @@ Future<void> main() async {
   // Initialize database
   final database = await $FloorAppDatabase
       .databaseBuilder('grocery_app.db')
-      .addMigrations([migration1to2]).build();
+      .addMigrations([migration1to2, migration2to3]).build();
 
   // Initialize service locator
   await initServiceLocator(database);
@@ -41,13 +43,18 @@ class GroceryPlannerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Grocery Planner',
-      debugShowCheckedModeBanner: true,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
-      routerConfig: AppRouter.router,
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: UserSettingsService.instance.themeModeNotifier,
+      builder: (context, themeMode, _) {
+        return MaterialApp.router(
+          title: 'Grocery Planner',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeMode,
+          routerConfig: AppRouter.router,
+        );
+      },
     );
   }
 }

@@ -7,14 +7,19 @@ import 'package:grocery_planner_app/core/error/exceptions.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart'
     show UpdatePurchaseItemEvent;
+import 'package:grocery_planner_app/features/reports/domain/entities/price_trend_report.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
+import 'package:grocery_planner_app/features/reports/domain/usecases/get_price_trend_usecase.dart';
 import 'package:grocery_planner_app/features/reports/domain/usecases/get_spending_report_usecase.dart';
 import 'package:grocery_planner_app/features/reports/presentation/blocs/reports_bloc.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockGetSpendingReportUsecase extends Mock
     implements GetSpendingReportUsecase {}
+
+class MockGetPriceTrendUsecase extends Mock implements GetPriceTrendUsecase {}
 
 class MockAppEventBus extends Mock implements AppEventBus {}
 
@@ -384,6 +389,69 @@ void main() {
             referenceDate: baseRefDate,
           ),
         ).called(2);
+      },
+    );
+
+    blocTest<ReportsBloc, ReportsState>(
+      'SelectPriceTrendItemEvent updates selectedPriceTrend when GetPriceTrendUsecase is provided',
+      build: () {
+        final mockTrendUsecase = MockGetPriceTrendUsecase();
+        const item1 = CatalogItem(id: 1, name: 'Rice', defaultUnit: 'kg');
+        const item2 = CatalogItem(id: 2, name: 'Oil', defaultUnit: 'L');
+        final trend1 = PriceTrendReport(
+          catalogItem: item1,
+          points: [PricePoint(recordedAt: DateTime(2026, 1, 1), price: 70)],
+          minPrice: 70,
+          maxPrice: 70,
+          averagePrice: 70,
+          latestPrice: 70,
+        );
+        final trend2 = PriceTrendReport(
+          catalogItem: item2,
+          points: [
+            PricePoint(recordedAt: DateTime(2026, 1, 1), price: 160),
+            PricePoint(recordedAt: DateTime(2026, 1, 5), price: 175),
+          ],
+          minPrice: 160,
+          maxPrice: 175,
+          averagePrice: 167.5,
+          latestPrice: 175,
+          deltaAmount: 15,
+          deltaPercentage: 9.375,
+        );
+
+        when(
+          () => mockUsecase(
+            period: ReportPeriod.weekly,
+            referenceDate: baseRefDate,
+          ),
+        ).thenAnswer((_) async => Right(weeklyReport));
+        when(() => mockTrendUsecase.getTrackedItems())
+            .thenAnswer((_) async => const Right([item1, item2]));
+        when(() => mockTrendUsecase(1)).thenAnswer((_) async => Right(trend1));
+        when(() => mockTrendUsecase(2)).thenAnswer((_) async => Right(trend2));
+
+        return ReportsBloc(
+          getSpendingReportUsecase: mockUsecase,
+          getPriceTrendUsecase: mockTrendUsecase,
+          eventBus: mockEventBus,
+        );
+      },
+      act: (bloc) async {
+        bloc.add(
+          LoadSpendingReportEvent(
+            period: ReportPeriod.weekly,
+            referenceDate: baseRefDate,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const SelectPriceTrendItemEvent(2));
+      },
+      verify: (bloc) {
+        final loaded = bloc.state as ReportsLoadedState;
+        expect(loaded.trackedCatalogItems, hasLength(2));
+        expect(loaded.selectedPriceTrend?.catalogItem.id, 2);
+        expect(loaded.selectedPriceTrend?.latestPrice, 175);
       },
     );
   });

@@ -3,6 +3,12 @@ import 'dart:async';
 /// Base class for all app events
 abstract class AppEvent {}
 
+/// Fired when categories are added, updated, or deleted.
+class CategoryChangedAppEvent extends AppEvent {
+  final int? sourceHashCode;
+  CategoryChangedAppEvent({this.sourceHashCode});
+}
+
 /// A simple event bus for app-wide communication
 class AppEventBus {
   // Singleton pattern

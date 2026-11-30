@@ -7,6 +7,24 @@ class CatalogEvent extends Equatable {
 
 class LoadCatalogsEvent extends CatalogEvent {}
 
+class SearchCatalogsEvent extends CatalogEvent {
+  final String query;
+
+  SearchCatalogsEvent(this.query);
+
+  @override
+  List<Object?> get props => [query];
+}
+
+class FilterCatalogsByCategoryEvent extends CatalogEvent {
+  final int? categoryId;
+
+  FilterCatalogsByCategoryEvent(this.categoryId);
+
+  @override
+  List<Object?> get props => [categoryId];
+}
+
 class AddCatalogEvent extends CatalogEvent {
   final CatalogItem catalog;
 

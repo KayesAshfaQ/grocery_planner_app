@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
 
 /// Domain entity representing a scheduled shopping trip linked to a [PurchaseList].
 class PurchaseSchedule extends Equatable {
@@ -24,6 +25,9 @@ class PurchaseSchedule extends Equatable {
   /// Whether this scheduled trip has been completed
   final bool isCompleted;
 
+  /// Recurrence cadence for repeating shopping trips
+  final ScheduleRecurrence recurrence;
+
   /// Optional hydrated purchase list associated with [listId]
   final PurchaseList? purchaseList;
 
@@ -35,6 +39,7 @@ class PurchaseSchedule extends Equatable {
     this.storeAddress,
     this.note,
     this.isCompleted = false,
+    this.recurrence = ScheduleRecurrence.none,
     this.purchaseList,
   });
 
@@ -49,6 +54,7 @@ class PurchaseSchedule extends Equatable {
     String? note,
     bool clearNote = false,
     bool? isCompleted,
+    ScheduleRecurrence? recurrence,
     PurchaseList? purchaseList,
   }) {
     return PurchaseSchedule(
@@ -60,6 +66,7 @@ class PurchaseSchedule extends Equatable {
           clearStoreAddress ? null : (storeAddress ?? this.storeAddress),
       note: clearNote ? null : (note ?? this.note),
       isCompleted: isCompleted ?? this.isCompleted,
+      recurrence: recurrence ?? this.recurrence,
       purchaseList: purchaseList ?? this.purchaseList,
     );
   }
@@ -73,6 +80,7 @@ class PurchaseSchedule extends Equatable {
         storeAddress,
         note,
         isCompleted,
+        recurrence,
         purchaseList,
       ];
 }

@@ -7,6 +7,15 @@ class CategoryEvent extends Equatable {
 
 class LoadCategoriesEvent extends CategoryEvent {}
 
+class SearchCategoriesEvent extends CategoryEvent {
+  final String query;
+
+  SearchCategoriesEvent(this.query);
+
+  @override
+  List<Object?> get props => [query];
+}
+
 class AddCategoryEvent extends CategoryEvent {
   final Category category;
 

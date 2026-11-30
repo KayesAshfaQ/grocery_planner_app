@@ -80,6 +80,7 @@ class PurchaseItem extends Equatable {
     String? note,
     bool? isPurchased,
     String? purchasedAt,
+    bool clearPurchasedAt = false,
   }) {
     return PurchaseItem(
       id: id ?? this.id,
@@ -90,7 +91,7 @@ class PurchaseItem extends Equatable {
       unitPrice: unitPrice ?? this.unitPrice,
       note: note ?? this.note,
       isPurchased: isPurchased ?? this.isPurchased,
-      purchasedAt: purchasedAt ?? this.purchasedAt,
+      purchasedAt: clearPurchasedAt ? null : (purchasedAt ?? this.purchasedAt),
     );
   }
 

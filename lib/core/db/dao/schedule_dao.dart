@@ -34,4 +34,8 @@ abstract class ScheduleDao {
   /// Delete a schedule by ID
   @Query('DELETE FROM purchase_schedules WHERE id = :id')
   Future<void> deleteScheduleById(int id);
+
+  /// Delete all schedules linked to a purchase list
+  @Query('DELETE FROM purchase_schedules WHERE list_id = :listId')
+  Future<void> deleteSchedulesByListId(int listId);
 }

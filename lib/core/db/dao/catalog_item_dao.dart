@@ -35,4 +35,17 @@ abstract class CatalogItemDao {
   /// Check if an item with the same name exists
   @Query('SELECT COUNT(*) FROM catalog_items WHERE name = :name')
   Future<int?> checkItemExists(String name);
+
+  /// Get all catalog items belonging to a category
+  @Query(
+      'SELECT * FROM catalog_items WHERE category_id = :categoryId ORDER BY name ASC')
+  Future<List<CatalogItemModel>> getItemsByCategoryId(int categoryId);
+
+  /// Get total count of catalog items
+  @Query('SELECT COUNT(*) FROM catalog_items')
+  Future<int?> getTotalCount();
+
+  /// Insert multiple catalog items
+  @insert
+  Future<List<int>> insertItems(List<CatalogItemModel> items);
 }

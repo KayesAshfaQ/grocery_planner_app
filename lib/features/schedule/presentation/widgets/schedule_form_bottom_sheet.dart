@@ -4,6 +4,7 @@ import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 
@@ -136,6 +137,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
   late bool _reminderEnabled;
   _ReminderPreset _reminderPreset = _ReminderPreset.oneHour;
   DateTime? _notifyAt;
+  ScheduleRecurrence _recurrence = ScheduleRecurrence.none;
 
   List<PurchaseList> get _selectableLists =>
       widget.availableLists.where((list) => list.id != null).toList();
@@ -157,6 +159,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
       _reminderEnabled = initial.notifyAt != null;
       _notifyAt = initial.notifyAt;
       _reminderPreset = _inferPreset(initial.marketDate, initial.notifyAt);
+      _recurrence = initial.recurrence;
     } else {
       final tomorrow = DateTime.now().add(const Duration(days: 1));
       _marketDate = DateTime(
@@ -352,6 +355,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
             clearStoreAddress: storeAddress.isEmpty,
             note: note.isEmpty ? null : note,
             clearNote: note.isEmpty,
+            recurrence: _recurrence,
             purchaseList: matchedList,
           )
         : PurchaseSchedule(
@@ -361,6 +365,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
             storeAddress: storeAddress.isEmpty ? null : storeAddress,
             note: note.isEmpty ? null : note,
             isCompleted: false,
+            recurrence: _recurrence,
             purchaseList: matchedList,
           );
 
@@ -387,6 +392,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
       formFields: [
         _buildListSelector(theme, colorScheme),
         _buildDateTimePickers(theme, colorScheme),
+        _buildRecurrenceSection(theme, colorScheme),
         _buildReminderSection(theme, colorScheme),
         TextFormField(
           controller: _storeAddressController,
@@ -494,6 +500,32 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
             icon: Icons.access_time_outlined,
             onTap: _pickMarketTime,
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRecurrenceSection(ThemeData theme, ColorScheme colorScheme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Repeat Cadence',
+          style: theme.textTheme.labelLarge,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: ScheduleRecurrence.values.map((cadence) {
+            return ChoiceChip(
+              label: Text(cadence.label),
+              selected: _recurrence == cadence,
+              onSelected: (_) {
+                setState(() => _recurrence = cadence);
+              },
+            );
+          }).toList(),
         ),
       ],
     );

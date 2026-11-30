@@ -4,7 +4,7 @@ description: "A Flutter app for grocery planning and budget management."
 # Prevents the package from being accidentally published to pub.dev
 publish_to: 'none'
 
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -45,6 +45,7 @@ dependencies:
   flutter_local_notifications: ^23.0.4
   timezone: ^0.11.2
   add_2_calendar: ^3.1.1
+  table_calendar: ^3.2.0
 
   # Utils
   uuid: ^4.1.0

@@ -5,6 +5,7 @@ import 'package:grocery_planner_app/core/services/notification_service.dart';
 import 'package:grocery_planner_app/features/schedule/data/datasources/schedule_data_source.dart';
 import 'package:grocery_planner_app/features/schedule/domain/repositories/schedule_repository.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
 
 /// Repository implementation for shopping schedules that also coordinates
 /// local reminder notifications via [NotificationService].
@@ -98,6 +99,49 @@ class ScheduleRepositoryImpl implements ScheduleRepository {
       final updated = await dataSource.updateSchedule(schedule);
       await _syncNotification(updated);
       return Right(updated);
+    } catch (error) {
+      return Left(AppException(message: error.toString()));
+    }
+  }
+
+  @override
+  Future<
+          Either<AppException,
+              ({PurchaseSchedule updated, PurchaseSchedule? nextOccurrence})>>
+      completeAndRecurSchedule(PurchaseSchedule schedule) async {
+    try {
+      final completed = await dataSource.updateSchedule(
+        schedule.copyWith(isCompleted: true),
+      );
+      await _syncNotification(completed);
+
+      if (schedule.recurrence == ScheduleRecurrence.none) {
+        return Right((updated: completed, nextOccurrence: null));
+      }
+
+      final nextMarketDate =
+          schedule.recurrence.nextOccurrence(schedule.marketDate);
+      final nextNotifyAt = schedule.notifyAt != null
+          ? nextMarketDate
+              .subtract(schedule.marketDate.difference(schedule.notifyAt!))
+          : null;
+
+      final clonedListId =
+          await dataSource.clonePurchaseListForNextTrip(schedule.listId);
+      final nextOccurrence = await dataSource.addSchedule(
+        PurchaseSchedule(
+          listId: clonedListId,
+          marketDate: nextMarketDate,
+          notifyAt: nextNotifyAt,
+          storeAddress: schedule.storeAddress,
+          note: schedule.note,
+          isCompleted: false,
+          recurrence: schedule.recurrence,
+        ),
+      );
+      await _syncNotification(nextOccurrence);
+
+      return Right((updated: completed, nextOccurrence: nextOccurrence));
     } catch (error) {
       return Left(AppException(message: error.toString()));
     }

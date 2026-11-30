@@ -48,6 +48,15 @@ git checkout -b feature/your-feature-name
 git checkout -b fix/bug-description
 ```
 
+### 2b. Agent Workflow, Planning & Mandatory Change Records
+
+All human and AI-agent contributions follow [`AGENTS.md`](../AGENTS.md) and the [Agentic Development Workflow](AGENT_WORKFLOW.md):
+
+1. **Install opt-in Git hooks (recommended):** Run `./scripts/install-git-hooks.sh` from the repository root so local commits automatically run `scripts/validate_change_records.py --staged --require-completed`.
+2. **Plan proportionally:** Use Tier 1 (in the change record) for single-file fixes, Tier 2 (`## Implementation Plan` inside the change record) for multi-file changes, and Tier 3 (`docs/superpowers/specs/` + `docs/superpowers/plans/`) for architectural or Floor schema changes.
+3. **Create a change record:** Document every intentional change under `docs/changes/YYYY-MM-DD-<slug>.md` (see [Change Records Guide](changes/README.md)) and list all touched paths under `## Files`.
+4. **Include the commit trailer:** Add `Change-Record: docs/changes/YYYY-MM-DD-<slug>.md` to every commit message.
+
 ### 3. Follow Code Standards
 
 #### Architecture
@@ -87,25 +96,29 @@ flutter test test/path/to/test_file.dart
 - BLoC tests for state management
 - Widget tests for complex UI components
 
-### 5. Commit Guidelines
+### 5. Document Changes & Commit Guidelines
 
-Follow conventional commits format:
+Every intentional change (code, tests, documentation, dependencies, or configuration) requires a change record under [`docs/changes/`](changes/README.md) and proportional planning as described in [`AGENTS.md`](../AGENTS.md) and [`AGENT_WORKFLOW.md`](AGENT_WORKFLOW.md).
+
+Enable the opt-in local pre-commit validator once per clone:
+```bash
+./scripts/install-git-hooks.sh
+```
+
+Follow conventional commits format and include a `Change-Record:` trailer pointing to your change record:
 
 ```bash
 # Feature
-git commit -m "feat(purchase-list): add bulk delete functionality"
+git commit -m "feat(purchase-list): add bulk delete functionality" \
+  -m "Change-Record: docs/changes/YYYY-MM-DD-bulk-delete.md"
 
 # Bug fix
-git commit -m "fix(catalog): resolve search filter issue"
+git commit -m "fix(catalog): resolve search filter issue" \
+  -m "Change-Record: docs/changes/YYYY-MM-DD-catalog-filter-fix.md"
 
 # Documentation
-git commit -m "docs(readme): update installation instructions"
-
-# Refactor
-git commit -m "refactor(category): consolidate form widgets"
-
-# Test
-git commit -m "test(purchase-list): add unit tests for use cases"
+git commit -m "docs(readme): update installation instructions" \
+  -m "Change-Record: docs/changes/YYYY-MM-DD-readme-install-docs.md"
 ```
 
 **Commit Types**:

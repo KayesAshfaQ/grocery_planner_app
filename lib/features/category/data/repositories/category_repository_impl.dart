@@ -42,15 +42,24 @@ class CategoryRepositoryImpl implements CategoryRepository {
   }
 
   @override
-  Future<Either<AppException, Category>> getCategoryById(int id) {
-    // TODO: implement getCategoryById
-    throw UnimplementedError();
+  Future<Either<AppException, Category>> getCategoryById(int id) async {
+    try {
+      final result = await dataSource.getCategoryById(id);
+      return Right(result);
+    } catch (e) {
+      return Left(AppException(message: e.toString()));
+    }
   }
 
   @override
-  Future<Either<AppException, List<Category>>> searchCategories(String query) {
-    // TODO: implement searchCategories
-    throw UnimplementedError();
+  Future<Either<AppException, List<Category>>> searchCategories(
+      String query) async {
+    try {
+      final result = await dataSource.searchCategories(query);
+      return Right(result);
+    } catch (e) {
+      return Left(AppException(message: e.toString()));
+    }
   }
 
   @override
