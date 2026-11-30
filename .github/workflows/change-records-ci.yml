@@ -1,0 +1,54 @@
+name: Change Records CI
+
+on:
+  push:
+    branches:
+      - master
+      - "sprint_*"
+  pull_request:
+    branches:
+      - master
+      - "sprint_*"
+  workflow_dispatch:
+
+jobs:
+  validate-change-records:
+    name: Validate Change Records
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate change records in PR
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 scripts/validate_change_records.py \
+            --commit-range origin/${{ github.base_ref }}...HEAD \
+            --require-completed
+
+      - name: Validate change records on push
+        if: github.event_name == 'push'
+        run: |
+          if [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ] || [ -z "${{ github.event.before }}" ]; then
+            python3 scripts/validate_change_records.py --require-completed
+          else
+            python3 scripts/validate_change_records.py \
+              --commit-range ${{ github.event.before }}..${{ github.event.after }} \
+              --require-completed
+          fi
+
+      - name: Validate all change records on manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python3 scripts/validate_change_records.py --require-completed
+
+      - name: Run workflow and validator unit tests
+        run: |
+          python3 -m unittest discover -s scripts/tests -v

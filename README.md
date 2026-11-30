@@ -141,6 +141,9 @@ For detailed development guidelines, see [DEVELOPMENT.md](docs/DEVELOPMENT.md)
 
 ## Documentation
 
+- **[AGENTS.md](AGENTS.md)**: Universal rules, architecture guardrails, and planning/change-record workflow for AI coding agents
+- **[AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md)**: End-to-end developer & agent onboarding, 6-stage change lifecycle, and skill reference
+- **[docs/changes/README.md](docs/changes/README.md)**: Mandatory change record format, validator usage, and `Change-Record:` commit trailer rules
 - **[CHANGELOG.md](CHANGELOG.md)**: Release history and upcoming changes (Keep a Changelog format)
 - **[ROADMAP.md](docs/ROADMAP.md)**: Product roadmap (Sprints 3–6), feature plans, and ProKit/Tocly UI mappings
 - **[SPRINT_3_PLAN.md](docs/SPRINT_3_PLAN.md)**: Detailed Sprint 3 execution phases, file targets, and verification checklist
@@ -151,15 +154,15 @@ For detailed development guidelines, see [DEVELOPMENT.md](docs/DEVELOPMENT.md)
 
 ## Contributing
 
-Contributions are welcome! Please read the [Contributing Guidelines](docs/CONTRIBUTING.md) before submitting a pull request.
+Contributions are welcome! Please read the [Contributing Guidelines](docs/CONTRIBUTING.md) and [Agent Workflow Guide](docs/AGENT_WORKFLOW.md) before submitting a pull request.
 
 ### Quick Start for Contributors
 
-1. Fork the repository
+1. Fork the repository and run `./scripts/install-git-hooks.sh` to enable local change-record validation
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Follow Clean Architecture patterns (see [ARCHITECTURE.md](docs/ARCHITECTURE.md))
-4. Write tests for new features
-5. Commit with conventional commits (`feat:`, `fix:`, `docs:`, etc.)
+3. Follow Clean Architecture patterns (see [ARCHITECTURE.md](docs/ARCHITECTURE.md)) and proportional planning ([AGENTS.md](AGENTS.md))
+4. Record your work in `docs/changes/YYYY-MM-DD-<slug>.md` and write tests for new features
+5. Commit with conventional commits and a `Change-Record: docs/changes/...` trailer
 6. Push and create a Pull Request
 
 ## License
