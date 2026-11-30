@@ -32,7 +32,10 @@
 
 ## 4. Features and Requirements
 
-### 4.1. Sprint 1: Core MVP Features (70% Complete)
+### 4.1. Sprint 1 & Sprint 2: Core & Planning Features (Complete)
+
+*   **Sprint 1 (`v1.0.0`):** Purchase List Management, Catalog Management, Category Management, and Settings foundation.
+*   **Sprint 2 (`v1.1.0`):** Shopping Schedule (local reminders & device calendar export), Reports & Analytics (weekly/monthly spending & category breakdown via `fl_chart`), `AppDatabase` v2 migration, and AppBar Settings navigation.
 
 #### 4.1.1. Purchase List Management
 *   **User Story:** As a user, I want to create a new shopping list so that I can organize my upcoming purchases.
@@ -42,56 +45,35 @@
     *   The user can mark items as "purchased" and see a running total of their expenses.
     *   The user can view lists in "To Buy" and "Purchased" tabs.
 
-#### 4.1.2. Catalog Management
-*   **User Story:** As a user, I want to have a catalog of common grocery items so that I can quickly add them to my list.
+#### 4.1.2. Catalog & Category Management
+*   **User Story:** As a user, I want a searchable catalog organized by custom categories in one place so that I can quickly manage items and add them to my lists.
 *   **Acceptance Criteria:**
-    *   The app provides a pre-populated list of common grocery items.
-    *   The user can add their own custom items to the catalog.
-    *   The user can search the catalog by item name.
+    *   The app provides a pre-populated list of common grocery items and default categories.
+    *   The user can manage both catalog items (`Items` tab) and categories (`Categories` tab) inside the unified Catalog screen.
+    *   The user can search the catalog by item name and filter by category chips.
     *   When adding from the catalog, the item's name and category are pre-filled.
 
-#### 4.1.3. Category Management
-*   **User Story:** As a user, I want to organize my grocery items into categories so that I can shop more efficiently.
-*   **Acceptance Criteria:**
-    *   The user can create custom categories with a name, description, and icon.
-    *   The user can assign a category to each item in their shopping list.
-    *   The user can view and manage all their created categories.
+### 4.2. Product Roadmap (Sprints 3–6)
 
-### 4.2. Product Roadmap (Future Sprints)
+> See [ROADMAP.md](ROADMAP.md) and [SPRINT_3_PLAN.md](SPRINT_3_PLAN.md) for the complete sprint-by-sprint breakdown, ProKit/Tocly UI kit mappings, and linked GitHub issues.
 
-#### 4.2.1. Reporting and Analytics
-*   **User Story:** As a user, I want to see reports on my spending so that I can understand my purchasing habits and manage my budget better.
-*   **Requirements:**
-    *   Generate weekly and monthly spending reports.
-    *   Display spending breakdowns by category.
-    *   Show price fluctuation graphs for individual items over time.
+#### 4.2.1. Sprint 3 (`v1.2.0`) — Hybrid Material 3 UI Overhaul, Catalog+Category Merge & Core Polish
+*   Adopt a Hybrid Material 3 Design System (ProKit + Tocly visual patterns, bundled `Poppins` typography, Light & Dark parity).
+*   Consolidate `Category` inside `Catalog` (`Items | Categories` segmented tabs + category filter chips) for a cleaner 4-tab bottom bar (`Lists`, `Catalog`, `Schedule`, `Reports`).
+*   Complete Settings (reactive Light/Dark/System theme switcher, functional notification toggle, BDT `৳` currency), delete list cascade fix (`#15`), starter catalog seeding & search (`#27`), item price-fluctuation line chart (`#25`), calendar grid/recurring trips (`#26`), and core unit/BLoC tests (`#16`).
 
-#### 4.2.2. Shopping Schedule
-*   **User Story:** As a user, I want to schedule my shopping trips in advance so that I don't forget to go to the store.
-*   **Requirements:**
-    *   Allow users to schedule shopping trips with a date, time, and location.
-    *   Send push notifications to remind users about upcoming trips.
-    *   Integrate with the device's calendar.
+#### 4.2.2. Sprint 4 (`v1.3.0`) — Recipes & Meal Planning
+*   Upgrade `AppDatabase` to v3 with rich `Recipe` metadata and `MealPlanEntry`.
+*   Add `Recipes` as the 5th bottom navigation tab with multi-step recipe composer, dynamic servings scaler, step-by-step cooking mode, favorites/collections, weekly meal planner, and one-tap "Add Ingredients to Shopping List".
 
-#### 4.2.3. Recipe Management
-*   **User Story:** As a user, I want to save recipes and easily add their ingredients to my shopping list.
-*   **Requirements:**
-    *   Allow users to create and save recipes with a title, instructions, and a list of ingredients.
-    *   Link recipe ingredients to items in the catalog.
-    *   Provide a button to add all ingredients for a recipe to a selected shopping list.
+#### 4.2.3. Sprint 5 (`v1.4.0`) — Localization (EN/BN), Barcode Quick-Add & Export/Backup
+*   Full English & Bengali localization (`flutter_localizations` + ARB) with reactive Settings language switcher.
+*   Camera barcode scanner (`mobile_scanner`) matching local `CatalogItemModel.barcode` with OpenFoodFacts fallback.
+*   Export/share lists as formatted text or PDF, plus full local JSON/SQLite backup & restore in Settings.
 
-#### 4.2.4. Social & Sharing Features
-*   **User Story:** As a user, I want to share my shopping list with a family member or roommate so that we can coordinate our shopping.
-*   **Requirements:**
-    *   Allow users to share a list via email or a unique link.
-    *   Enable real-time collaboration on shared lists.
-    *   Export lists to PDF or plain text for easy sharing.
-
-#### 4.2.5. Data Sync & Backup
-*   **User Story:** As a user, I want my data to be backed up and synced across my devices so that I don't lose my lists.
-*   **Requirements:**
-    *   Integrate with Google Drive and iCloud for data backup and synchronization.
-    *   Implement user authentication (Google, Apple, GitHub) to manage user data.
+#### 4.2.4. Sprint 6 (`v2.0.0`) — AI Smart Assistant, Cloud Sync & Real-Time Family Sharing
+*   Offline smart heuristics (restock cadence, budget & price insights) paired with Gemini / Firebase AI Logic (optional BYOK key in Settings) for natural-language list generation, budget optimization, and pantry-to-recipe ideas.
+*   Optional authentication (Google, Apple, Email) keeping offline-first usage intact, encrypted cross-device cloud sync (`AppDatabase` v4), and real-time shared household shopping lists.
 
 ## 5. User Flow and Design Principles
 

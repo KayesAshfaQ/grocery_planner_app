@@ -5,7 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-11-30
+
+### Added
+
+- **Hybrid Material 3 Design System & Shared UI Kit** (`#31`, `#32`):
+  - Fresh Emerald palette (`#00C97B` light / `#34D399` dark), bundled `Poppins` typography, `AppSemanticColors` `ThemeExtension`, clean surface AppBars, `16px` bordered cards, and full Light/Dark parity
+  - Shared UI widgets: `AppSearchBar`, `AppKpiCard`, `AppSectionHeader`, `AppEmptyState`, and `AppFilterChipBar`
+- **Unified Catalog & Category Screen + Seeding** (`#17`, `#18`, `#27`):
+  - Merged `Category` management inside `CatalogPage` via a segmented (`Items | Categories`) switcher, live search, horizontal category filter chips, 2-column category grid, and item count badges
+  - Added `CatalogSeedService` to idempotently seed 10 categories and 42 Bangladesh + universal grocery essentials on first launch
+  - Added `CatalogItemCard` with URL/local `image_uri` thumbnail previews (with category-icon fallback), unit chips, and 1-tap `QuickAddToListBottomSheet`
+- **Price Fluctuation Tracking & Trend Charts** (`#25`):
+  - Added `PriceHistoryDao` and automatic `price_history` + `purchase_price_history` snapshot recording with same-day same-price deduplication
+  - Added `PriceTrendChartCard` (`fl_chart` `LineChart`) with catalog item selector and Min/Max/Avg/Change stats in `ReportsPage`
+- **Calendar Grid & Recurring Trips** (`#26`):
+  - Added collapsible `table_calendar` week/month view with date markers and day filtering in `SchedulePage`
+  - Added `ScheduleRecurrence` (`One-time`, `Weekly`, `Bi-weekly`, `Monthly`), countdown badges on `ScheduleCard`, and automatic list cloning + next-trip scheduling upon completion
+- **Unit & BLoC Test Suite** (`#16`):
+  - Added comprehensive `mocktail` and `bloc_test` suites covering `purchase_list`, `catalog`, `category`, `settings`, `reports` price trends, and `schedule` recurrence
+
+### Changed
+
+- Consolidated bottom navigation in `Dashboard` from 5 `BottomNavigationBar` tabs to 4 Material 3 `NavigationBar` tabs (`Lists`, `Catalog`, `Schedule`, `Reports`)
+- Upgraded `AppDatabase` from version 2 to version 3 via `Migration(2, 3)` adding `recurrence_rule` to `purchase_schedules` and `idx_price_history_catalog_id` index
+- Eliminated all 18 remaining `UnimplementedError` stubs across `purchase_list`, `catalog`, and `category` data sources/repositories and wired cascade list deletion with linked-schedule warning & notification cancellation (`#15`)
+- Modernized `PurchaseListPage`, `PurchaseListCard`, and `PurchaseListEditorPage` with category-grouped checklists, swipe-to-purchase/delete with Undo, and inline `- / +` quantity steppers
+- Completed `SettingsPage` and `SettingsBloc` (`#24`): live `ThemeMode` switching (`System`, `Light`, `Dark`), working Shopping Reminders toggle canceling/rescheduling notifications, and searchable currency picker featuring `৳` (Bangladeshi Taka — BDT)
+
+### Removed
+
+- Obsolete `lib/features/catalog/presentation/widgets/add_catalog_item_bottom_sheet.dart` and standalone Category bottom navigation branch
+
+## [1.1.0] - 2026-11-29
 
 ### Added
 

@@ -142,6 +142,8 @@ For detailed development guidelines, see [DEVELOPMENT.md](docs/DEVELOPMENT.md)
 ## Documentation
 
 - **[CHANGELOG.md](CHANGELOG.md)**: Release history and upcoming changes (Keep a Changelog format)
+- **[ROADMAP.md](docs/ROADMAP.md)**: Product roadmap (Sprints 3–6), feature plans, and ProKit/Tocly UI mappings
+- **[SPRINT_3_PLAN.md](docs/SPRINT_3_PLAN.md)**: Detailed Sprint 3 execution phases, file targets, and verification checklist
 - **[ARCHITECTURE.md](docs/ARCHITECTURE.md)**: Clean Architecture patterns, layers, and best practices
 - **[DEVELOPMENT.md](docs/DEVELOPMENT.md)**: Development guide, code organization, and common tasks
 - **[FEATURES.md](docs/FEATURES.md)**: Detailed feature descriptions and implementation status

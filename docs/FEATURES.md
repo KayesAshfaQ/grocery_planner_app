@@ -23,45 +23,29 @@ Create and manage multiple purchase lists for different shopping trips.
 4. During shopping, mark items as purchased
 5. View completed lists in history
 
-## 2. Catalog Management
+## 2. Catalog & Category Management (Unified in Sprint 3)
 
 ### Description
-Maintain a master catalog of frequently purchased grocery items.
+Maintain a master catalog of frequently purchased grocery items and organize them into customizable categories from a unified `Catalog` tab (`Items | Categories`).
 
 ### Capabilities
-- Pre-populate common grocery items
-- Add custom items with name, category, and unit
-- Edit item details
-- Delete unused items
-- Search and filter catalog
+- Pre-populate common grocery items and default categories on first launch
+- Add custom items with name, category, unit, and optional barcode/image
+- Search and filter catalog items using horizontal category chips
+- Quick-add catalog items directly into an active purchase list
+- Create, edit, and delete custom categories with tree-shake-safe icons
 
-### Benefits
-- Faster list creation
-- Consistent item naming
-- Price history tracking
-- Category organization
-
-## 3. Category Management
-
-### Description
-Organize grocery items into customizable categories.
-
-### Capabilities
-- Create custom categories with icons
-- Edit category names and icons
-- Delete categories
-- Assign items to categories
-- Filter items by category
-
-### Default Categories
-- Food & Beverages
-- Personal Care
-- Household
-- Fresh Produce
+### Default Categories (Seeded on First Launch)
+- Rice & Grains
+- Lentils & Oil
+- Vegetables
+- Fruits
+- Meat & Fish
 - Dairy & Eggs
-- Meat & Seafood
-- Bakery
-- Frozen Foods
+- Spices & Condiments
+- Bakery & Snacks
+- Beverages
+- Household & Care
 
 ## 4. Shopping Schedule
 
@@ -132,18 +116,21 @@ Customize app behavior and appearance.
 
 ## Feature Implementation Status
 
+> Full multi-sprint roadmap and UI kit mapping: [ROADMAP.md](ROADMAP.md) · Sprint 3 execution plan: [SPRINT_3_PLAN.md](SPRINT_3_PLAN.md)
+
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Purchase List Management | ✅ Complete | Core functionality implemented (delete list fix tracked in #15) |
-| Catalog Management | ✅ Complete | CRUD implemented (search & icon support tracked in #17/#18) |
-| Category Management | ✅ Complete | Custom icons supported |
-| Shopping Schedule | ✅ Complete | CRUD, list linking, local reminders & device calendar export |
-| Reports & Analytics | ✅ Complete | Weekly/monthly spending bar charts & category breakdown donut chart (price-trend graph planned) |
-| Settings | 🚧 Partial | Default currency active; theme & notification toggles planned |
-| Recipes | 📋 Planned | Database schema ready (Sprint 5) |
-| AI Agent Suggestions | 📋 Planned | Smart shopping & budget suggestions (Sprint 4) |
-| Barcode Scanner | 📋 Planned | Future enhancement |
-| Cloud Sync | 📋 Planned | Future enhancement |
+| Purchase List Management | ✅ Complete | Core CRUD implemented; cascade delete & remaining stubs tracked in Sprint 3 ([#15](https://github.com/KayesAshfaQ/grocery_planner_app/issues/15)) |
+| Catalog & Category Management | ✅ Complete | Merged into unified `Catalog` (`Items \| Categories`) + search, icons & default seeding in Sprint 3 ([#17](https://github.com/KayesAshfaQ/grocery_planner_app/issues/17), [#18](https://github.com/KayesAshfaQ/grocery_planner_app/issues/18), [#27](https://github.com/KayesAshfaQ/grocery_planner_app/issues/27)) |
+| Shopping Schedule | ✅ Complete | CRUD, list linking, local reminders & device calendar export ([#21](https://github.com/KayesAshfaQ/grocery_planner_app/issues/21)); calendar grid & recurring trips in Sprint 3 ([#26](https://github.com/KayesAshfaQ/grocery_planner_app/issues/26)) |
+| Reports & Analytics | ✅ Complete | Weekly/monthly spending bar charts & category donut chart ([#22](https://github.com/KayesAshfaQ/grocery_planner_app/issues/22)); price-trend line chart in Sprint 3 ([#25](https://github.com/KayesAshfaQ/grocery_planner_app/issues/25)) |
+| Settings | 🚧 Partial | Default currency active; theme switcher, notifications toggle & BDT (`৳`) in Sprint 3 ([#24](https://github.com/KayesAshfaQ/grocery_planner_app/issues/24)) |
+| Hybrid Material 3 UI Overhaul | 📋 Sprint 3 | ProKit + Tocly inspired design system, `Poppins`, Light/Dark parity ([#31](https://github.com/KayesAshfaQ/grocery_planner_app/issues/31), [#32](https://github.com/KayesAshfaQ/grocery_planner_app/issues/32)) |
+| Recipes & Meal Planning | 📋 Sprint 4 | DB v3 schema ([#33](https://github.com/KayesAshfaQ/grocery_planner_app/issues/33)), 5th nav tab & add-to-list ([#29](https://github.com/KayesAshfaQ/grocery_planner_app/issues/29)), composer/cooking mode ([#34](https://github.com/KayesAshfaQ/grocery_planner_app/issues/34)), weekly planner ([#35](https://github.com/KayesAshfaQ/grocery_planner_app/issues/35)) |
+| Localization (EN / BN) | 📋 Sprint 5 | `flutter_localizations` + ARB + language switcher ([#36](https://github.com/KayesAshfaQ/grocery_planner_app/issues/36)) |
+| Barcode Scanner & Export/Backup | 📋 Sprint 5 | `mobile_scanner` quick-add ([#37](https://github.com/KayesAshfaQ/grocery_planner_app/issues/37)), Text/PDF share ([#38](https://github.com/KayesAshfaQ/grocery_planner_app/issues/38)), local backup/restore ([#39](https://github.com/KayesAshfaQ/grocery_planner_app/issues/39)) |
+| AI Smart Assistant | 📋 Sprint 6 | Offline heuristics + Gemini / Firebase AI Logic ([#28](https://github.com/KayesAshfaQ/grocery_planner_app/issues/28)) |
+| Auth, Cloud Sync & Family Sharing | 📋 Sprint 6 | Optional sign-in ([#40](https://github.com/KayesAshfaQ/grocery_planner_app/issues/40)), cloud sync ([#41](https://github.com/KayesAshfaQ/grocery_planner_app/issues/41)), real-time shared lists ([#42](https://github.com/KayesAshfaQ/grocery_planner_app/issues/42)) |
 
 ## Technical Implementation
 
