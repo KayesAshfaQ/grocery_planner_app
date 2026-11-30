@@ -5,6 +5,7 @@ import 'package:grocery_planner_app/features/schedule/data/datasources/schedule_
 import 'package:grocery_planner_app/features/schedule/data/repositories/schedule_repository_impl.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockScheduleDataSource extends Mock implements ScheduleDataSource {}
@@ -415,6 +416,84 @@ void main() {
             (_) => fail('Expected Left'),
           );
           verifyNever(() => mockNotificationService.cancelReminder(any()));
+        },
+      );
+    });
+
+    group('completeAndRecurSchedule', () {
+      test(
+        'marks recurring trip completed, clones list, creates next trip, and schedules reminder',
+        () async {
+          final recurringTrip = PurchaseSchedule(
+            id: 5,
+            listId: 10,
+            marketDate: DateTime(2027, 6, 1, 10, 0),
+            notifyAt: DateTime(2027, 6, 1, 9, 0),
+            storeAddress: 'Green Market',
+            note: 'Weekly staples',
+            isCompleted: false,
+            recurrence: ScheduleRecurrence.weekly,
+            purchaseList: sampleList,
+          );
+          final completedTrip = recurringTrip.copyWith(isCompleted: true);
+          final nextTrip = PurchaseSchedule(
+            id: 6,
+            listId: 99,
+            marketDate: DateTime(2027, 6, 8, 10, 0),
+            notifyAt: DateTime(2027, 6, 8, 9, 0),
+            storeAddress: 'Green Market',
+            note: 'Weekly staples',
+            isCompleted: false,
+            recurrence: ScheduleRecurrence.weekly,
+            purchaseList: const PurchaseList(id: 99, name: 'Weekly Groceries'),
+          );
+
+          when(() => mockDataSource.updateSchedule(completedTrip))
+              .thenAnswer((_) async => completedTrip);
+          when(() => mockNotificationService.cancelReminder(5))
+              .thenAnswer((_) async {});
+          when(() => mockDataSource.clonePurchaseListForNextTrip(10))
+              .thenAnswer((_) async => 99);
+          when(() => mockDataSource.addSchedule(any()))
+              .thenAnswer((_) async => nextTrip);
+          when(
+            () => mockNotificationService.scheduleShoppingReminder(
+              id: 6,
+              title: any(named: 'title'),
+              body: any(named: 'body'),
+              scheduledAt: DateTime(2027, 6, 8, 9, 0),
+              payload: '/schedule-list/6',
+            ),
+          ).thenAnswer((_) async {});
+
+          final result =
+              await repository.completeAndRecurSchedule(recurringTrip);
+
+          expect(result.isRight(), isTrue);
+          result.fold(
+            (_) => fail('Expected Right'),
+            (outcome) {
+              expect(outcome.updated.isCompleted, isTrue);
+              expect(outcome.nextOccurrence, isNotNull);
+              expect(outcome.nextOccurrence!.listId, 99);
+              expect(
+                outcome.nextOccurrence!.marketDate,
+                DateTime(2027, 6, 8, 10, 0),
+              );
+            },
+          );
+          verify(() => mockNotificationService.cancelReminder(5)).called(1);
+          verify(() => mockDataSource.clonePurchaseListForNextTrip(10))
+              .called(1);
+          verify(
+            () => mockNotificationService.scheduleShoppingReminder(
+              id: 6,
+              title: any(named: 'title'),
+              body: any(named: 'body'),
+              scheduledAt: DateTime(2027, 6, 8, 9, 0),
+              payload: '/schedule-list/6',
+            ),
+          ).called(1);
         },
       );
     });

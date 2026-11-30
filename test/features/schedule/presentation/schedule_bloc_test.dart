@@ -12,6 +12,7 @@ import 'package:grocery_planner_app/features/schedule/domain/usecases/manage_sch
 import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockGetSchedulesUsecase extends Mock implements GetSchedulesUsecase {}
@@ -466,6 +467,55 @@ void main() {
             availableLists: [list1],
           ),
         ],
+      );
+    });
+
+    group('Recurring schedule completion', () {
+      final recurringSchedule = schedule1.copyWith(
+        recurrence: ScheduleRecurrence.weekly,
+      );
+      final completedRecurring = recurringSchedule.copyWith(isCompleted: true);
+      final clonedList = PurchaseList(id: 30, name: 'Weekly Groceries');
+      final nextSchedule = PurchaseSchedule(
+        id: 3,
+        listId: 30,
+        marketDate: DateTime(2027, 6, 8, 10, 0),
+        notifyAt: DateTime(2027, 6, 8, 9, 0),
+        recurrence: ScheduleRecurrence.weekly,
+        isCompleted: false,
+        purchaseList: clonedList,
+      );
+
+      blocTest<ScheduleBloc, ScheduleState>(
+        'completing a recurring schedule calls completeAndRecur and adds next occurrence',
+        seed: () => ScheduleLoadedState(
+          schedules: [recurringSchedule],
+          availableLists: [list1],
+        ),
+        build: () {
+          when(() => mockManageScheduleUsecase.completeAndRecur(recurringSchedule))
+              .thenAnswer(
+            (_) async => Right(
+              (updated: completedRecurring, nextOccurrence: nextSchedule),
+            ),
+          );
+          return buildBloc();
+        },
+        act: (bloc) => bloc.add(
+          ToggleScheduleCompletionEvent(schedule: recurringSchedule),
+        ),
+        expect: () => [
+          ScheduleLoadedState(
+            schedules: [nextSchedule, completedRecurring],
+            availableLists: [clonedList, list1],
+            feedbackMessage: 'Trip completed — next weekly trip scheduled',
+            isErrorFeedback: false,
+          ),
+        ],
+        verify: (_) {
+          verify(() => mockManageScheduleUsecase.completeAndRecur(
+              recurringSchedule)).called(1);
+        },
       );
     });
   });
