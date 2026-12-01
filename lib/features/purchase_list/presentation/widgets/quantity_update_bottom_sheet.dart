@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
@@ -22,10 +22,7 @@ class QuantityUpdateBottomSheet extends StatefulWidget {
   }) {
     return AppBottomSheet.show(
       context: context,
-      child: QuantityUpdateBottomSheet(
-        item: item,
-        onUpdate: onUpdate,
-      ),
+      child: QuantityUpdateBottomSheet(item: item, onUpdate: onUpdate),
     );
   }
 
@@ -100,9 +97,8 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
           const SizedBox(height: 8),
           Text(
             'Current: ${widget.item.quantity} pcs',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.grey[600],
-                ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Colors.grey[600]),
           ),
           const SizedBox(height: 24),
 
@@ -134,9 +130,8 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                 ),
                 child: Text(
                   _currentQuantity.toInt().toString(),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ),
 
@@ -171,9 +166,8 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
           if (widget.item.unitPrice != null)
             Text(
               'Previous Unit Price: \$${widget.item.unitPrice}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.grey[600],
-                  ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: Colors.grey[600]),
             ),
 
           const SizedBox(height: 8),
@@ -189,17 +183,17 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                 return Text(
                   'Total: \$${total.toStringAsFixed(2)}',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).primaryColor,
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).primaryColor,
+                  ),
                 );
               } else {
                 return Text(
                   'Enter unit price to see total',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.grey[600],
-                        fontStyle: FontStyle.italic,
-                      ),
+                    color: Colors.grey[600],
+                    fontStyle: FontStyle.italic,
+                  ),
                 );
               }
             },
@@ -214,10 +208,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
             child: const Text('Cancel'),
           ),
           const SizedBox(width: 16),
-          ElevatedButton(
-            onPressed: _handleSave,
-            child: const Text('Update'),
-          ),
+          ElevatedButton(onPressed: _handleSave, child: const Text('Update')),
         ],
       ),
     );

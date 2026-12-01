@@ -48,9 +48,9 @@ class UserSettings extends Equatable {
 
   @override
   List<Object> get props => [
-        defaultCurrency,
-        language,
-        notificationsEnabled,
-        themeMode,
-      ];
+    defaultCurrency,
+    language,
+    notificationsEnabled,
+    themeMode,
+  ];
 }

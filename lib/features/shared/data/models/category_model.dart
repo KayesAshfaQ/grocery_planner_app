@@ -20,12 +20,7 @@ class CategoryModel {
   @ColumnInfo(name: 'image_uri')
   final String? imageUri;
 
-  CategoryModel({
-    this.id,
-    this.name,
-    this.description,
-    this.imageUri,
-  });
+  CategoryModel({this.id, this.name, this.description, this.imageUri});
 
   Map<String, dynamic> toMap() {
     return {

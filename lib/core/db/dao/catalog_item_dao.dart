@@ -38,7 +38,8 @@ abstract class CatalogItemDao {
 
   /// Get all catalog items belonging to a category
   @Query(
-      'SELECT * FROM catalog_items WHERE category_id = :categoryId ORDER BY name ASC')
+    'SELECT * FROM catalog_items WHERE category_id = :categoryId ORDER BY name ASC',
+  )
   Future<List<CatalogItemModel>> getItemsByCategoryId(int categoryId);
 
   /// Get total count of catalog items

@@ -18,7 +18,8 @@ class AddPurchaseItemUsecase {
 
   /// Adds multiple purchase items in a single transaction
   Future<Either<AppException, List<PurchaseItem>>> addMultiple(
-      List<PurchaseItem> items) async {
+    List<PurchaseItem> items,
+  ) async {
     return repository.addMultiplePurchaseItems(items);
   }
 }

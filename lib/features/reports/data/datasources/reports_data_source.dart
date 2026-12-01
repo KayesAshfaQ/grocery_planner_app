@@ -128,8 +128,9 @@ class ReportsLocalDataSourceImpl implements ReportsDataSource {
       final itemCost = unitPrice * item.quantity;
       totalSpent += itemCost;
 
-      final parsedPurchasedAt =
-          item.purchasedAt != null ? DateTime.tryParse(item.purchasedAt!) : null;
+      final parsedPurchasedAt = item.purchasedAt != null
+          ? DateTime.tryParse(item.purchasedAt!)
+          : null;
       final effectiveDate = _clampDate(
         parsedPurchasedAt ?? list.createdAt ?? rangeStart,
         rangeStart,
@@ -142,8 +143,9 @@ class ReportsLocalDataSourceImpl implements ReportsDataSource {
       );
       bucketAmounts[bucketIndex] += itemCost;
 
-      final catalogItem =
-          item.catalogId != null ? catalogById[item.catalogId!] : null;
+      final catalogItem = item.catalogId != null
+          ? catalogById[item.catalogId!]
+          : null;
       final categoryModel = catalogItem?.categoryId != null
           ? categoryById[catalogItem!.categoryId!]
           : null;
@@ -174,22 +176,25 @@ class ReportsLocalDataSourceImpl implements ReportsDataSource {
       ),
     );
 
-    final categoryBreakdown = categoryTotals.values
-        .map(
-          (acc) => CategorySpending(
-            categoryId: acc.categoryId,
-            categoryName: acc.categoryName,
-            amount: acc.amount,
-            percentage: totalSpent > 0 ? (acc.amount / totalSpent) * 100.0 : 0.0,
-            itemCount: acc.itemCount,
-          ),
-        )
-        .toList()
-      ..sort((a, b) {
-        final amountComparison = b.amount.compareTo(a.amount);
-        if (amountComparison != 0) return amountComparison;
-        return a.categoryName.compareTo(b.categoryName);
-      });
+    final categoryBreakdown =
+        categoryTotals.values
+            .map(
+              (acc) => CategorySpending(
+                categoryId: acc.categoryId,
+                categoryName: acc.categoryName,
+                amount: acc.amount,
+                percentage: totalSpent > 0
+                    ? (acc.amount / totalSpent) * 100.0
+                    : 0.0,
+                itemCount: acc.itemCount,
+              ),
+            )
+            .toList()
+          ..sort((a, b) {
+            final amountComparison = b.amount.compareTo(a.amount);
+            if (amountComparison != 0) return amountComparison;
+            return a.categoryName.compareTo(b.categoryName);
+          });
 
     return SpendingReport(
       period: period,
@@ -209,7 +214,8 @@ class ReportsLocalDataSourceImpl implements ReportsDataSource {
     DateTime rangeEnd,
     List<String> bucketLabels,
     List<DateTime> bucketDates,
-  }) _buildTimeRange(ReportPeriod period, DateTime ref) {
+  })
+  _buildTimeRange(ReportPeriod period, DateTime ref) {
     if (period == ReportPeriod.weekly) {
       final start = ref.startOfWeek;
       final end = DateTime(start.year, start.month, start.day + 6).endOfDay;
@@ -284,8 +290,9 @@ class ReportsLocalDataSourceImpl implements ReportsDataSource {
             defaultUnit: m.defaultUnit,
             barcode: m.barcode,
             imageUri: m.imageUri,
-            category:
-                m.categoryId != null ? categoryById[m.categoryId]?.toEntity() : null,
+            category: m.categoryId != null
+                ? categoryById[m.categoryId]?.toEntity()
+                : null,
           ),
         )
         .toList()
@@ -360,8 +367,9 @@ class ReportsLocalDataSourceImpl implements ReportsDataSource {
     if (points.length >= 2) {
       final firstPrice = points.first.price;
       deltaAmount = latestPrice - firstPrice;
-      deltaPercentage =
-          firstPrice > 0 ? (deltaAmount / firstPrice) * 100.0 : null;
+      deltaPercentage = firstPrice > 0
+          ? (deltaAmount / firstPrice) * 100.0
+          : null;
     }
 
     return PriceTrendReport(
@@ -383,8 +391,5 @@ class _CategoryAccumulator {
   double amount = 0.0;
   int itemCount = 0;
 
-  _CategoryAccumulator({
-    required this.categoryId,
-    required this.categoryName,
-  });
+  _CategoryAccumulator({required this.categoryId, required this.categoryName});
 }

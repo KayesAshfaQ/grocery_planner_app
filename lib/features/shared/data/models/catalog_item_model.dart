@@ -60,7 +60,7 @@ class CatalogItemModel {
     );
   }
 
-   // Converts this model to a domain entity
+  // Converts this model to a domain entity
   CatalogItem toEntity() {
     return CatalogItem(
       id: id,

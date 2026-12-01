@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
@@ -65,8 +65,9 @@ class _SchedulePageState extends State<SchedulePage>
 
     final bloc = context.read<ScheduleBloc>();
     final title = schedule.purchaseList?.name?.trim();
-    final label =
-        (title != null && title.isNotEmpty) ? '"$title"' : 'this schedule';
+    final label = (title != null && title.isNotEmpty)
+        ? '"$title"'
+        : 'this schedule';
 
     final confirmed = await DeleteConfirmationDialog.show(
       context,
@@ -109,7 +110,8 @@ class _SchedulePageState extends State<SchedulePage>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Shopping Schedule'),
-        actions: widget.actions ??
+        actions:
+            widget.actions ??
             [
               IconButton(
                 icon: Icon(
@@ -190,11 +192,11 @@ class _SchedulePageState extends State<SchedulePage>
                             color: theme.colorScheme.primaryContainer,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          formatButtonTextStyle:
-                              theme.textTheme.labelSmall!.copyWith(
-                            color: theme.colorScheme.onPrimaryContainer,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          formatButtonTextStyle: theme.textTheme.labelSmall!
+                              .copyWith(
+                                color: theme.colorScheme.onPrimaryContainer,
+                                fontWeight: FontWeight.w600,
+                              ),
                           titleTextStyle: theme.textTheme.titleSmall!.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
@@ -258,9 +260,7 @@ class _SchedulePageState extends State<SchedulePage>
                   Tab(text: 'Completed'),
                 ],
               ),
-              Expanded(
-                child: _buildBody(context, state),
-              ),
+              Expanded(child: _buildBody(context, state)),
             ],
           );
         },
@@ -299,9 +299,9 @@ class _SchedulePageState extends State<SchedulePage>
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
-                onPressed: () => context
-                    .read<ScheduleBloc>()
-                    .add(const LoadSchedulesEvent()),
+                onPressed: () => context.read<ScheduleBloc>().add(
+                  const LoadSchedulesEvent(),
+                ),
                 icon: const Icon(Icons.refresh),
                 label: const Text('Try Again'),
               ),
@@ -346,23 +346,24 @@ class _SchedulePageState extends State<SchedulePage>
         title: hasDateFilter
             ? 'No trips on this date'
             : (isCompletedTab
-                ? 'No completed shopping trips yet'
-                : 'No upcoming shopping trips'),
+                  ? 'No completed shopping trips yet'
+                  : 'No upcoming shopping trips'),
         description: hasDateFilter
             ? 'Select another date on the calendar or clear the date filter.'
             : (isCompletedTab
-                ? 'Completed trips will appear here for your reference.'
-                : 'Plan your next grocery run with reminders and optional weekly recurrence.'),
+                  ? 'Completed trips will appear here for your reference.'
+                  : 'Plan your next grocery run with reminders and optional weekly recurrence.'),
         actionLabel: hasDateFilter
             ? 'Clear Date Filter'
             : (isCompletedTab ? null : 'Schedule a Trip'),
-        actionIcon:
-            hasDateFilter ? Icons.filter_alt_off_outlined : Icons.add_rounded,
+        actionIcon: hasDateFilter
+            ? Icons.filter_alt_off_outlined
+            : Icons.add_rounded,
         onAction: hasDateFilter
             ? () => setState(() => _selectedDay = null)
             : (isCompletedTab
-                ? null
-                : () => ScheduleFormBottomSheet.showAdd(context)),
+                  ? null
+                  : () => ScheduleFormBottomSheet.showAdd(context)),
       );
     }
 
@@ -386,7 +387,8 @@ class _SchedulePageState extends State<SchedulePage>
               ContextMenuItem(
                 label: 'Edit',
                 icon: Icons.edit_outlined,
-                onTap: () => ScheduleFormBottomSheet.showEdit(context, schedule),
+                onTap: () =>
+                    ScheduleFormBottomSheet.showEdit(context, schedule),
               ),
               ContextMenuItem(
                 label: schedule.isCompleted
@@ -395,16 +397,16 @@ class _SchedulePageState extends State<SchedulePage>
                 icon: schedule.isCompleted
                     ? Icons.replay_outlined
                     : Icons.check_circle_outline,
-                onTap: () => context
-                    .read<ScheduleBloc>()
-                    .add(ToggleScheduleCompletionEvent(schedule: schedule)),
+                onTap: () => context.read<ScheduleBloc>().add(
+                  ToggleScheduleCompletionEvent(schedule: schedule),
+                ),
               ),
               ContextMenuItem(
                 label: 'Add to Calendar',
                 icon: Icons.event_outlined,
-                onTap: () => context
-                    .read<ScheduleBloc>()
-                    .add(ExportScheduleToCalendarEvent(schedule: schedule)),
+                onTap: () => context.read<ScheduleBloc>().add(
+                  ExportScheduleToCalendarEvent(schedule: schedule),
+                ),
               ),
               ContextMenuItem(
                 label: 'Delete',

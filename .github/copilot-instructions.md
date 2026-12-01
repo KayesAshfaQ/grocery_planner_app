@@ -126,7 +126,7 @@ return PurchaseListEditorPage.create(id: id);
 
 ### Database Operations
 - Uses **Floor** (SQLite ORM) with code generation
-- Run `flutter packages pub run build_runner build` after model changes
+- Run `dart run build_runner build --delete-conflicting-outputs` after model changes
 - DAO pattern for database access (`lib/core/db/dao/`)
 - Type converters in `lib/core/db/converter/` for complex types (DateTime, etc.)
 
@@ -189,7 +189,7 @@ final result = await addPurchaseItemUsecase.addMultiple(items);
 ### Build & Test Commands
 ```bash
 # Database code generation (after model changes)
-flutter packages pub run build_runner build
+dart run build_runner build --delete-conflicting-outputs
 
 # Run tests  
 flutter test
@@ -416,6 +416,7 @@ CategoryFormBottomSheet.showEdit(context, category); // Edit mode
 6. **Entity Updates**: Use `copyWith` methods for immutable entity updates instead of creating new instances
 7. **Use Case Consolidation**: For related business operations (single vs bulk, variations of same purpose), use one use case class with multiple methods instead of creating separate use case classes
 8. **Widget Refactoring**: When creating similar form widgets (add/edit operations), use unified widgets with configuration-driven behavior to eliminate code duplication. Follow the Widget Refactoring Patterns above.
+9. **Material Design Imports**: Always import `package:material_ui/material_ui.dart` for Material widgets — never deprecated `package:flutter/material.dart` or `package:flutter/cupertino.dart`.
 
 ## Testing Approach
 - Use `bloc_test` for BLoC unit tests

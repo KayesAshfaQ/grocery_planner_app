@@ -8,7 +8,7 @@ Grocery Planner App is a local-first Flutter application for grocery list manage
 - **Clean Architecture:** Feature modules in `lib/features/{feature}/{domain,data,presentation}` plus shared components in `lib/features/shared/`.
 - **State & Events:** `flutter_bloc` + `equatable`, `dartz` (`Either<AppException, T>`), and `AppEventBus` singleton for cross-BLoC sync.
 - **Navigation & DI:** `GoRouter` (`StatefulShellRoute.indexedStack` 4-tab `NavigationBar` + root `/settings`), `GetIt` (`sl<T>()` — BLoCs as factories, services/repos as singletons).
-- **Persistence & UI:** `Floor` SQLite ORM (`floor_community`, `AppDatabase` v3 in `lib/core/db/`), `SharedPreferences` (`UserSettingsService`), Material 3 Fresh Emerald design system (`Poppins`, `AppSemanticColors`).
+- **Persistence & UI:** `Floor` SQLite ORM (`floor_community`, `AppDatabase` v3 in `lib/core/db/`), `SharedPreferences` (`UserSettingsService`), Material 3 Fresh Emerald design system via `material_ui` (`Poppins`, `AppSemanticColors`).
 
 ## Setup & Development Commands
 
@@ -50,7 +50,8 @@ flutter run
 3. **Use Case Consolidation:** Group related business variants (e.g., single vs bulk operations) as methods on one use case class instead of creating redundant classes.
 4. **DRY UI & Shared Kit:** Unify Add/Edit bottom sheets with configuration-driven widgets and reuse shared widgets in `lib/features/shared/presentation/widgets/`.
 5. **Floor Migrations:** Any schema change MUST bump `AppDatabase` version, add an explicit `Migration(n, n+1)` in `lib/core/db/migrations/`, and regenerate `lib/core/db/app_database.g.dart`.
-6. **Detailed Patterns:** See [`.github/copilot-instructions.md`](.github/copilot-instructions.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+6. **Material Imports:** Import `package:material_ui/material_ui.dart` for Material widgets, never deprecated `package:flutter/material.dart` or `package:flutter/cupertino.dart`.
+7. **Detailed Patterns:** See [`.github/copilot-instructions.md`](.github/copilot-instructions.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Agent Development Workflow & Documentation Convention
 

@@ -9,11 +9,13 @@ abstract class CatalogRepository {
 
   /// Get catalog items by category
   Future<Either<AppException, List<CatalogItem>>> getCatalogItemsByCategory(
-      String category);
+    String category,
+  );
 
   /// Search catalog items by name
   Future<Either<AppException, List<CatalogItem>>> searchCatalogItems(
-      String query);
+    String query,
+  );
 
   /// Get a specific catalog item by ID
   Future<Either<AppException, CatalogItem>> getCatalogItemById(int id);
@@ -26,5 +28,4 @@ abstract class CatalogRepository {
 
   /// Delete a catalog item
   Future<Either<AppException, void>> deleteCatalogItem(int id);
-
 }

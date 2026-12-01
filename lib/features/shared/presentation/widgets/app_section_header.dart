@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 
 /// Consistent section heading with optional leading icon, subtitle, and trailing widget.
@@ -34,8 +34,9 @@ class AppSectionHeader extends StatelessWidget {
               width: 30,
               height: 30,
               decoration: BoxDecoration(
-                color: (iconColor ?? theme.colorScheme.primary)
-                    .withValues(alpha: 0.12),
+                color: (iconColor ?? theme.colorScheme.primary).withValues(
+                  alpha: 0.12,
+                ),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(

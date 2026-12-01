@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/features/settings/presentation/blocs/settings_bloc.dart';
@@ -88,7 +88,9 @@ class SettingsBottomSheet extends StatelessWidget {
                   _buildThemeTile(context, settings.themeMode),
                   const Divider(height: 1),
                   _buildNotificationTile(
-                      context, settings.notificationsEnabled),
+                    context,
+                    settings.notificationsEnabled,
+                  ),
                   const SizedBox(height: 16),
                 ],
               ),
@@ -117,25 +119,25 @@ class SettingsBottomSheet extends StatelessWidget {
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Select Currency'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: currencies
-                  .map((currency) => ListTile(
-                        title: Text(currency),
-                        leading: Radio<String>(
-                          value: currency,
-                          groupValue: currentCurrency,
-                          onChanged: (value) {
-                            if (value != null) {
-                              context.read<SettingsBloc>().add(
-                                    UpdateDefaultCurrencyEvent(currency: value),
-                                  );
-                              Navigator.of(dialogContext).pop();
-                            }
-                          },
-                        ),
-                      ))
-                  .toList(),
+            content: RadioGroup<String>(
+              groupValue: currentCurrency,
+              onChanged: (value) {
+                if (value == null) return;
+                context.read<SettingsBloc>().add(
+                  UpdateDefaultCurrencyEvent(currency: value),
+                );
+                Navigator.of(dialogContext).pop();
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final currency in currencies)
+                    RadioListTile<String>(
+                      value: currency,
+                      title: Text(currency),
+                    ),
+                ],
+              ),
             ),
             actions: [
               TextButton(

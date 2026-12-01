@@ -46,8 +46,8 @@ class PurchaseListEditorBloc
     required this.updatePurchaseListUsecase,
     required this.removePurchaseItemUsecase,
     required AppEventBus eventBus,
-  })  : _eventBus = eventBus,
-        super(PurchaseListEditorInitialState()) {
+  }) : _eventBus = eventBus,
+       super(PurchaseListEditorInitialState()) {
     on<LoadInitialDataEvent>(_onLoadInitialData);
     on<SelectCatalogItemEvent>(_onSelectCatalogItem);
     on<SelectCategoryEvent>(_onSelectCategory);
@@ -62,7 +62,9 @@ class PurchaseListEditorBloc
     // Subscribe to events from the event bus
     _eventSubscription = _eventBus.stream.listen((event) {
       if (event is AddMultipleItemsToPurchaseListEvent) {
-        log('PurchaseListEditorBloc: Detected AddMultipleItemsToPurchaseListEvent from EventBus');
+        log(
+          'PurchaseListEditorBloc: Detected AddMultipleItemsToPurchaseListEvent from EventBus',
+        );
         // if (event.items.isNotEmpty) {
         //   final listId = event.items.first.listId;
         //   add(LoadInitialDataEvent(id: listId));
@@ -79,14 +81,17 @@ class PurchaseListEditorBloc
     required Emitter<PurchaseListEditorState> emit,
     required AppEvent busEvent,
   }) async {
-    var updatedPurchaseList =
-        currentState.purchaseList?.copyWith(purchaseItems: updatedItems);
+    var updatedPurchaseList = currentState.purchaseList?.copyWith(
+      purchaseItems: updatedItems,
+    );
     var justAutoCompleted = false;
 
     if (updatedPurchaseList != null) {
-      final wasAllPurchased = previousItems.isNotEmpty &&
+      final wasAllPurchased =
+          previousItems.isNotEmpty &&
           previousItems.every((item) => item.isPurchased);
-      final isAllPurchased = updatedItems.isNotEmpty &&
+      final isAllPurchased =
+          updatedItems.isNotEmpty &&
           updatedItems.every((item) => item.isPurchased);
 
       if (!wasAllPurchased && isAllPurchased) {
@@ -128,24 +133,33 @@ class PurchaseListEditorBloc
       List<CatalogItem> catalogItems = [];
 
       purchaseListResult.fold(
-        (failure) => emit(PurchaseListEditorErrorState(
-            message: 'Error loading purchase list: ${failure.message}')),
+        (failure) => emit(
+          PurchaseListEditorErrorState(
+            message: 'Error loading purchase list: ${failure.message}',
+          ),
+        ),
         (list) {
           purchaseList = list;
         },
       );
 
       catalogItemsResult.fold(
-        (failure) => emit(PurchaseListEditorErrorState(
-            message: 'Error loading catalog items: ${failure.message}')),
+        (failure) => emit(
+          PurchaseListEditorErrorState(
+            message: 'Error loading catalog items: ${failure.message}',
+          ),
+        ),
         (items) {
           catalogItems = items;
         },
       );
 
       categoriesResult.fold(
-        (failure) => emit(PurchaseListEditorErrorState(
-            message: 'Error loading categories: ${failure.message}')),
+        (failure) => emit(
+          PurchaseListEditorErrorState(
+            message: 'Error loading categories: ${failure.message}',
+          ),
+        ),
         (loadedCategories) {
           categories = loadedCategories;
         },
@@ -153,11 +167,13 @@ class PurchaseListEditorBloc
 
       // Only emit the loaded state if we didn't emit an error state
       if (state is PurchaseListEditorLoadingState) {
-        emit(PurchaseListEditorLoadedState(
-          purchaseList: purchaseList,
-          categories: categories,
-          catalogItems: catalogItems,
-        ));
+        emit(
+          PurchaseListEditorLoadedState(
+            purchaseList: purchaseList,
+            categories: categories,
+            catalogItems: catalogItems,
+          ),
+        );
       }
     } catch (e) {
       emit(PurchaseListEditorErrorState(message: 'Unexpected error: $e'));
@@ -190,8 +206,9 @@ class PurchaseListEditorBloc
   ) async {
     if (state is PurchaseListEditorLoadedState) {
       final currentState = state as PurchaseListEditorLoadedState;
-      final category = currentState.categories
-          .firstWhere((category) => category.id == event.categoryId);
+      final category = currentState.categories.firstWhere(
+        (category) => category.id == event.categoryId,
+      );
       emit(currentState.copyWith(selectedCategory: category));
     }
   }
@@ -214,8 +231,11 @@ class PurchaseListEditorBloc
     Emitter<PurchaseListEditorState> emit,
   ) async {
     if (state is! PurchaseListEditorLoadedState) {
-      emit(PurchaseListEditorErrorState(
-          message: 'Cannot add item: editor not loaded'));
+      emit(
+        PurchaseListEditorErrorState(
+          message: 'Cannot add item: editor not loaded',
+        ),
+      );
       return;
     }
 
@@ -246,8 +266,11 @@ class PurchaseListEditorBloc
     Emitter<PurchaseListEditorState> emit,
   ) async {
     if (state is! PurchaseListEditorLoadedState) {
-      emit(PurchaseListEditorErrorState(
-          message: 'Cannot add items: editor not loaded'));
+      emit(
+        PurchaseListEditorErrorState(
+          message: 'Cannot add items: editor not loaded',
+        ),
+      );
       return;
     }
 
@@ -274,11 +297,15 @@ class PurchaseListEditorBloc
   }
 
   FutureOr<void> _onRemoveItemFromPurchaseList(
-      RemoveItemFromPurchaseListEvent event,
-      Emitter<PurchaseListEditorState> emit) async {
+    RemoveItemFromPurchaseListEvent event,
+    Emitter<PurchaseListEditorState> emit,
+  ) async {
     if (state is! PurchaseListEditorLoadedState) {
-      emit(PurchaseListEditorErrorState(
-          message: 'Cannot remove item: editor not loaded'));
+      emit(
+        PurchaseListEditorErrorState(
+          message: 'Cannot remove item: editor not loaded',
+        ),
+      );
       return;
     }
 
@@ -292,8 +319,9 @@ class PurchaseListEditorBloc
     }
 
     final currentItems = currentState.purchaseList?.purchaseItems ?? [];
-    final updatedItems =
-        currentItems.where((item) => item.id != event.id).toList();
+    final updatedItems = currentItems
+        .where((item) => item.id != event.id)
+        .toList();
 
     await _syncAndEmitUpdatedItems(
       currentState: currentState,
@@ -304,11 +332,16 @@ class PurchaseListEditorBloc
     );
   }
 
-  FutureOr<void> _onUpdatePurchaseItem(UpdatePurchaseItemEvent event,
-      Emitter<PurchaseListEditorState> emit) async {
+  FutureOr<void> _onUpdatePurchaseItem(
+    UpdatePurchaseItemEvent event,
+    Emitter<PurchaseListEditorState> emit,
+  ) async {
     if (state is! PurchaseListEditorLoadedState) {
-      emit(PurchaseListEditorErrorState(
-          message: 'Cannot update item: editor not loaded'));
+      emit(
+        PurchaseListEditorErrorState(
+          message: 'Cannot update item: editor not loaded',
+        ),
+      );
       return;
     }
 
@@ -361,10 +394,7 @@ class PurchaseListEditorBloc
     );
 
     emit(
-      currentState.copyWith(
-        purchaseList: nextList,
-        justAutoCompleted: false,
-      ),
+      currentState.copyWith(purchaseList: nextList, justAutoCompleted: false),
     );
     _eventBus.fire(event);
   }

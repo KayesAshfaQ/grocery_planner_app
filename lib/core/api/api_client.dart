@@ -7,10 +7,7 @@ class ApiClient {
   final String baseUrl;
 
   /// Creates a new ApiClient
-  ApiClient({
-    required this.dio,
-    required this.baseUrl,
-  }) {
+  ApiClient({required this.dio, required this.baseUrl}) {
     dio.options.baseUrl = baseUrl;
     dio.options.headers = {
       'Content-Type': 'application/json',
@@ -21,8 +18,10 @@ class ApiClient {
   }
 
   /// Performs a GET request to the specified endpoint
-  Future<dynamic> get(String endpoint,
-      {Map<String, dynamic>? queryParameters}) async {
+  Future<dynamic> get(
+    String endpoint, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
     try {
       final response = await dio.get(
         endpoint,
@@ -34,41 +33,38 @@ class ApiClient {
       throw _handleDioError(e);
     } catch (e) {
       throw ServerException(
-          message: 'Failed to connect to server: ${e.toString()}');
+        message: 'Failed to connect to server: ${e.toString()}',
+      );
     }
   }
 
   /// Performs a POST request to the specified endpoint
   Future<dynamic> post(String endpoint, Map<String, dynamic> body) async {
     try {
-      final response = await dio.post(
-        endpoint,
-        data: body,
-      );
+      final response = await dio.post(endpoint, data: body);
 
       return _processResponse(response);
     } on DioException catch (e) {
       throw _handleDioError(e);
     } catch (e) {
       throw ServerException(
-          message: 'Failed to connect to server: ${e.toString()}');
+        message: 'Failed to connect to server: ${e.toString()}',
+      );
     }
   }
 
   /// Performs a PUT request to the specified endpoint
   Future<dynamic> put(String endpoint, Map<String, dynamic> body) async {
     try {
-      final response = await dio.put(
-        endpoint,
-        data: body,
-      );
+      final response = await dio.put(endpoint, data: body);
 
       return _processResponse(response);
     } on DioException catch (e) {
       throw _handleDioError(e);
     } catch (e) {
       throw ServerException(
-          message: 'Failed to connect to server: ${e.toString()}');
+        message: 'Failed to connect to server: ${e.toString()}',
+      );
     }
   }
 
@@ -81,7 +77,8 @@ class ApiClient {
       throw _handleDioError(e);
     } catch (e) {
       throw ServerException(
-          message: 'Failed to connect to server: ${e.toString()}');
+        message: 'Failed to connect to server: ${e.toString()}',
+      );
     }
   }
 
@@ -94,22 +91,34 @@ class ApiClient {
       return response.data;
     } else if (statusCode == 400) {
       throw ServerException(
-          message: 'Bad request: ${response.data}', code: statusCode);
+        message: 'Bad request: ${response.data}',
+        code: statusCode,
+      );
     } else if (statusCode == 401) {
       throw ServerException(
-          message: 'Unauthorized: ${response.data}', code: statusCode);
+        message: 'Unauthorized: ${response.data}',
+        code: statusCode,
+      );
     } else if (statusCode == 403) {
       throw ServerException(
-          message: 'Forbidden: ${response.data}', code: statusCode);
+        message: 'Forbidden: ${response.data}',
+        code: statusCode,
+      );
     } else if (statusCode == 404) {
       throw ServerException(
-          message: 'Not found: ${response.data}', code: statusCode);
+        message: 'Not found: ${response.data}',
+        code: statusCode,
+      );
     } else if (statusCode >= 500) {
       throw ServerException(
-          message: 'Server error: ${response.data}', code: statusCode);
+        message: 'Server error: ${response.data}',
+        code: statusCode,
+      );
     } else {
       throw ServerException(
-          message: 'HTTP status code: $statusCode', code: statusCode);
+        message: 'HTTP status code: $statusCode',
+        code: statusCode,
+      );
     }
   }
 
@@ -122,11 +131,14 @@ class ApiClient {
         return const ServerException(message: 'Send timeout');
       case DioExceptionType.receiveTimeout:
         return const ServerException(message: 'Receive timeout');
+      case DioExceptionType.transformTimeout:
+        return const ServerException(message: 'Transform timeout');
       case DioExceptionType.badCertificate:
         return const ServerException(message: 'Bad certificate');
       case DioExceptionType.badResponse:
         return ServerException(
-            message: 'Bad response: ${error.response?.statusCode}');
+          message: 'Bad response: ${error.response?.statusCode}',
+        );
       case DioExceptionType.cancel:
         return const ServerException(message: 'Request canceled');
       case DioExceptionType.connectionError:

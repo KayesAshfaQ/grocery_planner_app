@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
@@ -9,12 +9,7 @@ import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 
 /// Preset reminder lead-time options for a scheduled shopping trip.
-enum _ReminderPreset {
-  thirtyMinutes,
-  oneHour,
-  oneDay,
-  custom,
-}
+enum _ReminderPreset { thirtyMinutes, oneHour, oneDay, custom }
 
 /// Configuration object driving add vs. edit behavior in [ScheduleFormBottomSheet].
 class ScheduleFormConfig {
@@ -85,7 +80,8 @@ class ScheduleFormBottomSheet extends StatefulWidget {
     List<PurchaseList>? availableLists,
   }) {
     final bloc = context.read<ScheduleBloc>();
-    final lists = availableLists ??
+    final lists =
+        availableLists ??
         (bloc.state is ScheduleLoadedState
             ? (bloc.state as ScheduleLoadedState).availableLists
             : const <PurchaseList>[]);
@@ -105,7 +101,8 @@ class ScheduleFormBottomSheet extends StatefulWidget {
     List<PurchaseList>? availableLists,
   }) {
     final bloc = context.read<ScheduleBloc>();
-    final lists = availableLists ??
+    final lists =
+        availableLists ??
         (bloc.state is ScheduleLoadedState
             ? (bloc.state as ScheduleLoadedState).availableLists
             : const <PurchaseList>[]);
@@ -147,13 +144,15 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
     super.initState();
     final initial = widget.config.initialSchedule;
 
-    _storeAddressController =
-        TextEditingController(text: initial?.storeAddress ?? '');
+    _storeAddressController = TextEditingController(
+      text: initial?.storeAddress ?? '',
+    );
     _noteController = TextEditingController(text: initial?.note ?? '');
 
     if (initial != null) {
-      final hasMatchingList =
-          _selectableLists.any((list) => list.id == initial.listId);
+      final hasMatchingList = _selectableLists.any(
+        (list) => list.id == initial.listId,
+      );
       _selectedListId = hasMatchingList ? initial.listId : null;
       _marketDate = initial.marketDate;
       _reminderEnabled = initial.notifyAt != null;
@@ -456,8 +455,9 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
       ),
       items: _selectableLists.map((list) {
         final name = list.name?.trim();
-        final displayName =
-            (name != null && name.isNotEmpty) ? name : 'List #${list.id}';
+        final displayName = (name != null && name.isNotEmpty)
+            ? name
+            : 'List #${list.id}';
         final itemCount = list.purchaseItems.length;
         return DropdownMenuItem<int>(
           value: list.id,
@@ -509,10 +509,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Repeat Cadence',
-          style: theme.textTheme.labelLarge,
-        ),
+        Text('Repeat Cadence', style: theme.textTheme.labelLarge),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -532,7 +529,8 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
   }
 
   Widget _buildReminderSection(ThemeData theme, ColorScheme colorScheme) {
-    final isReminderInPast = _reminderEnabled &&
+    final isReminderInPast =
+        _reminderEnabled &&
         _notifyAt != null &&
         !_notifyAt!.isAfter(DateTime.now());
 
@@ -570,8 +568,10 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
               setState(() {
                 _reminderEnabled = enabled;
                 if (enabled) {
-                  _notifyAt =
-                      _computePresetNotifyAt(_marketDate, _reminderPreset);
+                  _notifyAt = _computePresetNotifyAt(
+                    _marketDate,
+                    _reminderPreset,
+                  );
                 } else {
                   _notifyAt = null;
                 }
@@ -659,8 +659,10 @@ class _PickerTile extends StatelessWidget {
         decoration: InputDecoration(
           labelText: label,
           border: const OutlineInputBorder(),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 12,
+          ),
         ),
         child: Row(
           children: [

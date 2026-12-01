@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
@@ -178,10 +178,7 @@ class ReportsPage extends StatelessWidget {
               currencySymbol: currencySymbol,
             ),
             const SizedBox(height: 16),
-            SpendingBarChart(
-              report: report,
-              currencySymbol: currencySymbol,
-            ),
+            SpendingBarChart(report: report, currencySymbol: currencySymbol),
             const SizedBox(height: 16),
             CategoryBreakdownChart(
               breakdown: report.categoryBreakdown,
@@ -308,8 +305,7 @@ class _PeriodControlsHeader extends StatelessWidget {
                   ],
                 ),
               ),
-              if (isRefreshing)
-                const LinearProgressIndicator(minHeight: 2),
+              if (isRefreshing) const LinearProgressIndicator(minHeight: 2),
             ],
           ),
         ),

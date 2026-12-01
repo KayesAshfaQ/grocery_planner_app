@@ -29,10 +29,5 @@ class PurchasePriceHistory extends Equatable {
   });
 
   @override
-  List<Object?> get props => [
-        id,
-        itemId,
-        price,
-        recordedAt,
-      ];
+  List<Object?> get props => [id, itemId, price, recordedAt];
 }

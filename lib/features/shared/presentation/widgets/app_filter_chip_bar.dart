@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 
 /// Descriptor for a single item in [AppFilterChipBar].

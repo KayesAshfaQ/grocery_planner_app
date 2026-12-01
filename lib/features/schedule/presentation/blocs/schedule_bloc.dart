@@ -33,8 +33,8 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
     required this.getPurchaseListUsecase,
     required this.calendarExportService,
     required AppEventBus eventBus,
-  })  : _eventBus = eventBus,
-        super(const ScheduleInitialState()) {
+  }) : _eventBus = eventBus,
+       super(const ScheduleInitialState()) {
     on<LoadSchedulesEvent>(_onLoadSchedules);
     on<AddScheduleEvent>(_onAddSchedule);
     on<UpdateScheduleEvent>(_onUpdateSchedule);
@@ -130,9 +130,10 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
         _eventBus.fire(ScheduleChangedAppEvent(sourceHashCode: hashCode));
         if (state is ScheduleLoadedState) {
           final currentState = state as ScheduleLoadedState;
-          final updatedSchedules = _sortSchedules(
-            [...currentState.schedules, createdSchedule],
-          );
+          final updatedSchedules = _sortSchedules([
+            ...currentState.schedules,
+            createdSchedule,
+          ]);
           emit(
             ScheduleLoadedState(
               schedules: updatedSchedules,
@@ -238,11 +239,14 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
     ToggleScheduleCompletionEvent event,
     Emitter<ScheduleState> emit,
   ) async {
-    final shouldRecur = !event.schedule.isCompleted &&
+    final shouldRecur =
+        !event.schedule.isCompleted &&
         event.schedule.recurrence != ScheduleRecurrence.none;
 
     if (shouldRecur) {
-      final result = await manageScheduleUsecase.completeAndRecur(event.schedule);
+      final result = await manageScheduleUsecase.completeAndRecur(
+        event.schedule,
+      );
       result.fold(
         (failure) {
           if (state is ScheduleLoadedState) {

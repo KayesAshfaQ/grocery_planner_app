@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Menu item for context menu
 class ContextMenuItem {
@@ -20,15 +20,13 @@ class ContextMenu extends StatelessWidget {
   final List<ContextMenuItem> items;
   final Widget child;
 
-  const ContextMenu({
-    super.key,
-    required this.items,
-    required this.child,
-  });
+  const ContextMenu({super.key, required this.items, required this.child});
 
   /// Show context menu as modal bottom sheet
   static Future<void> show(
-      BuildContext context, List<ContextMenuItem> items) async {
+    BuildContext context,
+    List<ContextMenuItem> items,
+  ) async {
     await showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -55,10 +53,7 @@ class ContextMenu extends StatelessWidget {
               children: items.map((item) {
                 return ListTile(
                   leading: Icon(item.icon, color: item.color),
-                  title: Text(
-                    item.label,
-                    style: TextStyle(color: item.color),
-                  ),
+                  title: Text(item.label, style: TextStyle(color: item.color)),
                   onTap: () {
                     Navigator.of(context).pop();
                     item.onTap();

@@ -31,7 +31,6 @@ part 'app_database.g.dart';
   DateTimeConverter,
   NullableDateTimeConverter,
 ])
-
 /// The main database for the grocery planner app
 ///
 /// This database contains tables for grocery items, shopping schedules,

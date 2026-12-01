@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
@@ -17,10 +17,7 @@ import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/a
 class QuickAddToListBottomSheet extends StatefulWidget {
   final CatalogItem catalogItem;
 
-  const QuickAddToListBottomSheet({
-    super.key,
-    required this.catalogItem,
-  });
+  const QuickAddToListBottomSheet({super.key, required this.catalogItem});
 
   static Future<void> show(BuildContext context, CatalogItem item) {
     return AppBottomSheet.show(
@@ -118,7 +115,8 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
     final theme = Theme.of(context);
     final semantic = context.semanticColors;
     final unit = widget.catalogItem.defaultUnit?.trim();
-    final currency = _selectedList?.currencySymbol ??
+    final currency =
+        _selectedList?.currencySymbol ??
         UserSettingsService.instance.defaultCurrency;
 
     return AppBottomSheet(
@@ -129,132 +127,126 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
               child: Center(child: CircularProgressIndicator()),
             )
           : _loadError != null
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(
-                    'Failed to load purchase lists: $_loadError',
-                    style: TextStyle(color: theme.colorScheme.error),
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                'Failed to load purchase lists: $_loadError',
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            )
+          : _lists.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                'Create a shopping list in the Lists tab first to quick-add items.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: semantic.subtleText,
+                ),
+              ),
+            )
+          : SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<PurchaseList>(
+                    initialValue: _selectedList,
+                    decoration: const InputDecoration(
+                      labelText: 'Target Shopping List',
+                      prefixIcon: Icon(Icons.shopping_bag_outlined),
+                    ),
+                    items: _lists.map((list) {
+                      final label = list.name?.trim().isNotEmpty == true
+                          ? list.name!
+                          : 'List #${list.id}';
+                      final suffix = list.isCompleted == true
+                          ? ' (Purchased)'
+                          : '';
+                      return DropdownMenuItem<PurchaseList>(
+                        value: list,
+                        child: Text(
+                          '$label$suffix',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() => _selectedList = value);
+                    },
                   ),
-                )
-              : _lists.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: Text(
-                        'Create a shopping list in the Lists tab first to quick-add items.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: semantic.subtleText,
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              unit != null && unit.isNotEmpty
+                                  ? 'Quantity ($unit)'
+                                  : 'Quantity',
+                              style: theme.textTheme.labelLarge,
+                            ),
+                            const SizedBox(height: 6),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: semantic.mutedSurface,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: semantic.cardBorder),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    onPressed: _quantity > 1
+                                        ? () => setState(() => _quantity -= 1)
+                                        : null,
+                                    icon: const Icon(Icons.remove_rounded),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    child: Text(
+                                      _quantity == _quantity.roundToDouble()
+                                          ? _quantity.toInt().toString()
+                                          : _quantity.toStringAsFixed(1),
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    onPressed: () =>
+                                        setState(() => _quantity += 1),
+                                    icon: const Icon(Icons.add_rounded),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    )
-                  : SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          DropdownButtonFormField<PurchaseList>(
-                            value: _selectedList,
-                            decoration: const InputDecoration(
-                              labelText: 'Target Shopping List',
-                              prefixIcon: Icon(Icons.shopping_bag_outlined),
-                            ),
-                            items: _lists.map((list) {
-                              final label = list.name?.trim().isNotEmpty == true
-                                  ? list.name!
-                                  : 'List #${list.id}';
-                              final suffix = list.isCompleted == true
-                                  ? ' (Purchased)'
-                                  : '';
-                              return DropdownMenuItem<PurchaseList>(
-                                value: list,
-                                child: Text(
-                                  '$label$suffix',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (value) {
-                              setState(() => _selectedList = value);
-                            },
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          controller: _priceController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
                           ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      unit != null && unit.isNotEmpty
-                                          ? 'Quantity ($unit)'
-                                          : 'Quantity',
-                                      style: theme.textTheme.labelLarge,
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Container(
-                                      decoration: BoxDecoration(
-                                        color: semantic.mutedSurface,
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(
-                                            color: semantic.cardBorder),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          IconButton(
-                                            onPressed: _quantity > 1
-                                                ? () => setState(
-                                                    () => _quantity -= 1)
-                                                : null,
-                                            icon: const Icon(
-                                                Icons.remove_rounded),
-                                          ),
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 12),
-                                            child: Text(
-                                              _quantity ==
-                                                      _quantity.roundToDouble()
-                                                  ? _quantity
-                                                      .toInt()
-                                                      .toString()
-                                                  : _quantity
-                                                      .toStringAsFixed(1),
-                                              style: theme.textTheme.titleMedium
-                                                  ?.copyWith(
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ),
-                                          IconButton(
-                                            onPressed: () =>
-                                                setState(() => _quantity += 1),
-                                            icon: const Icon(Icons.add_rounded),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: TextField(
-                                  controller: _priceController,
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                          decimal: true),
-                                  decoration: InputDecoration(
-                                    labelText: 'Unit Price ($currency)',
-                                    hintText: 'Optional',
-                                  ),
-                                ),
-                              ),
-                            ],
+                          decoration: InputDecoration(
+                            labelText: 'Unit Price ($currency)',
+                            hintText: 'Optional',
                           ),
-                          const SizedBox(height: 20),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
       actions: _lists.isEmpty || _isLoading
           ? Align(
               alignment: Alignment.centerRight,
@@ -267,8 +259,9 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
-                  onPressed:
-                      _isSubmitting ? null : () => Navigator.of(context).pop(),
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => Navigator.of(context).pop(),
                   child: const Text('Cancel'),
                 ),
                 const SizedBox(width: 12),

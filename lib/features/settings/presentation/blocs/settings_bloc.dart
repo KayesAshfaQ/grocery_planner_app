@@ -110,8 +110,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     }
 
     final currency = result.getOrElse(() => event.currency);
-    final updatedSettings =
-        currentSettings.copyWith(defaultCurrency: currency);
+    final updatedSettings = currentSettings.copyWith(defaultCurrency: currency);
     userSettingsService?.syncFromSettings(updatedSettings);
     emit(SettingsUpdatedState(settings: updatedSettings));
   }
@@ -123,8 +122,9 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     final currentSettings = await _resolveCurrentSettings(emit);
     if (currentSettings == null) return;
 
-    final updatedSettings =
-        currentSettings.copyWith(themeMode: event.themeMode);
+    final updatedSettings = currentSettings.copyWith(
+      themeMode: event.themeMode,
+    );
 
     final repo = settingsRepository;
     if (repo != null) {
@@ -132,7 +132,8 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       if (result.isLeft()) {
         final failure = result.fold((l) => l, (_) => null);
         emit(
-            SettingsErrorState(message: failure?.message ?? 'Failed to update'));
+          SettingsErrorState(message: failure?.message ?? 'Failed to update'),
+        );
         return;
       }
     } else {
@@ -140,7 +141,8 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       if (result.isLeft()) {
         final failure = result.fold((l) => l, (_) => null);
         emit(
-            SettingsErrorState(message: failure?.message ?? 'Failed to update'));
+          SettingsErrorState(message: failure?.message ?? 'Failed to update'),
+        );
         return;
       }
     }
@@ -156,8 +158,9 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     final currentSettings = await _resolveCurrentSettings(emit);
     if (currentSettings == null) return;
 
-    final updatedSettings =
-        currentSettings.copyWith(notificationsEnabled: event.enabled);
+    final updatedSettings = currentSettings.copyWith(
+      notificationsEnabled: event.enabled,
+    );
 
     final repo = settingsRepository;
     if (repo != null) {
@@ -165,7 +168,8 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       if (result.isLeft()) {
         final failure = result.fold((l) => l, (_) => null);
         emit(
-            SettingsErrorState(message: failure?.message ?? 'Failed to update'));
+          SettingsErrorState(message: failure?.message ?? 'Failed to update'),
+        );
         return;
       }
     } else {
@@ -173,7 +177,8 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       if (result.isLeft()) {
         final failure = result.fold((l) => l, (_) => null);
         emit(
-            SettingsErrorState(message: failure?.message ?? 'Failed to update'));
+          SettingsErrorState(message: failure?.message ?? 'Failed to update'),
+        );
         return;
       }
     }
@@ -200,8 +205,9 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
                 ? 'Shopping Reminder: $listName'
                 : 'Grocery Shopping Reminder';
             final address = schedule.storeAddress?.trim();
-            final suffix =
-                (address != null && address.isNotEmpty) ? ' at $address' : '';
+            final suffix = (address != null && address.isNotEmpty)
+                ? ' at $address'
+                : '';
             await notifier.scheduleShoppingReminder(
               id: id,
               title: title,

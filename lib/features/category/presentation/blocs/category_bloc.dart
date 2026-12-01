@@ -23,8 +23,8 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
     required this.getCategoriesUsecase,
     required this.updateCategoryUsecase,
     AppEventBus? eventBus,
-  })  : _eventBus = eventBus ?? AppEventBus(),
-        super(CategoryInitial()) {
+  }) : _eventBus = eventBus ?? AppEventBus(),
+       super(CategoryInitial()) {
     on<AddCategoryEvent>(_onAddCategory);
     on<DeleteCategoryEvent>(_onDeleteCategory);
     on<LoadCategoriesEvent>(_onLoadCategories);
@@ -47,28 +47,28 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
     Emitter<CategoryState> emit,
   ) async {
     final result = await addCategoryUsecase(event.category);
-    result.fold(
-      (failure) => emit(CategoryError(failure.toString())),
-      (newCategory) {
-        _eventBus.fire(CategoryChangedAppEvent(sourceHashCode: hashCode));
-        if (state is CategoryLoaded) {
-          final currentState = state as CategoryLoaded;
-          final updatedCategories = [...currentState.allCategories, newCategory]
-            ..sort((a, b) => (a.name ?? '').compareTo(b.name ?? ''));
-          emit(currentState.copyWith(allCategories: updatedCategories));
-        } else {
-          add(LoadCategoriesEvent());
-        }
-      },
-    );
+    result.fold((failure) => emit(CategoryError(failure.toString())), (
+      newCategory,
+    ) {
+      _eventBus.fire(CategoryChangedAppEvent(sourceHashCode: hashCode));
+      if (state is CategoryLoaded) {
+        final currentState = state as CategoryLoaded;
+        final updatedCategories = [...currentState.allCategories, newCategory]
+          ..sort((a, b) => (a.name ?? '').compareTo(b.name ?? ''));
+        emit(currentState.copyWith(allCategories: updatedCategories));
+      } else {
+        add(LoadCategoriesEvent());
+      }
+    });
   }
 
   Future<void> _onLoadCategories(
     LoadCategoriesEvent event,
     Emitter<CategoryState> emit,
   ) async {
-    final existingQuery =
-        state is CategoryLoaded ? (state as CategoryLoaded).searchQuery : '';
+    final existingQuery = state is CategoryLoaded
+        ? (state as CategoryLoaded).searchQuery
+        : '';
     if (state is! CategoryLoaded) {
       emit(CategoryLoading());
     }
@@ -76,9 +76,8 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
     final result = await getCategoriesUsecase();
     result.fold(
       (failure) => emit(CategoryError(failure.toString())),
-      (categories) => emit(
-        CategoryLoaded(categories, searchQuery: existingQuery),
-      ),
+      (categories) =>
+          emit(CategoryLoaded(categories, searchQuery: existingQuery)),
     );
   }
 
@@ -87,24 +86,20 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
     Emitter<CategoryState> emit,
   ) async {
     final result = await updateCategoryUsecase(event.category);
-    result.fold(
-      (failure) => emit(CategoryError(failure.toString())),
-      (updatedCategory) {
-        _eventBus.fire(CategoryChangedAppEvent(sourceHashCode: hashCode));
-        if (state is CategoryLoaded) {
-          final currentState = state as CategoryLoaded;
-          final updatedCategories = currentState.allCategories.map((category) {
-            return category.id == updatedCategory.id
-                ? updatedCategory
-                : category;
-          }).toList()
-            ..sort((a, b) => (a.name ?? '').compareTo(b.name ?? ''));
-          emit(currentState.copyWith(allCategories: updatedCategories));
-        } else {
-          add(LoadCategoriesEvent());
-        }
-      },
-    );
+    result.fold((failure) => emit(CategoryError(failure.toString())), (
+      updatedCategory,
+    ) {
+      _eventBus.fire(CategoryChangedAppEvent(sourceHashCode: hashCode));
+      if (state is CategoryLoaded) {
+        final currentState = state as CategoryLoaded;
+        final updatedCategories = currentState.allCategories.map((category) {
+          return category.id == updatedCategory.id ? updatedCategory : category;
+        }).toList()..sort((a, b) => (a.name ?? '').compareTo(b.name ?? ''));
+        emit(currentState.copyWith(allCategories: updatedCategories));
+      } else {
+        add(LoadCategoriesEvent());
+      }
+    });
   }
 
   Future<void> _onDeleteCategory(
@@ -112,20 +107,17 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
     Emitter<CategoryState> emit,
   ) async {
     final result = await deleteCategoryUsecase(event.categoryId);
-    result.fold(
-      (failure) => emit(CategoryError(failure.toString())),
-      (_) {
-        _eventBus.fire(CategoryChangedAppEvent(sourceHashCode: hashCode));
-        if (state is CategoryLoaded) {
-          final currentState = state as CategoryLoaded;
-          final updatedCategories = currentState.allCategories
-              .where((category) => category.id != event.categoryId)
-              .toList();
-          emit(currentState.copyWith(allCategories: updatedCategories));
-        } else {
-          add(LoadCategoriesEvent());
-        }
-      },
-    );
+    result.fold((failure) => emit(CategoryError(failure.toString())), (_) {
+      _eventBus.fire(CategoryChangedAppEvent(sourceHashCode: hashCode));
+      if (state is CategoryLoaded) {
+        final currentState = state as CategoryLoaded;
+        final updatedCategories = currentState.allCategories
+            .where((category) => category.id != event.categoryId)
+            .toList();
+        emit(currentState.copyWith(allCategories: updatedCategories));
+      } else {
+        add(LoadCategoriesEvent());
+      }
+    });
   }
 }

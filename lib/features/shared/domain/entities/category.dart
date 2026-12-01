@@ -18,12 +18,7 @@ class Category extends Equatable {
   final String? imageUri;
 
   /// Creates a new category
-  const Category({
-    this.id,
-    this.name,
-    this.description,
-    this.imageUri,
-  });
+  const Category({this.id, this.name, this.description, this.imageUri});
 
   /// Creates a copy of this category with the given fields replaced with new values
   Category copyWith({
@@ -41,10 +36,5 @@ class Category extends Equatable {
   }
 
   @override
-  List<Object?> get props => [
-        id,
-        name,
-        description,
-        imageUri,
-      ];
+  List<Object?> get props => [id, name, description, imageUri];
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 
 /// App theme configuration implementing the Hybrid Material 3 Design System.
@@ -38,36 +38,38 @@ class AppTheme {
   static const Color _darkOutlineVariant = Color(0xFF334155);
 
   static TextTheme _buildTextTheme(TextTheme base, Color onSurface) {
-    return base.apply(
-      fontFamily: _fontFamily,
-      bodyColor: onSurface,
-      displayColor: onSurface,
-    ).copyWith(
-      headlineSmall: base.headlineSmall?.copyWith(
-        fontFamily: _fontFamily,
-        fontWeight: FontWeight.w700,
-        color: onSurface,
-      ),
-      titleLarge: base.titleLarge?.copyWith(
-        fontFamily: _fontFamily,
-        fontWeight: FontWeight.w600,
-        color: onSurface,
-      ),
-      titleMedium: base.titleMedium?.copyWith(
-        fontFamily: _fontFamily,
-        fontWeight: FontWeight.w600,
-        color: onSurface,
-      ),
-      titleSmall: base.titleSmall?.copyWith(
-        fontFamily: _fontFamily,
-        fontWeight: FontWeight.w600,
-        color: onSurface,
-      ),
-      labelLarge: base.labelLarge?.copyWith(
-        fontFamily: _fontFamily,
-        fontWeight: FontWeight.w600,
-      ),
-    );
+    return base
+        .apply(
+          fontFamily: _fontFamily,
+          bodyColor: onSurface,
+          displayColor: onSurface,
+        )
+        .copyWith(
+          headlineSmall: base.headlineSmall?.copyWith(
+            fontFamily: _fontFamily,
+            fontWeight: FontWeight.w700,
+            color: onSurface,
+          ),
+          titleLarge: base.titleLarge?.copyWith(
+            fontFamily: _fontFamily,
+            fontWeight: FontWeight.w600,
+            color: onSurface,
+          ),
+          titleMedium: base.titleMedium?.copyWith(
+            fontFamily: _fontFamily,
+            fontWeight: FontWeight.w600,
+            color: onSurface,
+          ),
+          titleSmall: base.titleSmall?.copyWith(
+            fontFamily: _fontFamily,
+            fontWeight: FontWeight.w600,
+            color: onSurface,
+          ),
+          labelLarge: base.labelLarge?.copyWith(
+            fontFamily: _fontFamily,
+            fontWeight: FontWeight.w600,
+          ),
+        );
   }
 
   /// Light theme configuration
@@ -173,9 +175,7 @@ class AppTheme {
         fontWeight: FontWeight.w500,
         color: _lightOnSurface,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       side: const BorderSide(color: _lightOutlineVariant),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
@@ -193,9 +193,7 @@ class AppTheme {
         foregroundColor: _lightOnPrimary,
         elevation: 0,
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: _fontFamily,
           fontWeight: FontWeight.w600,
@@ -207,9 +205,7 @@ class AppTheme {
         backgroundColor: _lightPrimary,
         foregroundColor: _lightOnPrimary,
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: _fontFamily,
           fontWeight: FontWeight.w600,
@@ -220,18 +216,14 @@ class AppTheme {
       backgroundColor: _lightPrimary,
       foregroundColor: _lightOnPrimary,
       elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     dividerTheme: const DividerThemeData(
       thickness: 1,
       space: 16,
       color: _lightOutlineVariant,
     ),
-    extensions: const [
-      AppSemanticColors.light,
-    ],
+    extensions: const [AppSemanticColors.light],
   );
 
   /// Dark theme configuration
@@ -337,9 +329,7 @@ class AppTheme {
         fontWeight: FontWeight.w500,
         color: _darkOnSurface,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       side: const BorderSide(color: _darkOutlineVariant),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
@@ -357,9 +347,7 @@ class AppTheme {
         foregroundColor: _darkOnPrimary,
         elevation: 0,
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: _fontFamily,
           fontWeight: FontWeight.w600,
@@ -371,9 +359,7 @@ class AppTheme {
         backgroundColor: _darkPrimary,
         foregroundColor: _darkOnPrimary,
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: _fontFamily,
           fontWeight: FontWeight.w600,
@@ -384,17 +370,13 @@ class AppTheme {
       backgroundColor: _darkPrimary,
       foregroundColor: _darkOnPrimary,
       elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     dividerTheme: const DividerThemeData(
       thickness: 1,
       space: 16,
       color: _darkOutlineVariant,
     ),
-    extensions: const [
-      AppSemanticColors.dark,
-    ],
+    extensions: const [AppSemanticColors.dark],
   );
 }

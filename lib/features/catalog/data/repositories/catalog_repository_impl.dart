@@ -7,9 +7,7 @@ import 'package:grocery_planner_app/features/catalog/domain/repositories/catalog
 class CatalogRepositoryImpl implements CatalogRepository {
   final CatalogDataSource dataSource;
 
-  CatalogRepositoryImpl({
-    required this.dataSource,
-  });
+  CatalogRepositoryImpl({required this.dataSource});
 
   @override
   Future<Either<AppException, List<CatalogItem>>> getCatalogItems() async {
@@ -23,7 +21,8 @@ class CatalogRepositoryImpl implements CatalogRepository {
 
   @override
   Future<Either<AppException, List<CatalogItem>>> getCatalogItemsByCategory(
-      String category) async {
+    String category,
+  ) async {
     try {
       final catalogItems = await dataSource.getCatalogsByCategory(category);
       return Right(catalogItems);
@@ -34,7 +33,8 @@ class CatalogRepositoryImpl implements CatalogRepository {
 
   @override
   Future<Either<AppException, List<CatalogItem>>> searchCatalogItems(
-      String query) async {
+    String query,
+  ) async {
     try {
       final catalogItems = await dataSource.searchCatalogs(query);
       return Right(catalogItems);
@@ -55,7 +55,8 @@ class CatalogRepositoryImpl implements CatalogRepository {
 
   @override
   Future<Either<AppException, CatalogItem>> addCatalogItem(
-      CatalogItem item) async {
+    CatalogItem item,
+  ) async {
     try {
       final result = await dataSource.addCatalog(item);
       return Right(result);
@@ -66,7 +67,8 @@ class CatalogRepositoryImpl implements CatalogRepository {
 
   @override
   Future<Either<AppException, CatalogItem>> updateCatalogItem(
-      CatalogItem item) async {
+    CatalogItem item,
+  ) async {
     try {
       final result = await dataSource.updateCatalog(item);
       return Right(result);

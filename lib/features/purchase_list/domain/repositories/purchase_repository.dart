@@ -10,7 +10,8 @@ abstract class PurchaseRepository {
 
   /// Get purchase lists by their completion status
   Future<Either<AppException, List<PurchaseList>>> getPurchaseListsByStatus(
-      bool isPurchased);
+    bool isPurchased,
+  );
 
   /// Get a specific purchase list by ID
   Future<Either<AppException, PurchaseList>> getPurchaseListById(int id);
@@ -23,18 +24,21 @@ abstract class PurchaseRepository {
 
   /// Add multiple purchase items in a single transaction
   Future<Either<AppException, List<PurchaseItem>>> addMultiplePurchaseItems(
-      List<PurchaseItem> items);
+    List<PurchaseItem> items,
+  );
 
   /// Update an existing purchase item
   Future<Either<AppException, PurchaseItem>> updatePurchaseItem(
-      PurchaseItem item);
+    PurchaseItem item,
+  );
 
   /// remove purchase item
   Future<Either<AppException, void>> removePurchaseItem(int id);
 
   /// Update an existing purchase list
   Future<Either<AppException, PurchaseList>> updatePurchaseList(
-      PurchaseList item);
+    PurchaseList item,
+  );
 
   /// Delete a purchase list and cascade linked items & schedules
   Future<Either<AppException, void>> deletePurchaseList(int id);
@@ -43,10 +47,13 @@ abstract class PurchaseRepository {
   Future<Either<AppException, int>> getLinkedScheduleCount(int listId);
 
   /// Mark a purchase list as purchased with optional actual price
-  Future<Either<AppException, PurchaseItem>> markItemAsPurchased(String id,
-      {double? actualPrice});
+  Future<Either<AppException, PurchaseItem>> markItemAsPurchased(
+    String id, {
+    double? actualPrice,
+  });
 
   /// Get purchase lists by their category
   Future<Either<AppException, List<PurchaseItem>>> getPurchaseItemsByCategory(
-      String category);
+    String category,
+  );
 }

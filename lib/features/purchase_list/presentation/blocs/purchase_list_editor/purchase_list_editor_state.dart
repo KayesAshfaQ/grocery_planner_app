@@ -66,13 +66,13 @@ class PurchaseListEditorLoadedState extends PurchaseListEditorState {
 
   @override
   List<Object?> get props => [
-        purchaseList,
-        categories,
-        catalogItems,
-        selectedCategory,
-        selectedCatalogItem,
-        justAutoCompleted,
-      ];
+    purchaseList,
+    categories,
+    catalogItems,
+    selectedCategory,
+    selectedCatalogItem,
+    justAutoCompleted,
+  ];
 }
 
 /// State when purchase list is updated

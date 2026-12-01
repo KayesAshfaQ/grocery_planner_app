@@ -54,7 +54,9 @@ abstract class PurchaseDataSource {
 
   /// Fetches purchase lists created within a date range
   Future<List<PurchaseList>> getPurchaseListsByDateRange(
-      DateTime start, DateTime end);
+    DateTime start,
+    DateTime end,
+  );
 
   /// Fetches purchase lists created today
   Future<List<PurchaseList>> getPurchaseListsCreatedToday();
@@ -91,8 +93,7 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
       final itemModels = listId != null
           ? await purchaseDao.getAllItemsByListId(listId)
           : <PurchaseItemModel>[];
-      final purchaseItems =
-          itemModels.map((item) => item.toEntity()).toList();
+      final purchaseItems = itemModels.map((item) => item.toEntity()).toList();
       results.add(listModel.toEntity(purchaseItems: purchaseItems));
     }
     return results;
@@ -129,8 +130,9 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
     final nowIso = now.toIso8601String();
 
     if (item.id != null) {
-      final latestItemRecord =
-          await dao.getLatestPurchaseHistoryForItem(item.id!);
+      final latestItemRecord = await dao.getLatestPurchaseHistoryForItem(
+        item.id!,
+      );
       if (latestItemRecord == null || latestItemRecord.price != unitPrice) {
         await dao.insertPurchasePriceHistory(
           PurchasePriceHistoryModel(
@@ -143,12 +145,14 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
     }
 
     if (item.catalogId != null) {
-      final latestCatalogRecord =
-          await dao.getLatestForCatalogItem(item.catalogId!);
+      final latestCatalogRecord = await dao.getLatestForCatalogItem(
+        item.catalogId!,
+      );
       final latestDate = latestCatalogRecord != null
           ? DateTime.tryParse(latestCatalogRecord.recordedAt)
           : null;
-      final isSameDaySamePrice = latestCatalogRecord != null &&
+      final isSameDaySamePrice =
+          latestCatalogRecord != null &&
           latestCatalogRecord.price == unitPrice &&
           latestDate != null &&
           latestDate.year == now.year &&
@@ -186,8 +190,9 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
       }
 
       final purchaseItemModels = await purchaseDao.getAllItemsByListId(id);
-      final purchaseItems =
-          purchaseItemModels.map((item) => item.toEntity()).toList();
+      final purchaseItems = purchaseItemModels
+          .map((item) => item.toEntity())
+          .toList();
 
       return purchaseListModel.toEntity(purchaseItems: purchaseItems);
     } catch (e) {
@@ -208,8 +213,9 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
   @override
   Future<PurchaseList> addPurchaseList(PurchaseList item) async {
     try {
-      final insertedId =
-          await purchaseDao.insertList(PurchaseListModel.fromEntity(item));
+      final insertedId = await purchaseDao.insertList(
+        PurchaseListModel.fromEntity(item),
+      );
       return item.copyWith(id: insertedId);
     } catch (e) {
       throw Exception('Failed to add purchase list: $e');
@@ -231,10 +237,7 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
     try {
       if (scheduleDao == null) return const [];
       final schedules = await scheduleDao!.getSchedulesByListId(listId);
-      return schedules
-          .map((s) => s.id)
-          .whereType<int>()
-          .toList();
+      return schedules.map((s) => s.id).whereType<int>().toList();
     } catch (e) {
       throw Exception('Failed to fetch linked schedules: $e');
     }
@@ -255,8 +258,9 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
   @override
   Future<PurchaseItem> addPurchaseItem(PurchaseItem item) async {
     try {
-      final insertedId =
-          await purchaseDao.insertItem(PurchaseItemModel.fromEntity(item));
+      final insertedId = await purchaseDao.insertItem(
+        PurchaseItemModel.fromEntity(item),
+      );
       final savedItem = item.copyWith(id: insertedId);
       if (!savedItem.isPurchased) {
         await _reopenListIfCompleted(savedItem.listId);
@@ -270,10 +274,12 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
 
   @override
   Future<List<PurchaseItem>> addMultiplePurchaseItems(
-      List<PurchaseItem> items) async {
+    List<PurchaseItem> items,
+  ) async {
     try {
-      final models =
-          items.map((item) => PurchaseItemModel.fromEntity(item)).toList();
+      final models = items
+          .map((item) => PurchaseItemModel.fromEntity(item))
+          .toList();
       final insertedIds = await purchaseDao.insertItems(models);
 
       final savedItems = items.asMap().entries.map((entry) {
@@ -308,8 +314,10 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
   }
 
   @override
-  Future<PurchaseItem> markItemAsPurchased(String id,
-      {double? actualPrice}) async {
+  Future<PurchaseItem> markItemAsPurchased(
+    String id, {
+    double? actualPrice,
+  }) async {
     try {
       final parsedId = int.tryParse(id);
       if (parsedId == null) {
@@ -343,8 +351,7 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
   }
 
   @override
-  Future<List<PurchaseItem>> getPurchaseItemsByCategory(
-      String category) async {
+  Future<List<PurchaseItem>> getPurchaseItemsByCategory(String category) async {
     try {
       final trimmed = category.trim();
       if (trimmed.isEmpty) return const [];
@@ -358,16 +365,18 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
         return const [];
       }
 
-      final catalogItems =
-          await catalogItemDao!.getItemsByCategoryId(categoryId);
-      final catalogIds =
-          catalogItems.map((c) => c.id).whereType<int>().toSet();
+      final catalogItems = await catalogItemDao!.getItemsByCategoryId(
+        categoryId,
+      );
+      final catalogIds = catalogItems.map((c) => c.id).whereType<int>().toSet();
       if (catalogIds.isEmpty) return const [];
 
       final allPurchaseItems = await purchaseDao.getAllItems();
       return allPurchaseItems
-          .where((item) =>
-              item.catalogId != null && catalogIds.contains(item.catalogId))
+          .where(
+            (item) =>
+                item.catalogId != null && catalogIds.contains(item.catalogId),
+          )
           .map((model) => model.toEntity())
           .toList();
     } catch (e) {
@@ -377,11 +386,15 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
 
   @override
   Future<List<PurchaseList>> getPurchaseListsByDateRange(
-      DateTime start, DateTime end) async {
+    DateTime start,
+    DateTime end,
+  ) async {
     try {
       final range = DateTimeUtils.createRange(start, end);
-      final purchaseListModels =
-          await purchaseDao.getListsByDateRange(range.start, range.end);
+      final purchaseListModels = await purchaseDao.getListsByDateRange(
+        range.start,
+        range.end,
+      );
       return purchaseListModels.map((item) => item.toEntity()).toList();
     } catch (e) {
       throw Exception('Failed to fetch purchase lists by date range: $e');
@@ -391,8 +404,9 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
   @override
   Future<List<PurchaseList>> getPurchaseListsCreatedToday() async {
     try {
-      final purchaseListModels = await purchaseDao
-          .getListsCreatedToday(DateTimeUtils.todayStartMillis);
+      final purchaseListModels = await purchaseDao.getListsCreatedToday(
+        DateTimeUtils.todayStartMillis,
+      );
       return purchaseListModels.map((item) => item.toEntity()).toList();
     } catch (e) {
       throw Exception('Failed to fetch today\'s purchase lists: $e');
@@ -402,8 +416,9 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
   @override
   Future<List<PurchaseList>> getPurchaseListsCreatedThisWeek() async {
     try {
-      final purchaseListModels = await purchaseDao
-          .getListsCreatedThisWeek(DateTimeUtils.weekStartMillis);
+      final purchaseListModels = await purchaseDao.getListsCreatedThisWeek(
+        DateTimeUtils.weekStartMillis,
+      );
       return purchaseListModels.map((item) => item.toEntity()).toList();
     } catch (e) {
       throw Exception('Failed to fetch this week\'s purchase lists: $e');
@@ -413,8 +428,9 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
   @override
   Future<List<PurchaseList>> getPurchaseListsCreatedThisMonth() async {
     try {
-      final purchaseListModels = await purchaseDao
-          .getListsCreatedThisMonth(DateTimeUtils.monthStartMillis);
+      final purchaseListModels = await purchaseDao.getListsCreatedThisMonth(
+        DateTimeUtils.monthStartMillis,
+      );
       return purchaseListModels.map((item) => item.toEntity()).toList();
     } catch (e) {
       throw Exception('Failed to fetch this month\'s purchase lists: $e');

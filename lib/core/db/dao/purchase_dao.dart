@@ -19,7 +19,8 @@ abstract class PurchaseDao {
 
   /// Get purchase lists by completion status
   @Query(
-      'SELECT * FROM purchase_lists WHERE is_completed = :isCompleted ORDER BY created_at DESC')
+    'SELECT * FROM purchase_lists WHERE is_completed = :isCompleted ORDER BY created_at DESC',
+  )
   Future<List<PurchaseListModel>> getListsByStatus(bool isCompleted);
 
   /// Delete all purchase items belonging to a purchase list
@@ -40,23 +41,29 @@ abstract class PurchaseDao {
 
   /// Get purchase lists created within a date range
   @Query(
-      'SELECT * FROM purchase_lists WHERE created_at BETWEEN :startTime AND :endTime ORDER BY created_at DESC')
+    'SELECT * FROM purchase_lists WHERE created_at BETWEEN :startTime AND :endTime ORDER BY created_at DESC',
+  )
   Future<List<PurchaseListModel>> getListsByDateRange(
-      int startTime, int endTime);
+    int startTime,
+    int endTime,
+  );
 
   /// Get purchase lists created today
   @Query(
-      'SELECT * FROM purchase_lists WHERE created_at >= :todayStart ORDER BY created_at DESC')
+    'SELECT * FROM purchase_lists WHERE created_at >= :todayStart ORDER BY created_at DESC',
+  )
   Future<List<PurchaseListModel>> getListsCreatedToday(int todayStart);
 
   /// Get purchase lists created this week
   @Query(
-      'SELECT * FROM purchase_lists WHERE created_at >= :weekStart ORDER BY created_at DESC')
+    'SELECT * FROM purchase_lists WHERE created_at >= :weekStart ORDER BY created_at DESC',
+  )
   Future<List<PurchaseListModel>> getListsCreatedThisWeek(int weekStart);
 
   /// Get purchase lists created this month
   @Query(
-      'SELECT * FROM purchase_lists WHERE created_at >= :monthStart ORDER BY created_at DESC')
+    'SELECT * FROM purchase_lists WHERE created_at >= :monthStart ORDER BY created_at DESC',
+  )
   Future<List<PurchaseListModel>> getListsCreatedThisMonth(int monthStart);
 
   /// Get all purchase items across all lists (used for analytics aggregation)
@@ -65,7 +72,8 @@ abstract class PurchaseDao {
 
   /// Get all purchase items by list ID
   @Query(
-      'SELECT * FROM purchase_list_items WHERE list_id = :listId ORDER BY id DESC')
+    'SELECT * FROM purchase_list_items WHERE list_id = :listId ORDER BY id DESC',
+  )
   Future<List<PurchaseItemModel>> getAllItemsByListId(int listId);
 
   /// Get a specific purchase item by ID

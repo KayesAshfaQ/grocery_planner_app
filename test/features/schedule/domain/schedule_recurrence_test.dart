@@ -8,7 +8,10 @@ void main() {
         expect(ScheduleRecurrence.fromStorage(cadence.storageValue), cadence);
       }
       expect(ScheduleRecurrence.fromStorage(null), ScheduleRecurrence.none);
-      expect(ScheduleRecurrence.fromStorage('unknown'), ScheduleRecurrence.none);
+      expect(
+        ScheduleRecurrence.fromStorage('unknown'),
+        ScheduleRecurrence.none,
+      );
     });
 
     test('weekly and biweekly advance exact calendar days preserving time', () {
@@ -23,8 +26,7 @@ void main() {
       );
     });
 
-    test('monthly clamps Jan 31 to Feb 28 in non-leap year and Feb 29 in leap year',
-        () {
+    test('monthly clamps Jan 31 to Feb 28 in non-leap year and Feb 29 in leap year', () {
       final nonLeap = DateTime(2026, 1, 31, 9, 0);
       expect(
         ScheduleRecurrence.monthly.nextOccurrence(nonLeap),

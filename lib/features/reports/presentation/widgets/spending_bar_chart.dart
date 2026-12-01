@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
 import 'package:intl/intl.dart';
 
@@ -26,9 +26,7 @@ class SpendingBarChart extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -50,17 +48,15 @@ class SpendingBarChart extends StatelessWidget {
                       Text(
                         subtitle,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.6),
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.bar_chart_rounded,
-                  color: theme.colorScheme.primary,
-                ),
+                Icon(Icons.bar_chart_rounded, color: theme.colorScheme.primary),
               ],
             ),
             const SizedBox(height: 16),
@@ -217,30 +213,27 @@ class SpendingBarChart extends StatelessWidget {
             ),
           ),
           borderData: FlBorderData(show: false),
-          barGroups: List<BarChartGroupData>.generate(
-            points.length,
-            (index) {
-              final point = points[index];
-              return BarChartGroupData(
-                x: index,
-                barRods: [
-                  BarChartRodData(
-                    toY: point.amount,
-                    width: barWidth,
-                    color: theme.colorScheme.primary,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(6),
-                    ),
-                    backDrawRodData: BackgroundBarChartRodData(
-                      show: true,
-                      toY: maxY,
-                      color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                    ),
+          barGroups: List<BarChartGroupData>.generate(points.length, (index) {
+            final point = points[index];
+            return BarChartGroupData(
+              x: index,
+              barRods: [
+                BarChartRodData(
+                  toY: point.amount,
+                  width: barWidth,
+                  color: theme.colorScheme.primary,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(6),
                   ),
-                ],
-              );
-            },
-          ),
+                  backDrawRodData: BackgroundBarChartRodData(
+                    show: true,
+                    toY: maxY,
+                    color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                  ),
+                ),
+              ],
+            );
+          }),
         ),
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,

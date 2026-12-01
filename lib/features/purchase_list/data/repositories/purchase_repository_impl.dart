@@ -10,14 +10,12 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
   final PurchaseDataSource dataSource;
   final NotificationService? notificationService;
 
-  PurchaseRepositoryImpl({
-    required this.dataSource,
-    this.notificationService,
-  });
+  PurchaseRepositoryImpl({required this.dataSource, this.notificationService});
 
   @override
   Future<Either<AppException, PurchaseList>> addPurchaseList(
-      PurchaseList item) async {
+    PurchaseList item,
+  ) async {
     try {
       final created = await dataSource.addPurchaseList(item);
       return Right(created);
@@ -28,7 +26,8 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
 
   @override
   Future<Either<AppException, PurchaseItem>> addPurchaseItem(
-      PurchaseItem item) async {
+    PurchaseItem item,
+  ) async {
     try {
       final insertedItem = await dataSource.addPurchaseItem(item);
       return Right(insertedItem);
@@ -39,7 +38,8 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
 
   @override
   Future<Either<AppException, List<PurchaseItem>>> addMultiplePurchaseItems(
-      List<PurchaseItem> items) async {
+    List<PurchaseItem> items,
+  ) async {
     try {
       final insertedItems = await dataSource.addMultiplePurchaseItems(items);
       return Right(insertedItems);
@@ -50,7 +50,8 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
 
   @override
   Future<Either<AppException, PurchaseItem>> updatePurchaseItem(
-      PurchaseItem item) async {
+    PurchaseItem item,
+  ) async {
     try {
       await dataSource.updatePurchaseItem(item);
       return Right(item);
@@ -97,7 +98,8 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
 
   @override
   Future<Either<AppException, List<PurchaseItem>>> getPurchaseItemsByCategory(
-      String category) async {
+    String category,
+  ) async {
     try {
       final items = await dataSource.getPurchaseItemsByCategory(category);
       return Right(items);
@@ -128,7 +130,8 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
 
   @override
   Future<Either<AppException, List<PurchaseList>>> getPurchaseListsByStatus(
-      bool isPurchased) async {
+    bool isPurchased,
+  ) async {
     try {
       final lists = await dataSource.getPurchaseListsByStatus(isPurchased);
       return Right(lists);
@@ -138,11 +141,15 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
   }
 
   @override
-  Future<Either<AppException, PurchaseItem>> markItemAsPurchased(String id,
-      {double? actualPrice}) async {
+  Future<Either<AppException, PurchaseItem>> markItemAsPurchased(
+    String id, {
+    double? actualPrice,
+  }) async {
     try {
-      final updated =
-          await dataSource.markItemAsPurchased(id, actualPrice: actualPrice);
+      final updated = await dataSource.markItemAsPurchased(
+        id,
+        actualPrice: actualPrice,
+      );
       return Right(updated);
     } catch (error) {
       return Left(AppException(message: error.toString()));
@@ -151,7 +158,8 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
 
   @override
   Future<Either<AppException, PurchaseList>> updatePurchaseList(
-      PurchaseList item) async {
+    PurchaseList item,
+  ) async {
     try {
       final updated = await dataSource.updatePurchaseList(item);
       return Right(updated);

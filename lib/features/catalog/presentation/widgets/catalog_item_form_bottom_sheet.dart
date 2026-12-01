@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/features/catalog/presentation/blocs/catalog_bloc.dart';
@@ -21,10 +21,10 @@ class CatalogItemFormConfig {
   });
 
   factory CatalogItemFormConfig.forAdd() => CatalogItemFormConfig(
-        title: 'Add New Catalog Item',
-        isEditMode: false,
-        successMessage: 'Catalog item added successfully',
-      );
+    title: 'Add New Catalog Item',
+    isEditMode: false,
+    successMessage: 'Catalog item added successfully',
+  );
 
   factory CatalogItemFormConfig.forEdit(CatalogItem item) =>
       CatalogItemFormConfig(
@@ -39,7 +39,7 @@ class CatalogItemFormBottomSheet extends StatefulWidget {
   final CatalogItemFormConfig config;
 
   const CatalogItemFormBottomSheet({Key? key, required this.config})
-      : super(key: key);
+    : super(key: key);
 
   static Future<void> showAdd(BuildContext context) {
     return AppBottomSheet.show(
@@ -49,8 +49,9 @@ class CatalogItemFormBottomSheet extends StatefulWidget {
           BlocProvider.value(value: context.read<CategoryBloc>()),
           BlocProvider.value(value: context.read<CatalogBloc>()),
         ],
-        child:
-            CatalogItemFormBottomSheet(config: CatalogItemFormConfig.forAdd()),
+        child: CatalogItemFormBottomSheet(
+          config: CatalogItemFormConfig.forAdd(),
+        ),
       ),
     );
   }
@@ -64,7 +65,8 @@ class CatalogItemFormBottomSheet extends StatefulWidget {
           BlocProvider.value(value: context.read<CatalogBloc>()),
         ],
         child: CatalogItemFormBottomSheet(
-            config: CatalogItemFormConfig.forEdit(item)),
+          config: CatalogItemFormConfig.forEdit(item),
+        ),
       ),
     );
   }
@@ -108,32 +110,32 @@ class _CatalogItemFormBottomSheetState
   void _handleSubmit() {
     final catalogItem =
         (widget.config.isEditMode && widget.config.initialItem != null)
-            ? widget.config.initialItem!.copyWith(
-                name: _nameController.text.trim(),
-                defaultUnit: _unitController.text.trim().isEmpty
-                    ? null
-                    : _unitController.text.trim(),
-                barcode: _barcodeController.text.trim().isEmpty
-                    ? null
-                    : _barcodeController.text.trim(),
-                category: _selectedCategory,
-                imageUri: _imageUriController.text.trim().isEmpty
-                    ? null
-                    : _imageUriController.text.trim(),
-              )
-            : CatalogItem(
-                name: _nameController.text.trim(),
-                defaultUnit: _unitController.text.trim().isEmpty
-                    ? null
-                    : _unitController.text.trim(),
-                barcode: _barcodeController.text.trim().isEmpty
-                    ? null
-                    : _barcodeController.text.trim(),
-                category: _selectedCategory,
-                imageUri: _imageUriController.text.trim().isEmpty
-                    ? null
-                    : _imageUriController.text.trim(),
-              );
+        ? widget.config.initialItem!.copyWith(
+            name: _nameController.text.trim(),
+            defaultUnit: _unitController.text.trim().isEmpty
+                ? null
+                : _unitController.text.trim(),
+            barcode: _barcodeController.text.trim().isEmpty
+                ? null
+                : _barcodeController.text.trim(),
+            category: _selectedCategory,
+            imageUri: _imageUriController.text.trim().isEmpty
+                ? null
+                : _imageUriController.text.trim(),
+          )
+        : CatalogItem(
+            name: _nameController.text.trim(),
+            defaultUnit: _unitController.text.trim().isEmpty
+                ? null
+                : _unitController.text.trim(),
+            barcode: _barcodeController.text.trim().isEmpty
+                ? null
+                : _barcodeController.text.trim(),
+            category: _selectedCategory,
+            imageUri: _imageUriController.text.trim().isEmpty
+                ? null
+                : _imageUriController.text.trim(),
+          );
 
     if (widget.config.isEditMode) {
       context.read<CatalogBloc>().add(UpdateCatalogEvent(catalogItem));
@@ -187,10 +189,7 @@ class _CatalogItemFormBottomSheetState
             hintText: 'URL to item image',
           ),
         ),
-        Text(
-          'Category:',
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
+        Text('Category:', style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 8),
         BlocBuilder<CategoryBloc, CategoryState>(
           builder: (context, state) {
@@ -199,11 +198,13 @@ class _CatalogItemFormBottomSheetState
               return DropdownButtonFormField<Category>(
                 decoration: const InputDecoration(
                   border: OutlineInputBorder(),
-                  contentPadding:
-                      EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                 ),
                 hint: const Text('Select a category'),
-                value: _selectedCategory,
+                initialValue: _selectedCategory,
                 items: _categories.map((category) {
                   return DropdownMenuItem<Category>(
                     value: category,

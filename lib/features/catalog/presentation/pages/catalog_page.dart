@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/features/catalog/presentation/blocs/catalog_bloc.dart';
@@ -85,9 +85,7 @@ class _CatalogPageState extends State<CatalogPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Catalog'),
-        actions: const [
-          SettingsActionButton(),
-        ],
+        actions: const [SettingsActionButton()],
       ),
       body: Column(
         children: [
@@ -121,8 +119,9 @@ class _CatalogPageState extends State<CatalogPage> {
                 : BlocBuilder<CatalogBloc, CatalogState>(
                     builder: (context, catalogState) {
                       return CategoriesTabView(
-                        itemCountsByCategoryId:
-                            _buildCategoryItemCounts(catalogState),
+                        itemCountsByCategoryId: _buildCategoryItemCounts(
+                          catalogState,
+                        ),
                       );
                     },
                   ),
@@ -182,8 +181,10 @@ class _CatalogPageState extends State<CatalogPage> {
                     (category) => AppFilterChipItem<int?>(
                       value: category.id,
                       label: category.name ?? 'Unnamed',
-                      icon: CategoryIconUtils.parseIconFromUri(
-                              category.imageUri) ??
+                      icon:
+                          CategoryIconUtils.parseIconFromUri(
+                            category.imageUri,
+                          ) ??
                           Icons.label_outline_rounded,
                     ),
                   ),
@@ -195,9 +196,9 @@ class _CatalogPageState extends State<CatalogPage> {
                     items: items,
                     selectedValue: selectedCatId,
                     onSelected: (categoryId) {
-                      context
-                          .read<CatalogBloc>()
-                          .add(FilterCatalogsByCategoryEvent(categoryId));
+                      context.read<CatalogBloc>().add(
+                        FilterCatalogsByCategoryEvent(categoryId),
+                      );
                     },
                   ),
                 );
@@ -224,7 +225,8 @@ class _CatalogPageState extends State<CatalogPage> {
                   if (catalogState is CatalogLoaded) {
                     final catalogs = catalogState.catalogs;
                     if (catalogs.isEmpty) {
-                      final hasFilter = catalogState.searchQuery.isNotEmpty ||
+                      final hasFilter =
+                          catalogState.searchQuery.isNotEmpty ||
                           catalogState.selectedCategoryId != null;
                       return AppEmptyState(
                         icon: Icons.inventory_2_outlined,
@@ -241,10 +243,9 @@ class _CatalogPageState extends State<CatalogPage> {
                         onAction: () {
                           if (hasFilter) {
                             _itemSearchController.clear();
-                            context
-                                .read<CatalogBloc>()
-                                ..add(SearchCatalogsEvent(''))
-                                ..add(FilterCatalogsByCategoryEvent(null));
+                            context.read<CatalogBloc>()
+                              ..add(SearchCatalogsEvent(''))
+                              ..add(FilterCatalogsByCategoryEvent(null));
                           } else {
                             CatalogItemFormBottomSheet.showAdd(context);
                           }
@@ -262,8 +263,10 @@ class _CatalogPageState extends State<CatalogPage> {
                           item: item,
                           onQuickAdd: () =>
                               QuickAddToListBottomSheet.show(context, item),
-                          onEdit: () =>
-                              CatalogItemFormBottomSheet.showEdit(context, item),
+                          onEdit: () => CatalogItemFormBottomSheet.showEdit(
+                            context,
+                            item,
+                          ),
                           onDelete: () =>
                               _showDeleteConfirmationDialog(context, item),
                         );

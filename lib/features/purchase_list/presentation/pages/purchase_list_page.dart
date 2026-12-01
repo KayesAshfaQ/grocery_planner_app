@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
@@ -44,19 +44,19 @@ class _PurchaseListPageState extends State<PurchaseListPage> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Shopping Lists'),
-            actions: const [
-              SettingsActionButton(),
-            ],
+            actions: const [SettingsActionButton()],
           ),
           body: BlocBuilder<PurchaseListBloc, PurchaseListState>(
             builder: (context, state) {
               final allLists = state is PurchaseListLoadedState
                   ? state.items
                   : const <PurchaseList>[];
-              final activeCount =
-                  allLists.where((l) => l.isCompleted != true).length;
-              final completedCount =
-                  allLists.where((l) => l.isCompleted == true).length;
+              final activeCount = allLists
+                  .where((l) => l.isCompleted != true)
+                  .length;
+              final completedCount = allLists
+                  .where((l) => l.isCompleted == true)
+                  .length;
 
               return Column(
                 children: [
@@ -68,14 +68,18 @@ class _PurchaseListPageState extends State<PurchaseListPage> {
                         segments: [
                           ButtonSegment<int>(
                             value: 0,
-                            icon: const Icon(Icons.shopping_cart_outlined,
-                                size: 18),
+                            icon: const Icon(
+                              Icons.shopping_cart_outlined,
+                              size: 18,
+                            ),
                             label: Text('To Buy ($activeCount)'),
                           ),
                           ButtonSegment<int>(
                             value: 1,
-                            icon: const Icon(Icons.check_circle_outline,
-                                size: 18),
+                            icon: const Icon(
+                              Icons.check_circle_outline,
+                              size: 18,
+                            ),
                             label: Text('Purchased ($completedCount)'),
                           ),
                         ],
@@ -127,8 +131,8 @@ class _PurchaseListContent extends StatelessWidget {
     int linkedScheduleCount = 0;
 
     if (sl.isRegistered<RemovePurchaseListUsecase>()) {
-      final countResult =
-          await sl<RemovePurchaseListUsecase>().getLinkedScheduleCount(listId);
+      final countResult = await sl<RemovePurchaseListUsecase>()
+          .getLinkedScheduleCount(listId);
       countResult.fold((_) {}, (count) => linkedScheduleCount = count);
     }
 
@@ -168,9 +172,7 @@ class _PurchaseListContent extends StatelessWidget {
         onAction: () {
           if (!bloc.isClosed) {
             bloc.add(
-              UpdatePurchaseListEvent(
-                item: list.copyWith(isCompleted: false),
-              ),
+              UpdatePurchaseListEvent(item: list.copyWith(isCompleted: false)),
             );
           }
         },
@@ -272,9 +274,9 @@ class _PurchaseListContent extends StatelessWidget {
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     onPressed: () {
-                      context
-                          .read<PurchaseListBloc>()
-                          .add(GetAllPurchaseItemsEvent());
+                      context.read<PurchaseListBloc>().add(
+                        GetAllPurchaseItemsEvent(),
+                      );
                     },
                     icon: const Icon(Icons.refresh_rounded),
                     label: const Text('Try Again'),

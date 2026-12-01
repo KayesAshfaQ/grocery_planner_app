@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 
 /// Tocly-inspired KPI summary card with tinted icon badge, tabular value,
@@ -71,9 +71,13 @@ class AppKpiCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
-                        color: (badgeColor ?? iconColor).withValues(alpha: 0.14),
+                        color: (badgeColor ?? iconColor).withValues(
+                          alpha: 0.14,
+                        ),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(

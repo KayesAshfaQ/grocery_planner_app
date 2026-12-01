@@ -86,37 +86,38 @@ void main() {
 
   group('ScheduleRepositoryImpl', () {
     group('getSchedules / getScheduleById / getUpcomingSchedules', () {
-      test('getSchedules returns Right(list) when dataSource succeeds',
-          () async {
-        when(() => mockDataSource.getSchedules())
-            .thenAnswer((_) async => [upcomingWithReminder]);
+      test(
+        'getSchedules returns Right(list) when dataSource succeeds',
+        () async {
+          when(() => mockDataSource.getSchedules())
+              .thenAnswer((_) async => [upcomingWithReminder]);
 
-        final result = await repository.getSchedules();
+          final result = await repository.getSchedules();
 
-        expect(result.isRight(), isTrue);
-        result.fold(
-          (_) => fail('Expected Right'),
-          (schedules) => expect(schedules, [upcomingWithReminder]),
-        );
-        verify(() => mockDataSource.getSchedules()).called(1);
-      });
+          expect(result.isRight(), isTrue);
+          result.fold(
+            (_) => fail('Expected Right'),
+            (schedules) => expect(schedules, [upcomingWithReminder]),
+          );
+          verify(() => mockDataSource.getSchedules()).called(1);
+        },
+      );
 
-      test('getSchedules returns Left(AppException) when dataSource throws',
-          () async {
-        when(() => mockDataSource.getSchedules())
-            .thenThrow(Exception('DB failure'));
+      test(
+        'getSchedules returns Left(AppException) when dataSource throws',
+        () async {
+          when(() => mockDataSource.getSchedules())
+              .thenThrow(Exception('DB failure'));
 
-        final result = await repository.getSchedules();
+          final result = await repository.getSchedules();
 
-        expect(result.isLeft(), isTrue);
-        result.fold(
-          (failure) {
+          expect(result.isLeft(), isTrue);
+          result.fold((failure) {
             expect(failure, isA<AppException>());
             expect(failure.message, contains('DB failure'));
-          },
-          (_) => fail('Expected Left'),
-        );
-      });
+          }, (_) => fail('Expected Left'));
+        },
+      );
 
       test('getScheduleById returns Right(schedule) when found', () async {
         when(() => mockDataSource.getScheduleById(1))
@@ -131,37 +132,39 @@ void main() {
         );
       });
 
-      test('getScheduleById returns Left(AppException) when dataSource throws',
-          () async {
-        when(() => mockDataSource.getScheduleById(99))
-            .thenThrow(Exception('Not found'));
+      test(
+        'getScheduleById returns Left(AppException) when dataSource throws',
+        () async {
+          when(() => mockDataSource.getScheduleById(99))
+              .thenThrow(Exception('Not found'));
 
-        final result = await repository.getScheduleById(99);
+          final result = await repository.getScheduleById(99);
 
-        expect(result.isLeft(), isTrue);
-        result.fold(
-          (failure) => expect(failure.message, contains('Not found')),
-          (_) => fail('Expected Left'),
-        );
-      });
-
-      test('getUpcomingSchedules returns Right(list) when dataSource succeeds',
-          () async {
-        when(() => mockDataSource.getUpcomingSchedules())
-            .thenAnswer((_) async => [upcomingWithReminder]);
-
-        final result = await repository.getUpcomingSchedules();
-
-        expect(result.isRight(), isTrue);
-        result.fold(
-          (_) => fail('Expected Right'),
-          (schedules) => expect(schedules, [upcomingWithReminder]),
-        );
-      });
+          expect(result.isLeft(), isTrue);
+          result.fold(
+            (failure) => expect(failure.message, contains('Not found')),
+            (_) => fail('Expected Left'),
+          );
+        },
+      );
 
       test(
-          'getUpcomingSchedules returns Left(AppException) when dataSource throws',
-          () async {
+        'getUpcomingSchedules returns Right(list) when dataSource succeeds',
+        () async {
+          when(() => mockDataSource.getUpcomingSchedules())
+              .thenAnswer((_) async => [upcomingWithReminder]);
+
+          final result = await repository.getUpcomingSchedules();
+
+          expect(result.isRight(), isTrue);
+          result.fold(
+            (_) => fail('Expected Right'),
+            (schedules) => expect(schedules, [upcomingWithReminder]),
+          );
+        },
+      );
+
+      test('getUpcomingSchedules returns Left(AppException) when dataSource throws', () async {
         when(() => mockDataSource.getUpcomingSchedules())
             .thenThrow(Exception('Query error'));
 
@@ -176,106 +179,94 @@ void main() {
     });
 
     group('addSchedule', () {
-      test(
-        'inserts schedule and schedules reminder when !isCompleted && notifyAt != null',
-        () async {
-          final input = upcomingWithReminder.copyWith(id: null);
-          when(() => mockDataSource.addSchedule(input))
-              .thenAnswer((_) async => upcomingWithReminder);
+      test('inserts schedule and schedules reminder when !isCompleted && notifyAt != null', () async {
+        final input = upcomingWithReminder.copyWith(id: null);
+        when(() => mockDataSource.addSchedule(input))
+            .thenAnswer((_) async => upcomingWithReminder);
 
-          final result = await repository.addSchedule(input);
+        final result = await repository.addSchedule(input);
 
-          expect(result.isRight(), isTrue);
-          result.fold(
-            (_) => fail('Expected Right'),
-            (created) => expect(created, upcomingWithReminder),
-          );
+        expect(result.isRight(), isTrue);
+        result.fold(
+          (_) => fail('Expected Right'),
+          (created) => expect(created, upcomingWithReminder),
+        );
 
-          verify(() => mockDataSource.addSchedule(input)).called(1);
-          verify(
-            () => mockNotificationService.scheduleShoppingReminder(
-              id: 1,
-              title: 'Shopping Reminder: Weekly Groceries',
-              body: any(named: 'body', that: contains('Green Market')),
-              scheduledAt: notifyAt,
-              payload: '/schedule-list/1',
-            ),
-          ).called(1);
-          verifyNever(() => mockNotificationService.cancelReminder(any()));
-        },
-      );
+        verify(() => mockDataSource.addSchedule(input)).called(1);
+        verify(
+          () => mockNotificationService.scheduleShoppingReminder(
+            id: 1,
+            title: 'Shopping Reminder: Weekly Groceries',
+            body: any(named: 'body', that: contains('Green Market')),
+            scheduledAt: notifyAt,
+            payload: '/schedule-list/1',
+          ),
+        ).called(1);
+        verifyNever(() => mockNotificationService.cancelReminder(any()));
+      });
 
-      test(
-        'uses fallback title when purchaseList name is absent',
-        () async {
-          final scheduleNoList = PurchaseSchedule(
+      test('uses fallback title when purchaseList name is absent', () async {
+        final scheduleNoList = PurchaseSchedule(
+          id: 4,
+          listId: 99,
+          marketDate: marketDate,
+          notifyAt: notifyAt,
+          isCompleted: false,
+        );
+        when(() => mockDataSource.addSchedule(scheduleNoList))
+            .thenAnswer((_) async => scheduleNoList);
+
+        final result = await repository.addSchedule(scheduleNoList);
+
+        expect(result.isRight(), isTrue);
+        verify(
+          () => mockNotificationService.scheduleShoppingReminder(
             id: 4,
-            listId: 99,
-            marketDate: marketDate,
-            notifyAt: notifyAt,
-            isCompleted: false,
-          );
-          when(() => mockDataSource.addSchedule(scheduleNoList))
-              .thenAnswer((_) async => scheduleNoList);
+            title: 'Grocery Shopping Reminder',
+            body: any(named: 'body'),
+            scheduledAt: notifyAt,
+            payload: '/schedule-list/4',
+          ),
+        ).called(1);
+      });
 
-          final result = await repository.addSchedule(scheduleNoList);
+      test('does NOT schedule reminder when notifyAt is null', () async {
+        when(() => mockDataSource.addSchedule(upcomingWithoutReminder))
+            .thenAnswer((_) async => upcomingWithoutReminder);
 
-          expect(result.isRight(), isTrue);
-          verify(
-            () => mockNotificationService.scheduleShoppingReminder(
-              id: 4,
-              title: 'Grocery Shopping Reminder',
-              body: any(named: 'body'),
-              scheduledAt: notifyAt,
-              payload: '/schedule-list/4',
-            ),
-          ).called(1);
-        },
-      );
+        final result = await repository.addSchedule(upcomingWithoutReminder);
 
-      test(
-        'does NOT schedule reminder when notifyAt is null',
-        () async {
-          when(() => mockDataSource.addSchedule(upcomingWithoutReminder))
-              .thenAnswer((_) async => upcomingWithoutReminder);
+        expect(result.isRight(), isTrue);
+        verifyNever(
+          () => mockNotificationService.scheduleShoppingReminder(
+            id: any(named: 'id'),
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            scheduledAt: any(named: 'scheduledAt'),
+            payload: any(named: 'payload'),
+          ),
+        );
+        verify(() => mockNotificationService.cancelReminder(2)).called(1);
+      });
 
-          final result = await repository.addSchedule(upcomingWithoutReminder);
+      test('does NOT schedule reminder when isCompleted is true', () async {
+        when(() => mockDataSource.addSchedule(completedWithReminder))
+            .thenAnswer((_) async => completedWithReminder);
 
-          expect(result.isRight(), isTrue);
-          verifyNever(
-            () => mockNotificationService.scheduleShoppingReminder(
-              id: any(named: 'id'),
-              title: any(named: 'title'),
-              body: any(named: 'body'),
-              scheduledAt: any(named: 'scheduledAt'),
-              payload: any(named: 'payload'),
-            ),
-          );
-          verify(() => mockNotificationService.cancelReminder(2)).called(1);
-        },
-      );
+        final result = await repository.addSchedule(completedWithReminder);
 
-      test(
-        'does NOT schedule reminder when isCompleted is true',
-        () async {
-          when(() => mockDataSource.addSchedule(completedWithReminder))
-              .thenAnswer((_) async => completedWithReminder);
-
-          final result = await repository.addSchedule(completedWithReminder);
-
-          expect(result.isRight(), isTrue);
-          verifyNever(
-            () => mockNotificationService.scheduleShoppingReminder(
-              id: any(named: 'id'),
-              title: any(named: 'title'),
-              body: any(named: 'body'),
-              scheduledAt: any(named: 'scheduledAt'),
-              payload: any(named: 'payload'),
-            ),
-          );
-          verify(() => mockNotificationService.cancelReminder(3)).called(1);
-        },
-      );
+        expect(result.isRight(), isTrue);
+        verifyNever(
+          () => mockNotificationService.scheduleShoppingReminder(
+            id: any(named: 'id'),
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            scheduledAt: any(named: 'scheduledAt'),
+            payload: any(named: 'payload'),
+          ),
+        );
+        verify(() => mockNotificationService.cancelReminder(3)).called(1);
+      });
 
       test('returns Left(AppException) when dataSource throws', () async {
         when(() => mockDataSource.addSchedule(any()))
@@ -284,13 +275,10 @@ void main() {
         final result = await repository.addSchedule(upcomingWithReminder);
 
         expect(result.isLeft(), isTrue);
-        result.fold(
-          (failure) {
-            expect(failure, isA<AppException>());
-            expect(failure.message, contains('Insert failed'));
-          },
-          (_) => fail('Expected Left'),
-        );
+        result.fold((failure) {
+          expect(failure, isA<AppException>());
+          expect(failure.message, contains('Insert failed'));
+        }, (_) => fail('Expected Left'));
         verifyNever(
           () => mockNotificationService.scheduleShoppingReminder(
             id: any(named: 'id'),
@@ -378,13 +366,10 @@ void main() {
         final result = await repository.updateSchedule(upcomingWithReminder);
 
         expect(result.isLeft(), isTrue);
-        result.fold(
-          (failure) {
-            expect(failure, isA<AppException>());
-            expect(failure.message, contains('Update failed'));
-          },
-          (_) => fail('Expected Left'),
-        );
+        result.fold((failure) {
+          expect(failure, isA<AppException>());
+          expect(failure.message, contains('Update failed'));
+        }, (_) => fail('Expected Left'));
       });
     });
 
@@ -399,103 +384,89 @@ void main() {
         verify(() => mockNotificationService.cancelReminder(1)).called(1);
       });
 
-      test(
-        'returns Left(AppException) and does not cancel reminder when dataSource throws',
-        () async {
-          when(() => mockDataSource.deleteSchedule(1))
-              .thenThrow(Exception('Delete failed'));
+      test('returns Left(AppException) and does not cancel reminder when dataSource throws', () async {
+        when(() => mockDataSource.deleteSchedule(1))
+            .thenThrow(Exception('Delete failed'));
 
-          final result = await repository.deleteSchedule(1);
+        final result = await repository.deleteSchedule(1);
 
-          expect(result.isLeft(), isTrue);
-          result.fold(
-            (failure) {
-              expect(failure, isA<AppException>());
-              expect(failure.message, contains('Delete failed'));
-            },
-            (_) => fail('Expected Left'),
-          );
-          verifyNever(() => mockNotificationService.cancelReminder(any()));
-        },
-      );
+        expect(result.isLeft(), isTrue);
+        result.fold((failure) {
+          expect(failure, isA<AppException>());
+          expect(failure.message, contains('Delete failed'));
+        }, (_) => fail('Expected Left'));
+        verifyNever(() => mockNotificationService.cancelReminder(any()));
+      });
     });
 
     group('completeAndRecurSchedule', () {
-      test(
-        'marks recurring trip completed, clones list, creates next trip, and schedules reminder',
-        () async {
-          final recurringTrip = PurchaseSchedule(
-            id: 5,
-            listId: 10,
-            marketDate: DateTime(2027, 6, 1, 10, 0),
-            notifyAt: DateTime(2027, 6, 1, 9, 0),
-            storeAddress: 'Green Market',
-            note: 'Weekly staples',
-            isCompleted: false,
-            recurrence: ScheduleRecurrence.weekly,
-            purchaseList: sampleList,
-          );
-          final completedTrip = recurringTrip.copyWith(isCompleted: true);
-          final nextTrip = PurchaseSchedule(
+      test('marks recurring trip completed, clones list, creates next trip, and schedules reminder', () async {
+        final recurringTrip = PurchaseSchedule(
+          id: 5,
+          listId: 10,
+          marketDate: DateTime(2027, 6, 1, 10, 0),
+          notifyAt: DateTime(2027, 6, 1, 9, 0),
+          storeAddress: 'Green Market',
+          note: 'Weekly staples',
+          isCompleted: false,
+          recurrence: ScheduleRecurrence.weekly,
+          purchaseList: sampleList,
+        );
+        final completedTrip = recurringTrip.copyWith(isCompleted: true);
+        final nextTrip = PurchaseSchedule(
+          id: 6,
+          listId: 99,
+          marketDate: DateTime(2027, 6, 8, 10, 0),
+          notifyAt: DateTime(2027, 6, 8, 9, 0),
+          storeAddress: 'Green Market',
+          note: 'Weekly staples',
+          isCompleted: false,
+          recurrence: ScheduleRecurrence.weekly,
+          purchaseList: const PurchaseList(id: 99, name: 'Weekly Groceries'),
+        );
+
+        when(() => mockDataSource.updateSchedule(completedTrip))
+            .thenAnswer((_) async => completedTrip);
+        when(() => mockNotificationService.cancelReminder(5))
+            .thenAnswer((_) async {});
+        when(() => mockDataSource.clonePurchaseListForNextTrip(10))
+            .thenAnswer((_) async => 99);
+        when(() => mockDataSource.addSchedule(any()))
+            .thenAnswer((_) async => nextTrip);
+        when(
+          () => mockNotificationService.scheduleShoppingReminder(
             id: 6,
-            listId: 99,
-            marketDate: DateTime(2027, 6, 8, 10, 0),
-            notifyAt: DateTime(2027, 6, 8, 9, 0),
-            storeAddress: 'Green Market',
-            note: 'Weekly staples',
-            isCompleted: false,
-            recurrence: ScheduleRecurrence.weekly,
-            purchaseList: const PurchaseList(id: 99, name: 'Weekly Groceries'),
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            scheduledAt: DateTime(2027, 6, 8, 9, 0),
+            payload: '/schedule-list/6',
+          ),
+        ).thenAnswer((_) async {});
+
+        final result = await repository.completeAndRecurSchedule(recurringTrip);
+
+        expect(result.isRight(), isTrue);
+        result.fold((_) => fail('Expected Right'), (outcome) {
+          expect(outcome.updated.isCompleted, isTrue);
+          expect(outcome.nextOccurrence, isNotNull);
+          expect(outcome.nextOccurrence!.listId, 99);
+          expect(
+            outcome.nextOccurrence!.marketDate,
+            DateTime(2027, 6, 8, 10, 0),
           );
-
-          when(() => mockDataSource.updateSchedule(completedTrip))
-              .thenAnswer((_) async => completedTrip);
-          when(() => mockNotificationService.cancelReminder(5))
-              .thenAnswer((_) async {});
-          when(() => mockDataSource.clonePurchaseListForNextTrip(10))
-              .thenAnswer((_) async => 99);
-          when(() => mockDataSource.addSchedule(any()))
-              .thenAnswer((_) async => nextTrip);
-          when(
-            () => mockNotificationService.scheduleShoppingReminder(
-              id: 6,
-              title: any(named: 'title'),
-              body: any(named: 'body'),
-              scheduledAt: DateTime(2027, 6, 8, 9, 0),
-              payload: '/schedule-list/6',
-            ),
-          ).thenAnswer((_) async {});
-
-          final result =
-              await repository.completeAndRecurSchedule(recurringTrip);
-
-          expect(result.isRight(), isTrue);
-          result.fold(
-            (_) => fail('Expected Right'),
-            (outcome) {
-              expect(outcome.updated.isCompleted, isTrue);
-              expect(outcome.nextOccurrence, isNotNull);
-              expect(outcome.nextOccurrence!.listId, 99);
-              expect(
-                outcome.nextOccurrence!.marketDate,
-                DateTime(2027, 6, 8, 10, 0),
-              );
-            },
-          );
-          verify(() => mockNotificationService.cancelReminder(5)).called(1);
-          verify(() => mockDataSource.clonePurchaseListForNextTrip(10))
-              .called(1);
-          verify(
-            () => mockNotificationService.scheduleShoppingReminder(
-              id: 6,
-              title: any(named: 'title'),
-              body: any(named: 'body'),
-              scheduledAt: DateTime(2027, 6, 8, 9, 0),
-              payload: '/schedule-list/6',
-            ),
-          ).called(1);
-        },
-      );
+        });
+        verify(() => mockNotificationService.cancelReminder(5)).called(1);
+        verify(() => mockDataSource.clonePurchaseListForNextTrip(10)).called(1);
+        verify(
+          () => mockNotificationService.scheduleShoppingReminder(
+            id: 6,
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            scheduledAt: DateTime(2027, 6, 8, 9, 0),
+            payload: '/schedule-list/6',
+          ),
+        ).called(1);
+      });
     });
   });
 }

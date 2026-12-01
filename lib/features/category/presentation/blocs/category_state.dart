@@ -13,10 +13,7 @@ class CategoryLoaded extends CategoryState {
   final List<Category> allCategories;
   final String searchQuery;
 
-  CategoryLoaded(
-    this.allCategories, {
-    this.searchQuery = '',
-  });
+  CategoryLoaded(this.allCategories, {this.searchQuery = ''});
 
   /// Filtered categories matching [searchQuery], preserving full backwards
   /// compatibility with existing `state.categories` consumers.
@@ -24,10 +21,10 @@ class CategoryLoaded extends CategoryState {
     final trimmed = searchQuery.trim().toLowerCase();
     if (trimmed.isEmpty) return allCategories;
     return allCategories.where((category) {
-      final nameMatch =
-          (category.name ?? '').toLowerCase().contains(trimmed);
-      final descMatch =
-          (category.description ?? '').toLowerCase().contains(trimmed);
+      final nameMatch = (category.name ?? '').toLowerCase().contains(trimmed);
+      final descMatch = (category.description ?? '').toLowerCase().contains(
+        trimmed,
+      );
       return nameMatch || descMatch;
     }).toList();
   }

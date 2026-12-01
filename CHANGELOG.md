@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Flutter 3.50 / Dart 3.14 Upgrade & Material Decoupling** (`#45`):
+  - Updated SDK constraints to `sdk: ^3.14.0` and `flutter: '>=3.50.0'`, migrated all 48 `package:flutter/material.dart` imports in `lib/` and `test/` to standalone `package:material_ui/material_ui.dart`, added direct `sqflite: ^2.4.6` constraint, and removed unused `cupertino_icons`
+  - Applied minor/patch dependency updates (`dio ^5.11.1`, `flutter_bloc ^9.1.2`, `flutter_svg ^2.5.1`, `get_it ^8.3.0`, `intl ^0.20.3`, `shared_preferences ^2.5.6`, `table_calendar ^3.3.0`, `uuid ^4.6.0`, `bloc_test ^10.0.1`, `mocktail ^1.0.5`) and added `DioExceptionType.transformTimeout` handling in `ApiClient`
+  - Fixed Flutter 3.32/3.33+ widget deprecations: migrated settings currency picker to `RadioGroup` + `RadioListTile`, updated `DropdownButtonFormField` sites from `value` to `initialValue` (preserving state-driven rebuilds with `ValueKey` in `PriceTrendChartCard`), and cleaned up minor analyzer notices
+  - Aligned Android config with Flutter 3.50 template (removed redundant `kotlin-android` plugin, synced `gradle.properties` template comments, set `android:label="Grocery Planner"`, and kept explicit `compileSdk = 37` required by `flutter_local_notifications` / `androidx.core:core:1.19.0`)
+  - Migrated iOS to Flutter 3.50 `UIScene` (`SceneDelegate.swift`, `FlutterImplicitEngineDelegate` in `AppDelegate.swift`, `IPHONEOS_DEPLOYMENT_TARGET = 15.0`) and SwiftPM-only plugin management, removing CocoaPods (`Podfile`, `Podfile.lock`, `Pods/`, and Xcode Pod phases)
+  - Pinned CI and release workflows to `flutter-version: 3.50.0`
+
 ## [1.2.0] - 2026-11-30
 
 ### Added

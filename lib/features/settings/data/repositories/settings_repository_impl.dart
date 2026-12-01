@@ -17,33 +17,38 @@ class SettingsRepositoryImpl implements SettingsRepository {
       final result = await localDataSource.getUserSettings();
       return Right(result);
     } catch (error) {
-      return Left(AppException(
-          message: 'Failed to load settings: ${error.toString()}'));
+      return Left(
+        AppException(message: 'Failed to load settings: ${error.toString()}'),
+      );
     }
   }
 
   @override
   Future<Either<AppException, UserSettings>> updateUserSettings(
-      UserSettings settings) async {
+    UserSettings settings,
+  ) async {
     try {
       final model = UserSettingsModel.fromEntity(settings);
       await localDataSource.saveUserSettings(model);
       return Right(settings);
     } catch (error) {
-      return Left(AppException(
-          message: 'Failed to update settings: ${error.toString()}'));
+      return Left(
+        AppException(message: 'Failed to update settings: ${error.toString()}'),
+      );
     }
   }
 
   @override
   Future<Either<AppException, String>> updateDefaultCurrency(
-      String currency) async {
+    String currency,
+  ) async {
     try {
       await localDataSource.updateDefaultCurrency(currency);
       return Right(currency);
     } catch (error) {
-      return Left(AppException(
-          message: 'Failed to update currency: ${error.toString()}'));
+      return Left(
+        AppException(message: 'Failed to update currency: ${error.toString()}'),
+      );
     }
   }
 
@@ -54,19 +59,24 @@ class SettingsRepositoryImpl implements SettingsRepository {
       return Right(themeMode);
     } catch (error) {
       return Left(
-          AppException(message: 'Failed to update theme: ${error.toString()}'));
+        AppException(message: 'Failed to update theme: ${error.toString()}'),
+      );
     }
   }
 
   @override
   Future<Either<AppException, bool>> updateNotificationsEnabled(
-      bool enabled) async {
+    bool enabled,
+  ) async {
     try {
       await localDataSource.updateNotificationsEnabled(enabled);
       return Right(enabled);
     } catch (error) {
-      return Left(AppException(
-          message: 'Failed to update notifications: ${error.toString()}'));
+      return Left(
+        AppException(
+          message: 'Failed to update notifications: ${error.toString()}',
+        ),
+      );
     }
   }
 }

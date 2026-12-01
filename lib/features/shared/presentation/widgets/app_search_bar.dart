@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 
 /// Pill-shaped search input with live updates and a quick clear button.
@@ -79,10 +79,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
           hintStyle: theme.textTheme.bodyMedium?.copyWith(
             color: semantic.subtleText,
           ),
-          prefixIcon: Icon(
-            Icons.search_rounded,
-            color: semantic.subtleText,
-          ),
+          prefixIcon: Icon(Icons.search_rounded, color: semantic.subtleText),
           suffixIcon: _controller.text.isNotEmpty
               ? IconButton(
                   tooltip: 'Clear search',
@@ -100,8 +97,10 @@ class _AppSearchBarState extends State<AppSearchBar> {
               : null,
           filled: true,
           fillColor: semantic.mutedSurface,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(28),
             borderSide: BorderSide(color: semantic.cardBorder),
@@ -112,8 +111,10 @@ class _AppSearchBarState extends State<AppSearchBar> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(28),
-            borderSide:
-                BorderSide(color: theme.colorScheme.primary, width: 1.5),
+            borderSide: BorderSide(
+              color: theme.colorScheme.primary,
+              width: 1.5,
+            ),
           ),
         ),
       ),

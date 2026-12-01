@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:dartz/dartz.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grocery_planner_app/config/theme/app_theme.dart';
@@ -86,56 +86,59 @@ void main() {
 
   group('Bottom sheet drag handles & viewport clipping', () {
     testWidgets(
-        'AppBottomSheet.show uses single M3 drag handle without manual duplicate handle',
-        (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => ElevatedButton(
-                onPressed: () {
-                  AppBottomSheet.show(
-                    context: context,
-                    child: const AppBottomSheet(
-                      title: 'Test Sheet',
-                      content: Text('Body'),
-                    ),
-                  );
-                },
-                child: const Text('Open'),
+      'AppBottomSheet.show uses single M3 drag handle without manual duplicate handle',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    AppBottomSheet.show(
+                      context: context,
+                      child: const AppBottomSheet(
+                        title: 'Test Sheet',
+                        content: Text('Body'),
+                      ),
+                    );
+                  },
+                  child: const Text('Open'),
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.tap(find.text('Open'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
 
-      final bottomSheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
-      expect(bottomSheet.showDragHandle, isTrue);
+        final bottomSheet = tester.widget<BottomSheet>(
+          find.byType(BottomSheet),
+        );
+        expect(bottomSheet.showDragHandle, isTrue);
 
-      // Ensure the old manual 40x4 drag handle Container is gone.
-      final manualHandleFinder = find.descendant(
-        of: find.byType(AppBottomSheet),
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is Container &&
-              w.constraints?.maxWidth == 40 &&
-              w.constraints?.maxHeight == 4,
-        ),
-      );
-      expect(manualHandleFinder, findsNothing);
-
-      final innerSafeArea = tester.widget<SafeArea>(
-        find.descendant(
+        // Ensure the old manual 40x4 drag handle Container is gone.
+        final manualHandleFinder = find.descendant(
           of: find.byType(AppBottomSheet),
-          matching: find.byType(SafeArea),
-        ),
-      );
-      expect(innerSafeArea.top, isFalse);
-    });
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Container &&
+                w.constraints?.maxWidth == 40 &&
+                w.constraints?.maxHeight == 4,
+          ),
+        );
+        expect(manualHandleFinder, findsNothing);
+
+        final innerSafeArea = tester.widget<SafeArea>(
+          find.descendant(
+            of: find.byType(AppBottomSheet),
+            matching: find.byType(SafeArea),
+          ),
+        );
+        expect(innerSafeArea.top, isFalse);
+      },
+    );
 
     testWidgets('ContextMenu.show suppresses drag handle', (tester) async {
       await tester.pumpWidget(
@@ -169,513 +172,526 @@ void main() {
     });
 
     testWidgets(
-        'AddItemBottomSheet clips list viewport and wraps each row in clipped Material',
-        (tester) async {
-      final mockGetList = MockGetPurchaseListUsecase();
-      final mockGetCategories = MockGetCategoriesUsecase();
-      final mockGetCatalogs = MockGetCatalogItemsUsecase();
-      final mockAddItem = MockAddPurchaseItemUsecase();
-      final mockUpdateItem = MockUpdatePurchaseItemUsecase();
-      final mockUpdateList = MockUpdatePurchaseListUsecase();
-      final mockRemoveItem = MockRemovePurchaseItemUsecase();
-      final mockEventBus = MockAppEventBus();
-      final controller = StreamController<AppEvent>.broadcast();
-      addTearDown(controller.close);
-      when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
+      'AddItemBottomSheet clips list viewport and wraps each row in clipped Material',
+      (tester) async {
+        final mockGetList = MockGetPurchaseListUsecase();
+        final mockGetCategories = MockGetCategoriesUsecase();
+        final mockGetCatalogs = MockGetCatalogItemsUsecase();
+        final mockAddItem = MockAddPurchaseItemUsecase();
+        final mockUpdateItem = MockUpdatePurchaseItemUsecase();
+        final mockUpdateList = MockUpdatePurchaseListUsecase();
+        final mockRemoveItem = MockRemovePurchaseItemUsecase();
+        final mockEventBus = MockAppEventBus();
+        final controller = StreamController<AppEvent>.broadcast();
+        addTearDown(controller.close);
+        when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
 
-      const list = PurchaseList(id: 1, name: 'Weekly', purchaseItems: []);
-      const categories = [Category(id: 1, name: 'Bakery')];
-      const catalogs = [
-        CatalogItem(
-          id: 10,
-          name: 'Biscuits',
-          defaultUnit: 'pack',
-          category: Category(id: 1, name: 'Bakery'),
-        ),
-        CatalogItem(
-          id: 11,
-          name: 'Bread',
-          defaultUnit: 'loaf',
-          category: Category(id: 1, name: 'Bakery'),
-        ),
-      ];
+        const list = PurchaseList(id: 1, name: 'Weekly', purchaseItems: []);
+        const categories = [Category(id: 1, name: 'Bakery')];
+        const catalogs = [
+          CatalogItem(
+            id: 10,
+            name: 'Biscuits',
+            defaultUnit: 'pack',
+            category: Category(id: 1, name: 'Bakery'),
+          ),
+          CatalogItem(
+            id: 11,
+            name: 'Bread',
+            defaultUnit: 'loaf',
+            category: Category(id: 1, name: 'Bakery'),
+          ),
+        ];
 
-      when(() => mockGetList.byId(1)).thenAnswer((_) async => const Right(list));
-      when(() => mockGetCategories())
-          .thenAnswer((_) async => const Right(categories));
-      when(() => mockGetCatalogs())
-          .thenAnswer((_) async => const Right(catalogs));
+        when(() => mockGetList.byId(1))
+            .thenAnswer((_) async => const Right(list));
+        when(() => mockGetCategories())
+            .thenAnswer((_) async => const Right(categories));
+        when(() => mockGetCatalogs())
+            .thenAnswer((_) async => const Right(catalogs));
 
-      final editorBloc = PurchaseListEditorBloc(
-        getPurchaseListUsecase: mockGetList,
-        getCategoriesUsecase: mockGetCategories,
-        getCatalogItemsUsecase: mockGetCatalogs,
-        addPurchaseItemUsecase: mockAddItem,
-        updatePurchaseItemUsecase: mockUpdateItem,
-        updatePurchaseListUsecase: mockUpdateList,
-        removePurchaseItemUsecase: mockRemoveItem,
-        eventBus: mockEventBus,
-      )..add(const LoadInitialDataEvent(id: 1));
-      addTearDown(editorBloc.close);
+        final editorBloc = PurchaseListEditorBloc(
+          getPurchaseListUsecase: mockGetList,
+          getCategoriesUsecase: mockGetCategories,
+          getCatalogItemsUsecase: mockGetCatalogs,
+          addPurchaseItemUsecase: mockAddItem,
+          updatePurchaseItemUsecase: mockUpdateItem,
+          updatePurchaseListUsecase: mockUpdateList,
+          removePurchaseItemUsecase: mockRemoveItem,
+          eventBus: mockEventBus,
+        )..add(const LoadInitialDataEvent(id: 1));
+        addTearDown(editorBloc.close);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: BlocProvider<PurchaseListEditorBloc>.value(
-            value: editorBloc,
-            child: Scaffold(
-              body: Builder(
-                builder: (context) => ElevatedButton(
-                  onPressed: () => AddItemBottomSheet.show(context, listId: 1),
-                  child: const Text('Add Items'),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: BlocProvider<PurchaseListEditorBloc>.value(
+              value: editorBloc,
+              child: Scaffold(
+                body: Builder(
+                  builder: (context) => ElevatedButton(
+                    onPressed: () =>
+                        AddItemBottomSheet.show(context, listId: 1),
+                    child: const Text('Add Items'),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Add Items'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Add Items'));
+        await tester.pumpAndSettle();
 
-      final listViewFinder = find.descendant(
-        of: find.byType(AddItemBottomSheet),
-        matching: find.byWidgetPredicate(
-          (w) => w is ListView && w.scrollDirection == Axis.vertical,
-        ),
-      );
-      expect(listViewFinder, findsOneWidget);
-
-      // ListView must be clipped inside a ClipRect + transparent Material.
-      expect(
-        find.ancestor(of: listViewFinder, matching: find.byType(ClipRect)),
-        findsAtLeastNWidgets(1),
-      );
-
-      final tileFinders = find.descendant(
-        of: listViewFinder,
-        matching: find.byType(ListTile),
-      );
-      expect(tileFinders, findsNWidgets(2));
-
-      for (final element in tileFinders.evaluate()) {
-        final tile = element.widget as ListTile;
-        expect(tile.shape, isNull);
-        expect(tile.tileColor, isNull);
-
-        final rowMaterialFinder = find.ancestor(
-          of: find.byWidget(tile),
+        final listViewFinder = find.descendant(
+          of: find.byType(AddItemBottomSheet),
           matching: find.byWidgetPredicate(
-            (w) =>
-                w is Material &&
-                w.clipBehavior == Clip.antiAlias &&
-                w.shape is RoundedRectangleBorder,
+            (w) => w is ListView && w.scrollDirection == Axis.vertical,
           ),
         );
-        expect(rowMaterialFinder, findsOneWidget);
-      }
-    });
+        expect(listViewFinder, findsOneWidget);
+
+        // ListView must be clipped inside a ClipRect + transparent Material.
+        expect(
+          find.ancestor(of: listViewFinder, matching: find.byType(ClipRect)),
+          findsAtLeastNWidgets(1),
+        );
+
+        final tileFinders = find.descendant(
+          of: listViewFinder,
+          matching: find.byType(ListTile),
+        );
+        expect(tileFinders, findsNWidgets(2));
+
+        for (final element in tileFinders.evaluate()) {
+          final tile = element.widget as ListTile;
+          expect(tile.shape, isNull);
+          expect(tile.tileColor, isNull);
+
+          final rowMaterialFinder = find.ancestor(
+            of: find.byWidget(tile),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Material &&
+                  w.clipBehavior == Clip.antiAlias &&
+                  w.shape is RoundedRectangleBorder,
+            ),
+          );
+          expect(rowMaterialFinder, findsOneWidget);
+        }
+      },
+    );
   });
 
   group('Purchase list completion & custom SnackBar integration', () {
     testWidgets(
-        'PurchaseListEditorPage shows Cancel SnackBar on auto-complete and Cancel reverts only list completion',
-        (tester) async {
-      final mockGetList = MockGetPurchaseListUsecase();
-      final mockGetCategories = MockGetCategoriesUsecase();
-      final mockGetCatalogs = MockGetCatalogItemsUsecase();
-      final mockAddItem = MockAddPurchaseItemUsecase();
-      final mockUpdateItem = MockUpdatePurchaseItemUsecase();
-      final mockUpdateList = MockUpdatePurchaseListUsecase();
-      final mockRemoveItem = MockRemovePurchaseItemUsecase();
-      final mockEventBus = MockAppEventBus();
-      final controller = StreamController<AppEvent>.broadcast();
-      addTearDown(controller.close);
-      when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
-      when(() => mockEventBus.fire(any())).thenReturn(null);
+      'PurchaseListEditorPage shows Cancel SnackBar on auto-complete and Cancel reverts only list completion',
+      (tester) async {
+        final mockGetList = MockGetPurchaseListUsecase();
+        final mockGetCategories = MockGetCategoriesUsecase();
+        final mockGetCatalogs = MockGetCatalogItemsUsecase();
+        final mockAddItem = MockAddPurchaseItemUsecase();
+        final mockUpdateItem = MockUpdatePurchaseItemUsecase();
+        final mockUpdateList = MockUpdatePurchaseListUsecase();
+        final mockRemoveItem = MockRemovePurchaseItemUsecase();
+        final mockEventBus = MockAppEventBus();
+        final controller = StreamController<AppEvent>.broadcast();
+        addTearDown(controller.close);
+        when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
+        when(() => mockEventBus.fire(any())).thenReturn(null);
 
-      final mockGetSettings = MockGetUserSettingsUsecase();
-      final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
-      when(() => mockGetSettings())
-          .thenAnswer((_) async => Right(UserSettings.defaults()));
-      final settingsService = UserSettingsService(
-        getUserSettingsUsecase: mockGetSettings,
-        updateDefaultCurrencyUsecase: mockUpdateCurrency,
-      );
-      await settingsService.initialize();
-      sl.registerSingleton<UserSettingsService>(settingsService);
+        final mockGetSettings = MockGetUserSettingsUsecase();
+        final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
+        when(() => mockGetSettings())
+            .thenAnswer((_) async => Right(UserSettings.defaults()));
+        final settingsService = UserSettingsService(
+          getUserSettingsUsecase: mockGetSettings,
+          updateDefaultCurrencyUsecase: mockUpdateCurrency,
+        );
+        await settingsService.initialize();
+        sl.registerSingleton<UserSettingsService>(settingsService);
 
-      const item1 = PurchaseItem(
-        id: 1,
-        listId: 10,
-        customName: 'Rice',
-        quantity: 1,
-        isPurchased: false,
-      );
-      const list = PurchaseList(
-        id: 10,
-        name: 'Weekly',
-        isCompleted: false,
-        purchaseItems: [item1],
-      );
+        const item1 = PurchaseItem(
+          id: 1,
+          listId: 10,
+          customName: 'Rice',
+          quantity: 1,
+          isPurchased: false,
+        );
+        const list = PurchaseList(
+          id: 10,
+          name: 'Weekly',
+          isCompleted: false,
+          purchaseItems: [item1],
+        );
 
-      when(() => mockGetList.byId(10))
-          .thenAnswer((_) async => const Right(list));
-      when(() => mockGetCategories())
-          .thenAnswer((_) async => const Right(<Category>[]));
-      when(() => mockGetCatalogs())
-          .thenAnswer((_) async => const Right(<CatalogItem>[]));
-      when(() => mockUpdateItem(any())).thenAnswer(
-        (invocation) async =>
-            Right(invocation.positionalArguments.first as PurchaseItem),
-      );
-      when(() => mockUpdateList(any())).thenAnswer(
-        (invocation) async =>
-            Right(invocation.positionalArguments.first as PurchaseList),
-      );
+        when(() => mockGetList.byId(10))
+            .thenAnswer((_) async => const Right(list));
+        when(() => mockGetCategories())
+            .thenAnswer((_) async => const Right(<Category>[]));
+        when(() => mockGetCatalogs())
+            .thenAnswer((_) async => const Right(<CatalogItem>[]));
+        when(() => mockUpdateItem(any())).thenAnswer(
+          (invocation) async =>
+              Right(invocation.positionalArguments.first as PurchaseItem),
+        );
+        when(() => mockUpdateList(any())).thenAnswer(
+          (invocation) async =>
+              Right(invocation.positionalArguments.first as PurchaseList),
+        );
 
-      final editorBloc = PurchaseListEditorBloc(
-        getPurchaseListUsecase: mockGetList,
-        getCategoriesUsecase: mockGetCategories,
-        getCatalogItemsUsecase: mockGetCatalogs,
-        addPurchaseItemUsecase: mockAddItem,
-        updatePurchaseItemUsecase: mockUpdateItem,
-        updatePurchaseListUsecase: mockUpdateList,
-        removePurchaseItemUsecase: mockRemoveItem,
-        eventBus: mockEventBus,
-      )..add(const LoadInitialDataEvent(id: 10));
-      addTearDown(editorBloc.close);
+        final editorBloc = PurchaseListEditorBloc(
+          getPurchaseListUsecase: mockGetList,
+          getCategoriesUsecase: mockGetCategories,
+          getCatalogItemsUsecase: mockGetCatalogs,
+          addPurchaseItemUsecase: mockAddItem,
+          updatePurchaseItemUsecase: mockUpdateItem,
+          updatePurchaseListUsecase: mockUpdateList,
+          removePurchaseItemUsecase: mockRemoveItem,
+          eventBus: mockEventBus,
+        )..add(const LoadInitialDataEvent(id: 10));
+        addTearDown(editorBloc.close);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: BlocProvider<PurchaseListEditorBloc>.value(
-            value: editorBloc,
-            child: const PurchaseListEditorPage(),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: BlocProvider<PurchaseListEditorBloc>.value(
+              value: editorBloc,
+              child: const PurchaseListEditorPage(),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Swipe start-to-end on the item tile to mark it purchased.
-      await tester.drag(find.text('Rice'), const Offset(400, 0));
-      await tester.pumpAndSettle();
+        // Swipe start-to-end on the item tile to mark it purchased.
+        await tester.drag(find.text('Rice'), const Offset(400, 0));
+        await tester.pumpAndSettle();
 
-      expect(
-        find.text('All items purchased — list marked as Purchased'),
-        findsOneWidget,
-      );
-      expect(find.text('Cancel'), findsOneWidget);
-      expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
+        expect(
+          find.text('All items purchased — list marked as Purchased'),
+          findsOneWidget,
+        );
+        expect(find.text('Cancel'), findsOneWidget);
+        expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
 
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
 
-      final loadedState = editorBloc.state as PurchaseListEditorLoadedState;
-      expect(loadedState.purchaseList?.isCompleted, isFalse);
-      expect(loadedState.purchaseList?.purchaseItems.first.isPurchased, isTrue);
-      verify(
-        () => mockEventBus.fire(
-          const SetPurchaseListCompletionEvent(isCompleted: false),
-        ),
-      ).called(1);
-    });
+        final loadedState = editorBloc.state as PurchaseListEditorLoadedState;
+        expect(loadedState.purchaseList?.isCompleted, isFalse);
+        expect(
+          loadedState.purchaseList?.purchaseItems.first.isPurchased,
+          isTrue,
+        );
+        verify(
+          () => mockEventBus.fire(
+            const SetPurchaseListCompletionEvent(isCompleted: false),
+          ),
+        ).called(1);
+      },
+    );
 
     testWidgets(
-        'PurchaseListPage marks an empty list as purchased and shows custom SnackBar with Undo',
-        (tester) async {
-      final mockGetLists = MockGetPurchaseListUsecase();
-      final mockAddList = MockAddPurchaseListUsecase();
-      final mockRemoveList = MockRemovePurchaseListUsecase();
-      final mockUpdateList = MockUpdatePurchaseListUsecase();
-      final mockEventBus = MockAppEventBus();
-      final controller = StreamController<AppEvent>.broadcast();
-      addTearDown(controller.close);
-      when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
-      when(() => mockEventBus.fire(any())).thenReturn(null);
+      'PurchaseListPage marks an empty list as purchased and shows custom SnackBar with Undo',
+      (tester) async {
+        final mockGetLists = MockGetPurchaseListUsecase();
+        final mockAddList = MockAddPurchaseListUsecase();
+        final mockRemoveList = MockRemovePurchaseListUsecase();
+        final mockUpdateList = MockUpdatePurchaseListUsecase();
+        final mockEventBus = MockAppEventBus();
+        final controller = StreamController<AppEvent>.broadcast();
+        addTearDown(controller.close);
+        when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
+        when(() => mockEventBus.fire(any())).thenReturn(null);
 
-      final mockGetSettings = MockGetUserSettingsUsecase();
-      final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
-      when(() => mockGetSettings())
-          .thenAnswer((_) async => Right(UserSettings.defaults()));
-      final settingsService = UserSettingsService(
-        getUserSettingsUsecase: mockGetSettings,
-        updateDefaultCurrencyUsecase: mockUpdateCurrency,
-      );
-      await settingsService.initialize();
-      sl.registerSingleton<UserSettingsService>(settingsService);
+        final mockGetSettings = MockGetUserSettingsUsecase();
+        final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
+        when(() => mockGetSettings())
+            .thenAnswer((_) async => Right(UserSettings.defaults()));
+        final settingsService = UserSettingsService(
+          getUserSettingsUsecase: mockGetSettings,
+          updateDefaultCurrencyUsecase: mockUpdateCurrency,
+        );
+        await settingsService.initialize();
+        sl.registerSingleton<UserSettingsService>(settingsService);
 
-      const emptyList = PurchaseList(
-        id: 1,
-        name: 'Empty List',
-        isCompleted: false,
-        purchaseItems: [],
-      );
+        const emptyList = PurchaseList(
+          id: 1,
+          name: 'Empty List',
+          isCompleted: false,
+          purchaseItems: [],
+        );
 
-      when(() => mockGetLists())
-          .thenAnswer((_) async => const Right([emptyList]));
-      when(() => mockUpdateList(any())).thenAnswer(
-        (invocation) async =>
-            Right(invocation.positionalArguments.first as PurchaseList),
-      );
+        when(() => mockGetLists())
+            .thenAnswer((_) async => const Right([emptyList]));
+        when(() => mockUpdateList(any())).thenAnswer(
+          (invocation) async =>
+              Right(invocation.positionalArguments.first as PurchaseList),
+        );
 
-      final listBloc = PurchaseListBloc(
-        getAllPurchaseListUseCase: mockGetLists,
-        addPurchaseListUsecase: mockAddList,
-        removePurchaseListUsecase: mockRemoveList,
-        updatePurchaseListUsecase: mockUpdateList,
-        eventBus: mockEventBus,
-      )..add(GetAllPurchaseItemsEvent());
-      addTearDown(listBloc.close);
+        final listBloc = PurchaseListBloc(
+          getAllPurchaseListUseCase: mockGetLists,
+          addPurchaseListUsecase: mockAddList,
+          removePurchaseListUsecase: mockRemoveList,
+          updatePurchaseListUsecase: mockUpdateList,
+          eventBus: mockEventBus,
+        )..add(GetAllPurchaseItemsEvent());
+        addTearDown(listBloc.close);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: BlocProvider<PurchaseListBloc>.value(
-            value: listBloc,
-            child: const PurchaseListPage(),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: BlocProvider<PurchaseListBloc>.value(
+              value: listBloc,
+              child: const PurchaseListPage(),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.more_vert_rounded));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mark Purchased'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.more_vert_rounded));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Mark Purchased'));
+        await tester.pumpAndSettle();
 
-      expect(
-        find.text('Marked as purchased (no items added yet)'),
-        findsOneWidget,
-      );
-      expect(find.text('Undo'), findsOneWidget);
+        expect(
+          find.text('Marked as purchased (no items added yet)'),
+          findsOneWidget,
+        );
+        expect(find.text('Undo'), findsOneWidget);
 
-      final captured = verify(() => mockUpdateList(captureAny()))
-          .captured
-          .single as PurchaseList;
-      expect(captured.isCompleted, isTrue);
-      expect(captured.purchaseItems, isEmpty);
-    });
+        final captured =
+            verify(() => mockUpdateList(captureAny())).captured.single
+                as PurchaseList;
+        expect(captured.isCompleted, isTrue);
+        expect(captured.purchaseItems, isEmpty);
+      },
+    );
 
     testWidgets(
-        'PurchaseListEditorPage auto-complete Cancel SnackBar auto-dismisses after duration',
-        (tester) async {
-      final mockGetList = MockGetPurchaseListUsecase();
-      final mockGetCategories = MockGetCategoriesUsecase();
-      final mockGetCatalogs = MockGetCatalogItemsUsecase();
-      final mockAddItem = MockAddPurchaseItemUsecase();
-      final mockUpdateItem = MockUpdatePurchaseItemUsecase();
-      final mockUpdateList = MockUpdatePurchaseListUsecase();
-      final mockRemoveItem = MockRemovePurchaseItemUsecase();
-      final mockEventBus = MockAppEventBus();
-      final controller = StreamController<AppEvent>.broadcast();
-      addTearDown(controller.close);
-      when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
-      when(() => mockEventBus.fire(any())).thenReturn(null);
+      'PurchaseListEditorPage auto-complete Cancel SnackBar auto-dismisses after duration',
+      (tester) async {
+        final mockGetList = MockGetPurchaseListUsecase();
+        final mockGetCategories = MockGetCategoriesUsecase();
+        final mockGetCatalogs = MockGetCatalogItemsUsecase();
+        final mockAddItem = MockAddPurchaseItemUsecase();
+        final mockUpdateItem = MockUpdatePurchaseItemUsecase();
+        final mockUpdateList = MockUpdatePurchaseListUsecase();
+        final mockRemoveItem = MockRemovePurchaseItemUsecase();
+        final mockEventBus = MockAppEventBus();
+        final controller = StreamController<AppEvent>.broadcast();
+        addTearDown(controller.close);
+        when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
+        when(() => mockEventBus.fire(any())).thenReturn(null);
 
-      final mockGetSettings = MockGetUserSettingsUsecase();
-      final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
-      when(() => mockGetSettings())
-          .thenAnswer((_) async => Right(UserSettings.defaults()));
-      final settingsService = UserSettingsService(
-        getUserSettingsUsecase: mockGetSettings,
-        updateDefaultCurrencyUsecase: mockUpdateCurrency,
-      );
-      await settingsService.initialize();
-      sl.registerSingleton<UserSettingsService>(settingsService);
+        final mockGetSettings = MockGetUserSettingsUsecase();
+        final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
+        when(() => mockGetSettings())
+            .thenAnswer((_) async => Right(UserSettings.defaults()));
+        final settingsService = UserSettingsService(
+          getUserSettingsUsecase: mockGetSettings,
+          updateDefaultCurrencyUsecase: mockUpdateCurrency,
+        );
+        await settingsService.initialize();
+        sl.registerSingleton<UserSettingsService>(settingsService);
 
-      const item1 = PurchaseItem(
-        id: 1,
-        listId: 10,
-        customName: 'Rice',
-        quantity: 1,
-        isPurchased: false,
-      );
-      const list = PurchaseList(
-        id: 10,
-        name: 'Weekly',
-        isCompleted: false,
-        purchaseItems: [item1],
-      );
+        const item1 = PurchaseItem(
+          id: 1,
+          listId: 10,
+          customName: 'Rice',
+          quantity: 1,
+          isPurchased: false,
+        );
+        const list = PurchaseList(
+          id: 10,
+          name: 'Weekly',
+          isCompleted: false,
+          purchaseItems: [item1],
+        );
 
-      when(() => mockGetList.byId(10))
-          .thenAnswer((_) async => const Right(list));
-      when(() => mockGetCategories())
-          .thenAnswer((_) async => const Right(<Category>[]));
-      when(() => mockGetCatalogs())
-          .thenAnswer((_) async => const Right(<CatalogItem>[]));
-      when(() => mockUpdateItem(any())).thenAnswer(
-        (invocation) async =>
-            Right(invocation.positionalArguments.first as PurchaseItem),
-      );
-      when(() => mockUpdateList(any())).thenAnswer(
-        (invocation) async =>
-            Right(invocation.positionalArguments.first as PurchaseList),
-      );
+        when(() => mockGetList.byId(10))
+            .thenAnswer((_) async => const Right(list));
+        when(() => mockGetCategories())
+            .thenAnswer((_) async => const Right(<Category>[]));
+        when(() => mockGetCatalogs())
+            .thenAnswer((_) async => const Right(<CatalogItem>[]));
+        when(() => mockUpdateItem(any())).thenAnswer(
+          (invocation) async =>
+              Right(invocation.positionalArguments.first as PurchaseItem),
+        );
+        when(() => mockUpdateList(any())).thenAnswer(
+          (invocation) async =>
+              Right(invocation.positionalArguments.first as PurchaseList),
+        );
 
-      final editorBloc = PurchaseListEditorBloc(
-        getPurchaseListUsecase: mockGetList,
-        getCategoriesUsecase: mockGetCategories,
-        getCatalogItemsUsecase: mockGetCatalogs,
-        addPurchaseItemUsecase: mockAddItem,
-        updatePurchaseItemUsecase: mockUpdateItem,
-        updatePurchaseListUsecase: mockUpdateList,
-        removePurchaseItemUsecase: mockRemoveItem,
-        eventBus: mockEventBus,
-      )..add(const LoadInitialDataEvent(id: 10));
-      addTearDown(editorBloc.close);
+        final editorBloc = PurchaseListEditorBloc(
+          getPurchaseListUsecase: mockGetList,
+          getCategoriesUsecase: mockGetCategories,
+          getCatalogItemsUsecase: mockGetCatalogs,
+          addPurchaseItemUsecase: mockAddItem,
+          updatePurchaseItemUsecase: mockUpdateItem,
+          updatePurchaseListUsecase: mockUpdateList,
+          removePurchaseItemUsecase: mockRemoveItem,
+          eventBus: mockEventBus,
+        )..add(const LoadInitialDataEvent(id: 10));
+        addTearDown(editorBloc.close);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: BlocProvider<PurchaseListEditorBloc>.value(
-            value: editorBloc,
-            child: const PurchaseListEditorPage(),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: BlocProvider<PurchaseListEditorBloc>.value(
+              value: editorBloc,
+              child: const PurchaseListEditorPage(),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.drag(find.text('Rice'), const Offset(400, 0));
-      await tester.pumpAndSettle();
+        await tester.drag(find.text('Rice'), const Offset(400, 0));
+        await tester.pumpAndSettle();
 
-      expect(
-        find.text('All items purchased — list marked as Purchased'),
-        findsOneWidget,
-      );
+        expect(
+          find.text('All items purchased — list marked as Purchased'),
+          findsOneWidget,
+        );
 
-      // Advance past the 4s SnackBar duration and verify it auto-dismisses.
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
+        // Advance past the 4s SnackBar duration and verify it auto-dismisses.
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
 
-      expect(
-        find.text('All items purchased — list marked as Purchased'),
-        findsNothing,
-      );
-    });
+        expect(
+          find.text('All items purchased — list marked as Purchased'),
+          findsNothing,
+        );
+      },
+    );
 
     testWidgets(
-        'PurchaseListEditorPage Cancel falls back cleanly via sl when editorBloc is already closed',
-        (tester) async {
-      final mockGetList = MockGetPurchaseListUsecase();
-      final mockGetCategories = MockGetCategoriesUsecase();
-      final mockGetCatalogs = MockGetCatalogItemsUsecase();
-      final mockAddItem = MockAddPurchaseItemUsecase();
-      final mockUpdateItem = MockUpdatePurchaseItemUsecase();
-      final mockUpdateList = MockUpdatePurchaseListUsecase();
-      final mockRemoveItem = MockRemovePurchaseItemUsecase();
-      final mockEventBus = MockAppEventBus();
-      final controller = StreamController<AppEvent>.broadcast();
-      addTearDown(controller.close);
-      when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
-      when(() => mockEventBus.fire(any())).thenReturn(null);
+      'PurchaseListEditorPage Cancel falls back cleanly via sl when editorBloc is already closed',
+      (tester) async {
+        final mockGetList = MockGetPurchaseListUsecase();
+        final mockGetCategories = MockGetCategoriesUsecase();
+        final mockGetCatalogs = MockGetCatalogItemsUsecase();
+        final mockAddItem = MockAddPurchaseItemUsecase();
+        final mockUpdateItem = MockUpdatePurchaseItemUsecase();
+        final mockUpdateList = MockUpdatePurchaseListUsecase();
+        final mockRemoveItem = MockRemovePurchaseItemUsecase();
+        final mockEventBus = MockAppEventBus();
+        final controller = StreamController<AppEvent>.broadcast();
+        addTearDown(controller.close);
+        when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
+        when(() => mockEventBus.fire(any())).thenReturn(null);
 
-      final mockGetSettings = MockGetUserSettingsUsecase();
-      final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
-      when(() => mockGetSettings())
-          .thenAnswer((_) async => Right(UserSettings.defaults()));
-      final settingsService = UserSettingsService(
-        getUserSettingsUsecase: mockGetSettings,
-        updateDefaultCurrencyUsecase: mockUpdateCurrency,
-      );
-      await settingsService.initialize();
-      sl.registerSingleton<UserSettingsService>(settingsService);
-      sl.registerSingleton<UpdatePurchaseListUsecase>(mockUpdateList);
-      sl.registerSingleton<AppEventBus>(mockEventBus);
+        final mockGetSettings = MockGetUserSettingsUsecase();
+        final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
+        when(() => mockGetSettings())
+            .thenAnswer((_) async => Right(UserSettings.defaults()));
+        final settingsService = UserSettingsService(
+          getUserSettingsUsecase: mockGetSettings,
+          updateDefaultCurrencyUsecase: mockUpdateCurrency,
+        );
+        await settingsService.initialize();
+        sl.registerSingleton<UserSettingsService>(settingsService);
+        sl.registerSingleton<UpdatePurchaseListUsecase>(mockUpdateList);
+        sl.registerSingleton<AppEventBus>(mockEventBus);
 
-      const item1 = PurchaseItem(
-        id: 1,
-        listId: 10,
-        customName: 'Rice',
-        quantity: 1,
-        isPurchased: false,
-      );
-      const list = PurchaseList(
-        id: 10,
-        name: 'Weekly',
-        isCompleted: false,
-        purchaseItems: [item1],
-      );
+        const item1 = PurchaseItem(
+          id: 1,
+          listId: 10,
+          customName: 'Rice',
+          quantity: 1,
+          isPurchased: false,
+        );
+        const list = PurchaseList(
+          id: 10,
+          name: 'Weekly',
+          isCompleted: false,
+          purchaseItems: [item1],
+        );
 
-      when(() => mockGetList.byId(10))
-          .thenAnswer((_) async => const Right(list));
-      when(() => mockGetCategories())
-          .thenAnswer((_) async => const Right(<Category>[]));
-      when(() => mockGetCatalogs())
-          .thenAnswer((_) async => const Right(<CatalogItem>[]));
-      when(() => mockUpdateItem(any())).thenAnswer(
-        (invocation) async =>
-            Right(invocation.positionalArguments.first as PurchaseItem),
-      );
-      when(() => mockUpdateList(any())).thenAnswer(
-        (invocation) async =>
-            Right(invocation.positionalArguments.first as PurchaseList),
-      );
+        when(() => mockGetList.byId(10))
+            .thenAnswer((_) async => const Right(list));
+        when(() => mockGetCategories())
+            .thenAnswer((_) async => const Right(<Category>[]));
+        when(() => mockGetCatalogs())
+            .thenAnswer((_) async => const Right(<CatalogItem>[]));
+        when(() => mockUpdateItem(any())).thenAnswer(
+          (invocation) async =>
+              Right(invocation.positionalArguments.first as PurchaseItem),
+        );
+        when(() => mockUpdateList(any())).thenAnswer(
+          (invocation) async =>
+              Right(invocation.positionalArguments.first as PurchaseList),
+        );
 
-      final editorBloc = PurchaseListEditorBloc(
-        getPurchaseListUsecase: mockGetList,
-        getCategoriesUsecase: mockGetCategories,
-        getCatalogItemsUsecase: mockGetCatalogs,
-        addPurchaseItemUsecase: mockAddItem,
-        updatePurchaseItemUsecase: mockUpdateItem,
-        updatePurchaseListUsecase: mockUpdateList,
-        removePurchaseItemUsecase: mockRemoveItem,
-        eventBus: mockEventBus,
-      )..add(const LoadInitialDataEvent(id: 10));
+        final editorBloc = PurchaseListEditorBloc(
+          getPurchaseListUsecase: mockGetList,
+          getCategoriesUsecase: mockGetCategories,
+          getCatalogItemsUsecase: mockGetCatalogs,
+          addPurchaseItemUsecase: mockAddItem,
+          updatePurchaseItemUsecase: mockUpdateItem,
+          updatePurchaseListUsecase: mockUpdateList,
+          removePurchaseItemUsecase: mockRemoveItem,
+          eventBus: mockEventBus,
+        )..add(const LoadInitialDataEvent(id: 10));
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => ElevatedButton(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => BlocProvider<PurchaseListEditorBloc>(
-                        create: (_) => editorBloc,
-                        child: const PurchaseListEditorPage(),
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => BlocProvider<PurchaseListEditorBloc>(
+                          create: (_) => editorBloc,
+                          child: const PurchaseListEditorPage(),
+                        ),
                       ),
-                    ),
-                  );
-                },
-                child: const Text('Open Editor'),
+                    );
+                  },
+                  child: const Text('Open Editor'),
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Open Editor'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Editor'));
+        await tester.pumpAndSettle();
 
-      await tester.drag(find.text('Rice'), const Offset(400, 0));
-      await tester.pumpAndSettle();
+        await tester.drag(find.text('Rice'), const Offset(400, 0));
+        await tester.pumpAndSettle();
 
-      // Pop PurchaseListEditorPage so BlocProvider closes editorBloc while
-      // the SnackBar remains visible on the root ScaffoldMessenger.
-      Navigator.of(tester.element(find.byType(PurchaseListEditorPage))).pop();
-      await tester.pumpAndSettle();
-      expect(find.byType(PurchaseListEditorPage, skipOffstage: false), findsNothing);
-      expect(editorBloc.isClosed, isTrue);
+        // Pop PurchaseListEditorPage so BlocProvider closes editorBloc while
+        // the SnackBar remains visible on the root ScaffoldMessenger.
+        Navigator.of(tester.element(find.byType(PurchaseListEditorPage))).pop();
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(PurchaseListEditorPage, skipOffstage: false),
+          findsNothing,
+        );
+        expect(editorBloc.isClosed, isTrue);
 
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
 
-      expect(
-        find.text('All items purchased — list marked as Purchased'),
-        findsNothing,
-      );
-      final captured =
-          verify(() => mockUpdateList(captureAny())).captured.cast<PurchaseList>();
-      expect(captured.last.isCompleted, isFalse);
-      verify(
-        () => mockEventBus.fire(
-          const SetPurchaseListCompletionEvent(isCompleted: false),
-        ),
-      ).called(1);
-    });
+        expect(
+          find.text('All items purchased — list marked as Purchased'),
+          findsNothing,
+        );
+        final captured = verify(() => mockUpdateList(captureAny())).captured
+            .cast<PurchaseList>();
+        expect(captured.last.isCompleted, isFalse);
+        verify(
+          () => mockEventBus.fire(
+            const SetPurchaseListCompletionEvent(isCompleted: false),
+          ),
+        ).called(1);
+      },
+    );
   });
 }

@@ -7,15 +7,17 @@ publish_to: 'none'
 version: 1.2.0+3
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
 
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
+  # Material Design widgets (decoupled from the Flutter SDK in 3.50)
+  material_ui: ^1.12.0
 
   # State management
-  flutter_bloc: ^9.1.1
+  flutter_bloc: ^9.1.2
   equatable: ^2.0.7
 
   # Routing
@@ -23,21 +25,22 @@ dependencies:
 
   # Local storage
   floor_community: ^1.1.0
-  shared_preferences: ^2.5.3
+  sqflite: ^2.4.6
+  shared_preferences: ^2.5.6
 
   # Network
-  dio: ^5.9.0
+  dio: ^5.11.1
   connectivity_plus: ^6.1.5
 
   # Dependency injection
-  get_it: ^8.2.0
+  get_it: ^8.3.0
 
   # Functional programming
   dartz: ^0.10.1
 
   # UI
-  flutter_svg: ^2.0.7
-  intl: ^0.20.2
+  flutter_svg: ^2.5.1
+  intl: ^0.20.3
   flutter_iconpicker: ^4.0.3
   fl_chart: ^1.3.2
 
@@ -45,20 +48,19 @@ dependencies:
   flutter_local_notifications: ^23.0.4
   timezone: ^0.11.2
   add_2_calendar: ^3.1.1
-  table_calendar: ^3.2.0
+  table_calendar: ^3.3.0
 
   # Utils
-  uuid: ^4.1.0
-
+  uuid: ^4.6.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
   floor_generator_community: ^1.1.0
   build_runner: ^2.4.6
-  bloc_test: ^10.0.0
+  bloc_test: ^10.0.1
   mockito: ^5.4.2
-  mocktail: ^1.0.4
+  mocktail: ^1.0.5
 
 flutter:
   uses-material-design: true

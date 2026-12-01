@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
@@ -50,9 +50,7 @@ class SettingsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
-      ),
+      appBar: AppBar(title: const Text('Settings')),
       body: BlocConsumer<SettingsBloc, SettingsState>(
         listener: (context, state) {
           if (state is SettingsUpdatedState) {
@@ -90,9 +88,9 @@ class SettingsView extends StatelessWidget {
                     const SizedBox(height: 16),
                     FilledButton.icon(
                       onPressed: () {
-                        context
-                            .read<SettingsBloc>()
-                            .add(LoadUserSettingsEvent());
+                        context.read<SettingsBloc>().add(
+                          LoadUserSettingsEvent(),
+                        );
                       },
                       icon: const Icon(Icons.refresh_rounded),
                       label: const Text('Retry'),
@@ -114,9 +112,7 @@ class SettingsView extends StatelessWidget {
                 _buildSection(
                   context,
                   title: 'Appearance',
-                  children: [
-                    _buildThemeTile(context, settings.themeMode),
-                  ],
+                  children: [_buildThemeTile(context, settings.themeMode)],
                 ),
                 const SizedBox(height: 20),
                 _buildSection(
@@ -296,9 +292,9 @@ class SettingsView extends StatelessWidget {
       ),
       value: isEnabled,
       onChanged: (value) {
-        context
-            .read<SettingsBloc>()
-            .add(UpdateNotificationsEnabledEvent(enabled: value));
+        context.read<SettingsBloc>().add(
+          UpdateNotificationsEnabledEvent(enabled: value),
+        );
       },
     );
   }
@@ -390,11 +386,13 @@ class _CurrencyPickerSheetState extends State<_CurrencyPickerSheet> {
                     separatorBuilder: (_, __) => const SizedBox(height: 4),
                     itemBuilder: (context, index) {
                       final option = filtered[index];
-                      final isSelected = option.symbol == widget.currentCurrency;
+                      final isSelected =
+                          option.symbol == widget.currentCurrency;
                       return Material(
                         color: isSelected
-                            ? theme.colorScheme.primaryContainer
-                                .withValues(alpha: 0.45)
+                            ? theme.colorScheme.primaryContainer.withValues(
+                                alpha: 0.45,
+                              )
                             : Colors.transparent,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),

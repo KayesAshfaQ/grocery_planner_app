@@ -1,5 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/price_trend_report.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
@@ -27,8 +27,10 @@ class PriceTrendChartCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final semantic = context.semanticColors;
-    final currencyFormat =
-        NumberFormat.currency(symbol: currencySymbol, decimalDigits: 2);
+    final currencyFormat = NumberFormat.currency(
+      symbol: currencySymbol,
+      decimalDigits: 2,
+    );
 
     return Card(
       child: Padding(
@@ -72,7 +74,9 @@ class PriceTrendChartCard extends StatelessWidget {
               )
             else ...[
               DropdownButtonFormField<int>(
-                value: selectedTrend?.catalogItem.id ?? trackedItems.first.id,
+                key: ValueKey(selectedTrend?.catalogItem.id),
+                initialValue:
+                    selectedTrend?.catalogItem.id ?? trackedItems.first.id,
                 decoration: const InputDecoration(
                   labelText: 'Select Catalog Item',
                   prefixIcon: Icon(Icons.inventory_2_outlined),
@@ -161,10 +165,12 @@ class PriceTrendChartCard extends StatelessWidget {
         ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
-          topTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
@@ -260,10 +266,7 @@ class _StatPillsRow extends StatelessWidget {
   final PriceTrendReport trend;
   final NumberFormat currencyFormat;
 
-  const _StatPillsRow({
-    required this.trend,
-    required this.currencyFormat,
-  });
+  const _StatPillsRow({required this.trend, required this.currencyFormat});
 
   @override
   Widget build(BuildContext context) {
@@ -277,8 +280,8 @@ class _StatPillsRow extends StatelessWidget {
       deltaColor = deltaPct > 0
           ? semantic.overBudget
           : deltaPct < 0
-              ? semantic.success
-              : semantic.subtleText;
+          ? semantic.success
+          : semantic.subtleText;
     }
 
     return Row(
@@ -321,11 +324,7 @@ class _MiniStat extends StatelessWidget {
   final String value;
   final Color? valueColor;
 
-  const _MiniStat({
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
+  const _MiniStat({required this.label, required this.value, this.valueColor});
 
   @override
   Widget build(BuildContext context) {

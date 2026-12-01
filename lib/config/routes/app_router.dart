@@ -1,6 +1,6 @@
 import 'dart:developer';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:grocery_planner_app/features/catalog/presentation/pages/catalog_page.dart';
@@ -54,10 +54,12 @@ class AppRouter {
                     builder: (context, state) {
                       // Parse the ID as int for efficiency and type safety
                       final purchaseListId = int.tryParse(
-                          state.pathParameters['purchaseListId'] ?? '');
+                        state.pathParameters['purchaseListId'] ?? '',
+                      );
                       if (purchaseListId == null) {
                         throw Exception(
-                            'Invalid Purchase List ID: $purchaseListId');
+                          'Invalid Purchase List ID: $purchaseListId',
+                        );
                       }
 
                       // log the purchaseListId for debugging
@@ -88,21 +90,19 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: SchedulePage.routePath,
-                pageBuilder: (context, state) => NoTransitionPage(
-                  child: SchedulePage.create(),
-                ),
+                pageBuilder: (context, state) =>
+                    NoTransitionPage(child: SchedulePage.create()),
                 routes: [
                   GoRoute(
                     path: ScheduleDetailPage.routePath,
                     parentNavigatorKey: _rootNavigatorKey,
                     builder: (context, state) {
-                      final scheduleId =
-                          int.tryParse(state.pathParameters['id'] ?? '');
+                      final scheduleId = int.tryParse(
+                        state.pathParameters['id'] ?? '',
+                      );
                       if (scheduleId == null) {
                         return const Scaffold(
-                          body: Center(
-                            child: Text('Invalid Schedule ID'),
-                          ),
+                          body: Center(child: Text('Invalid Schedule ID')),
                         );
                       }
                       return ScheduleDetailPage.create(id: scheduleId);
@@ -118,9 +118,8 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: ReportsPage.routePath,
-                pageBuilder: (context, state) => NoTransitionPage(
-                  child: ReportsPage.create(),
-                ),
+                pageBuilder: (context, state) =>
+                    NoTransitionPage(child: ReportsPage.create()),
               ),
             ],
           ),
@@ -134,11 +133,8 @@ class AppRouter {
         builder: (context, state) => const SettingsPage(),
       ),
     ],
-    errorBuilder: (context, state) => Scaffold(
-      body: Center(
-        child: Text('Error: ${state.error}'),
-      ),
-    ),
+    errorBuilder: (context, state) =>
+        Scaffold(body: Center(child: Text('Error: ${state.error}'))),
   );
 }
 

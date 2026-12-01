@@ -4,10 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list/purchase_list_bloc.dart'
-    show
-        AddPurchaseListEvent,
-        RemovePurchaseListEvent,
-        UpdatePurchaseListEvent;
+    show AddPurchaseListEvent, RemovePurchaseListEvent, UpdatePurchaseListEvent;
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart'
     show
         AddItemToPurchaseListEvent,
@@ -39,8 +36,8 @@ class ReportsBloc extends Bloc<ReportsEvent, ReportsState> {
     required this.getSpendingReportUsecase,
     this.getPriceTrendUsecase,
     required AppEventBus eventBus,
-  })  : _eventBus = eventBus,
-        super(const ReportsInitialState()) {
+  }) : _eventBus = eventBus,
+       super(const ReportsInitialState()) {
     on<LoadSpendingReportEvent>(_onLoadSpendingReport);
     on<ChangeReportPeriodEvent>(_onChangeReportPeriod);
     on<NavigateReportDateEvent>(_onNavigateReportDate);
@@ -54,11 +51,13 @@ class ReportsBloc extends Bloc<ReportsEvent, ReportsState> {
           event is AddPurchaseListEvent ||
           event is UpdatePurchaseListEvent ||
           event is RemovePurchaseListEvent) {
-        add(LoadSpendingReportEvent(
-          period: _currentPeriod,
-          referenceDate: _currentReferenceDate,
-          isRefresh: true,
-        ));
+        add(
+          LoadSpendingReportEvent(
+            period: _currentPeriod,
+            referenceDate: _currentReferenceDate,
+            isRefresh: true,
+          ),
+        );
       }
     });
   }
@@ -171,7 +170,8 @@ class ReportsBloc extends Bloc<ReportsEvent, ReportsState> {
       trackedItems = trackedResult.getOrElse(() => const []);
 
       if (trackedItems.isNotEmpty) {
-        final targetId = (_selectedPriceCatalogId != null &&
+        final targetId =
+            (_selectedPriceCatalogId != null &&
                 trackedItems.any((item) => item.id == _selectedPriceCatalogId))
             ? _selectedPriceCatalogId!
             : trackedItems.first.id;

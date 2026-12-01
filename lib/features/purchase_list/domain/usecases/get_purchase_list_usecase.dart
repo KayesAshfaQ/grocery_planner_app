@@ -17,7 +17,9 @@ class GetPurchaseListUsecase {
   }
 
   /// Gets purchase lists by their purchase status
-  Future<Either<AppException, List<PurchaseList>>> byStatus(bool isPurchased) async {
+  Future<Either<AppException, List<PurchaseList>>> byStatus(
+    bool isPurchased,
+  ) async {
     return repository.getPurchaseListsByStatus(isPurchased);
   }
 

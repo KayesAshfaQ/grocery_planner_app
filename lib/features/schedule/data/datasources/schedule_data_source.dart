@@ -174,7 +174,9 @@ class ScheduleLocalDataSourceImpl implements ScheduleDataSource {
     try {
       final sourceList = await purchaseDao.getListById(sourceListId);
       if (sourceList == null) {
-        throw Exception('Source purchase list not found with ID: $sourceListId');
+        throw Exception(
+          'Source purchase list not found with ID: $sourceListId',
+        );
       }
 
       final newListId = await purchaseDao.insertList(

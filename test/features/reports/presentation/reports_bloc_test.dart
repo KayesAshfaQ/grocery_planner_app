@@ -83,9 +83,9 @@ void main() {
   });
 
   ReportsBloc buildBloc() => ReportsBloc(
-        getSpendingReportUsecase: mockUsecase,
-        eventBus: mockEventBus,
-      );
+    getSpendingReportUsecase: mockUsecase,
+    eventBus: mockEventBus,
+  );
 
   group('ReportsBloc', () {
     final weeklyReport = buildReport(period: ReportPeriod.weekly);
@@ -261,10 +261,8 @@ void main() {
         );
 
         when(
-          () => mockUsecase(
-            period: ReportPeriod.monthly,
-            referenceDate: janEnd,
-          ),
+          () =>
+              mockUsecase(period: ReportPeriod.monthly, referenceDate: janEnd),
         ).thenAnswer((_) async => Right(janReport));
         when(
           () => mockUsecase(
@@ -317,7 +315,8 @@ void main() {
             referenceDate: baseRefDate,
           ),
         ).thenAnswer(
-          (_) async => const Left(AppException(message: 'Database read failed')),
+          (_) async =>
+              const Left(AppException(message: 'Database read failed')),
         );
       },
       build: buildBloc,

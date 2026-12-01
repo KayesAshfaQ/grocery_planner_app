@@ -115,3 +115,14 @@ We reference two local Flutter UI kits as visual & UX inspiration while strictly
 | **Sprint 4** | [Milestone #3](https://github.com/KayesAshfaQ/grocery_planner_app/milestone/3) | `v1.3.0` | `v4` | DB v4 Recipe Schema (`#33`), Recipes Tab & Add-to-List (`#29`), Composer/Cooking Mode/Scaler (`#34`), Weekly Meal Planner & Collections (`#35`) |
 | **Sprint 5** | [Milestone #4](https://github.com/KayesAshfaQ/grocery_planner_app/milestone/4) | `v1.4.0` | `v4` | EN/BN Localization (`#36`), Barcode Quick-Add (`#37`), Text/PDF Export (`#38`), Local Backup & Restore (`#39`) |
 | **Sprint 6** | [Milestone #5](https://github.com/KayesAshfaQ/grocery_planner_app/milestone/5) | `v2.0.0` | `v5` | AI Smart Assistant (`#28`), Optional Auth (`#40`), Encrypted Cloud Sync (`#41`), Real-Time Shared Family Lists (`#42`) |
+
+---
+
+## Maintenance & Dependency Backlog
+
+Deferred major dependency upgrades identified during the Flutter 3.50 / Dart 3.14 migration (`#45`), to be scheduled separately with dedicated migration testing:
+
+- `go_router` (`^15.1.3` -> `18.x`)
+- `get_it` (`^8.3.0` -> `9.x`)
+- `connectivity_plus` (`^6.1.5` -> `7.x`)
+- `equatable` (`^2.0.7` -> `3.x`)

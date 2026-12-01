@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
@@ -40,7 +40,7 @@ class CatalogItemCard extends StatelessWidget {
   Widget _buildLeadingAvatar(ThemeData theme, Color tintColor) {
     final fallbackIcon =
         CategoryIconUtils.parseIconFromUri(item.category?.imageUri) ??
-            Icons.inventory_2_outlined;
+        Icons.inventory_2_outlined;
 
     final fallback = Container(
       width: 48,
@@ -121,7 +121,9 @@ class CatalogItemCard extends StatelessWidget {
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: tintColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
@@ -139,7 +141,9 @@ class CatalogItemCard extends StatelessWidget {
                         if (unit != null && unit.isNotEmpty)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 3),
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
                               color: semantic.mutedSurface,
                               borderRadius: BorderRadius.circular(8),
@@ -172,10 +176,7 @@ class CatalogItemCard extends StatelessWidget {
               ),
               PopupMenuButton<String>(
                 tooltip: 'More options',
-                icon: Icon(
-                  Icons.more_vert_rounded,
-                  color: semantic.subtleText,
-                ),
+                icon: Icon(Icons.more_vert_rounded, color: semantic.subtleText),
                 onSelected: (value) {
                   if (value == 'edit') {
                     onEdit();
@@ -198,8 +199,11 @@ class CatalogItemCard extends StatelessWidget {
                     value: 'delete',
                     child: Row(
                       children: [
-                        Icon(Icons.delete_outline,
-                            size: 18, color: theme.colorScheme.error),
+                        Icon(
+                          Icons.delete_outline,
+                          size: 18,
+                          color: theme.colorScheme.error,
+                        ),
                         const SizedBox(width: 10),
                         Text(
                           'Delete',

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_kpi_card.dart';
@@ -28,10 +28,10 @@ class SpendingSummaryCards extends StatelessWidget {
     final budgetColor = _budgetStatusColor(utilization, semantic);
     final budgetBadge = report.hasBudget
         ? (utilization > 100
-            ? 'Over'
-            : utilization >= 75
-                ? 'Near'
-                : 'On track')
+              ? 'Over'
+              : utilization >= 75
+              ? 'Near'
+              : 'On track')
         : null;
 
     return Column(
@@ -60,7 +60,9 @@ class SpendingSummaryCards extends StatelessWidget {
                   value: report.hasBudget
                       ? '${utilization.toStringAsFixed(0)}%'
                       : 'No budget',
-                  valueColor: report.hasBudget ? budgetColor : semantic.subtleText,
+                  valueColor: report.hasBudget
+                      ? budgetColor
+                      : semantic.subtleText,
                   badgeText: budgetBadge,
                   badgeColor: budgetColor,
                   subtitle: report.hasBudget
@@ -74,10 +76,12 @@ class SpendingSummaryCards extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: (utilization / 100.0).clamp(0.0, 1.0),
                               minHeight: 6,
-                              backgroundColor:
-                                  budgetColor.withValues(alpha: 0.16),
-                              valueColor:
-                                  AlwaysStoppedAnimation<Color>(budgetColor),
+                              backgroundColor: budgetColor.withValues(
+                                alpha: 0.16,
+                              ),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                budgetColor,
+                              ),
                             ),
                           ),
                         )

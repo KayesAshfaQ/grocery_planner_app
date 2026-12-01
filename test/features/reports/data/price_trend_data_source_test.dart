@@ -38,92 +38,105 @@ void main() {
   });
 
   group('ReportsLocalDataSourceImpl price trends', () {
-    test('getTrackedPriceCatalogItems returns sorted tracked catalog items',
-        () async {
-      when(() => mockPriceHistoryDao.getTrackedCatalogIds())
-          .thenAnswer((_) async => [2, 1]);
-      when(() => mockCatalogDao.getAllItems()).thenAnswer(
-        (_) async => [
-          CatalogItemModel(id: 1, name: 'Potatoes', defaultUnit: 'kg', categoryId: 1),
-          CatalogItemModel(id: 2, name: 'Apples', defaultUnit: 'kg', categoryId: 2),
-          CatalogItemModel(id: 3, name: 'Untracked', defaultUnit: 'pcs'),
-        ],
-      );
-      when(() => mockCategoryDao.getAllItems()).thenAnswer(
-        (_) async => [
-          CategoryModel(id: 1, name: 'Vegetables'),
-          CategoryModel(id: 2, name: 'Fruits'),
-        ],
-      );
+    test(
+      'getTrackedPriceCatalogItems returns sorted tracked catalog items',
+      () async {
+        when(() => mockPriceHistoryDao.getTrackedCatalogIds())
+            .thenAnswer((_) async => [2, 1]);
+        when(() => mockCatalogDao.getAllItems()).thenAnswer(
+          (_) async => [
+            CatalogItemModel(
+              id: 1,
+              name: 'Potatoes',
+              defaultUnit: 'kg',
+              categoryId: 1,
+            ),
+            CatalogItemModel(
+              id: 2,
+              name: 'Apples',
+              defaultUnit: 'kg',
+              categoryId: 2,
+            ),
+            CatalogItemModel(id: 3, name: 'Untracked', defaultUnit: 'pcs'),
+          ],
+        );
+        when(() => mockCategoryDao.getAllItems()).thenAnswer(
+          (_) async => [
+            CategoryModel(id: 1, name: 'Vegetables'),
+            CategoryModel(id: 2, name: 'Fruits'),
+          ],
+        );
 
-      final tracked = await dataSource.getTrackedPriceCatalogItems();
-      expect(tracked.map((e) => e.name).toList(), ['Apples', 'Potatoes']);
-    });
+        final tracked = await dataSource.getTrackedPriceCatalogItems();
+        expect(tracked.map((e) => e.name).toList(), ['Apples', 'Potatoes']);
+      },
+    );
 
-    test('getPriceTrendForItem computes min, max, avg, and delta accurately',
-        () async {
-      when(() => mockCatalogDao.getItemById(1)).thenAnswer(
-        (_) async => CatalogItemModel(
-          id: 1,
-          name: 'Miniket Rice',
-          defaultUnit: 'kg',
-        ),
-      );
-      when(() => mockPriceHistoryDao.getHistoryForCatalogItem(1)).thenAnswer(
-        (_) async => [
-          PriceHistory(
-            id: 1,
-            catalogId: 1,
-            price: 60.0,
-            recordedAt: DateTime(2026, 1, 1).toIso8601String(),
-          ),
-          PriceHistory(
-            id: 2,
-            catalogId: 1,
-            price: 80.0,
-            recordedAt: DateTime(2026, 1, 10).toIso8601String(),
-          ),
-          PriceHistory(
-            id: 3,
-            catalogId: 1,
-            price: 75.0,
-            recordedAt: DateTime(2026, 1, 20).toIso8601String(),
-          ),
-        ],
-      );
+    test(
+      'getPriceTrendForItem computes min, max, avg, and delta accurately',
+      () async {
+        when(() => mockCatalogDao.getItemById(1)).thenAnswer(
+          (_) async =>
+              CatalogItemModel(id: 1, name: 'Miniket Rice', defaultUnit: 'kg'),
+        );
+        when(() => mockPriceHistoryDao.getHistoryForCatalogItem(1)).thenAnswer(
+          (_) async => [
+            PriceHistory(
+              id: 1,
+              catalogId: 1,
+              price: 60.0,
+              recordedAt: DateTime(2026, 1, 1).toIso8601String(),
+            ),
+            PriceHistory(
+              id: 2,
+              catalogId: 1,
+              price: 80.0,
+              recordedAt: DateTime(2026, 1, 10).toIso8601String(),
+            ),
+            PriceHistory(
+              id: 3,
+              catalogId: 1,
+              price: 75.0,
+              recordedAt: DateTime(2026, 1, 20).toIso8601String(),
+            ),
+          ],
+        );
 
-      final trend = await dataSource.getPriceTrendForItem(1);
-      expect(trend.hasEnoughData, isTrue);
-      expect(trend.minPrice, 60.0);
-      expect(trend.maxPrice, 80.0);
-      expect(trend.averagePrice, closeTo(71.666, 0.01));
-      expect(trend.latestPrice, 75.0);
-      expect(trend.deltaAmount, 15.0);
-      expect(trend.deltaPercentage, closeTo(25.0, 0.01));
-    });
+        final trend = await dataSource.getPriceTrendForItem(1);
+        expect(trend.hasEnoughData, isTrue);
+        expect(trend.minPrice, 60.0);
+        expect(trend.maxPrice, 80.0);
+        expect(trend.averagePrice, closeTo(71.666, 0.01));
+        expect(trend.latestPrice, 75.0);
+        expect(trend.deltaAmount, 15.0);
+        expect(trend.deltaPercentage, closeTo(25.0, 0.01));
+      },
+    );
 
-    test('getPriceTrendForItem handles single price point without delta',
-        () async {
-      when(() => mockCatalogDao.getItemById(1)).thenAnswer(
-        (_) async => CatalogItemModel(id: 1, name: 'Salt', defaultUnit: 'kg'),
-      );
-      when(() => mockPriceHistoryDao.getHistoryForCatalogItem(1)).thenAnswer(
-        (_) async => [
-          PriceHistory(
-            id: 1,
-            catalogId: 1,
-            price: 40.0,
-            recordedAt: DateTime(2026, 2, 1).toIso8601String(),
-          ),
-        ],
-      );
+    test(
+      'getPriceTrendForItem handles single price point without delta',
+      () async {
+        when(() => mockCatalogDao.getItemById(1)).thenAnswer(
+          (_) async => CatalogItemModel(id: 1, name: 'Salt', defaultUnit: 'kg'),
+        );
+        when(() => mockPriceHistoryDao.getHistoryForCatalogItem(1)).thenAnswer(
+          (_) async => [
+            PriceHistory(
+              id: 1,
+              catalogId: 1,
+              price: 40.0,
+              recordedAt: DateTime(2026, 2, 1).toIso8601String(),
+            ),
+          ],
+        );
 
-      final trend = await dataSource.getPriceTrendForItem(1);
-      expect(trend.hasData, isTrue);
-      expect(trend.hasEnoughData, isFalse);
-      expect(trend.deltaAmount, isNull);
-      expect(trend.deltaPercentage, isNull);
-      expect(trend.latestPrice, 40.0);
-    });
+        final trend = await dataSource.getPriceTrendForItem(1);
+        expect(trend.hasData, isTrue);
+        expect(trend.hasEnoughData, isFalse);
+        expect(trend.deltaAmount, isNull);
+        expect(trend.deltaPercentage, isNull);
+        expect(trend.latestPrice, 40.0);
+      },
+    );
   });
 }

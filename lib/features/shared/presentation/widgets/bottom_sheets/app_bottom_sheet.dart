@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Unified bottom sheet with consistent styling and layout
 ///
@@ -49,13 +49,13 @@ class AppBottomSheet extends StatefulWidget {
     this.actions,
     this.isScrollControlled = true,
     this.onDismiss,
-  })  : formFields = null,
-        formKey = null,
-        onSubmit = null,
-        submitButtonText = 'SAVE',
-        cancelButtonText = 'CANCEL',
-        isLoading = false,
-        super(key: key);
+  }) : formFields = null,
+       formKey = null,
+       onSubmit = null,
+       submitButtonText = 'SAVE',
+       cancelButtonText = 'CANCEL',
+       isLoading = false,
+       super(key: key);
 
   /// Constructor for form mode
   const AppBottomSheet.form({
@@ -69,9 +69,9 @@ class AppBottomSheet extends StatefulWidget {
     this.isLoading = false,
     this.isScrollControlled = true,
     this.onDismiss,
-  })  : content = null,
-        actions = null,
-        super(key: key);
+  }) : content = null,
+       actions = null,
+       super(key: key);
 
   @override
   State<AppBottomSheet> createState() => _AppBottomSheetState();
@@ -128,7 +128,7 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
                   padding: const EdgeInsets.only(bottom: 12.0),
                   child: field,
                 );
-              }).toList(),
+              }),
             ],
           ),
         ),
@@ -156,9 +156,7 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
                 ? const SizedBox(
                     height: 16,
                     width: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Text(widget.submitButtonText),
           ),
@@ -199,10 +197,7 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Title
-              Text(
-                widget.title,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 16),
               // Content - Make it flexible and scrollable
               Flexible(

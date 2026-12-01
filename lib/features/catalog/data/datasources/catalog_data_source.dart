@@ -62,16 +62,18 @@ class CatalogLocalDataSourceImpl extends CatalogDataSource {
     }
 
     return models
-        .map((model) => CatalogItem(
-              id: model.id,
-              name: model.name,
-              defaultUnit: model.defaultUnit,
-              barcode: model.barcode,
-              imageUri: model.imageUri,
-              category: model.categoryId != null
-                  ? categoryMap[model.categoryId]
-                  : null,
-            ))
+        .map(
+          (model) => CatalogItem(
+            id: model.id,
+            name: model.name,
+            defaultUnit: model.defaultUnit,
+            barcode: model.barcode,
+            imageUri: model.imageUri,
+            category: model.categoryId != null
+                ? categoryMap[model.categoryId]
+                : null,
+          ),
+        )
         .toList();
   }
 

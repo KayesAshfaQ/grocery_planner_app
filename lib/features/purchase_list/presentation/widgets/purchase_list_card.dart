@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
@@ -30,7 +30,10 @@ class PurchaseListCard extends StatelessWidget {
     final symbol = purchaseList.currencySymbol?.trim().isNotEmpty == true
         ? purchaseList.currencySymbol!
         : UserSettingsService.instance.defaultCurrency;
-    final currencyFormat = NumberFormat.currency(symbol: symbol, decimalDigits: 2);
+    final currencyFormat = NumberFormat.currency(
+      symbol: symbol,
+      decimalDigits: 2,
+    );
 
     final items = purchaseList.purchaseItems;
     final totalItems = items.length;
@@ -39,10 +42,16 @@ class PurchaseListCard extends StatelessWidget {
 
     final totalEstimatedOrSpent = items
         .where((item) => item.unitPrice != null)
-        .fold<double>(0.0, (sum, item) => sum + (item.unitPrice! * item.quantity));
+        .fold<double>(
+          0.0,
+          (sum, item) => sum + (item.unitPrice! * item.quantity),
+        );
     final purchasedSpent = items
         .where((item) => item.isPurchased && item.unitPrice != null)
-        .fold<double>(0.0, (sum, item) => sum + (item.unitPrice! * item.quantity));
+        .fold<double>(
+          0.0,
+          (sum, item) => sum + (item.unitPrice! * item.quantity),
+        );
 
     final budget = purchaseList.budget;
     final hasBudget = budget != null && budget > 0;
@@ -113,8 +122,9 @@ class PurchaseListCard extends StatelessWidget {
                               : 'Unnamed List',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
-                            decoration:
-                                isCompleted ? TextDecoration.lineThrough : null,
+                            decoration: isCompleted
+                                ? TextDecoration.lineThrough
+                                : null,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -132,8 +142,10 @@ class PurchaseListCard extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: statusBg,
                       borderRadius: BorderRadius.circular(20),
@@ -146,7 +158,9 @@ class PurchaseListCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (onEdit != null || onDelete != null || onMarkPurchased != null)
+                  if (onEdit != null ||
+                      onDelete != null ||
+                      onMarkPurchased != null)
                     PopupMenuButton<String>(
                       tooltip: 'List actions',
                       padding: EdgeInsets.zero,
@@ -187,9 +201,11 @@ class PurchaseListCard extends StatelessWidget {
                                   size: 18,
                                 ),
                                 const SizedBox(width: 10),
-                                Text(isCompleted
-                                    ? 'Move to To Buy'
-                                    : 'Mark Purchased'),
+                                Text(
+                                  isCompleted
+                                      ? 'Move to To Buy'
+                                      : 'Mark Purchased',
+                                ),
                               ],
                             ),
                           ),
@@ -198,13 +214,17 @@ class PurchaseListCard extends StatelessWidget {
                             value: 'delete',
                             child: Row(
                               children: [
-                                Icon(Icons.delete_outline_rounded,
-                                    size: 18, color: theme.colorScheme.error),
+                                Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 18,
+                                  color: theme.colorScheme.error,
+                                ),
                                 const SizedBox(width: 10),
                                 Text(
                                   'Delete List',
-                                  style:
-                                      TextStyle(color: theme.colorScheme.error),
+                                  style: TextStyle(
+                                    color: theme.colorScheme.error,
+                                  ),
                                 ),
                               ],
                             ),

@@ -6,7 +6,8 @@ import 'package:grocery_planner_app/features/shared/data/models/purchase_schedul
 abstract class ScheduleDao {
   /// Get all schedules ordered with incomplete upcoming trips first
   @Query(
-      'SELECT * FROM purchase_schedules ORDER BY is_completed ASC, market_date ASC')
+    'SELECT * FROM purchase_schedules ORDER BY is_completed ASC, market_date ASC',
+  )
   Future<List<PurchaseScheduleModel>> getAllSchedules();
 
   /// Get a specific schedule by ID
@@ -15,12 +16,14 @@ abstract class ScheduleDao {
 
   /// Get all schedules linked to a specific purchase list
   @Query(
-      'SELECT * FROM purchase_schedules WHERE list_id = :listId ORDER BY market_date ASC')
+    'SELECT * FROM purchase_schedules WHERE list_id = :listId ORDER BY market_date ASC',
+  )
   Future<List<PurchaseScheduleModel>> getSchedulesByListId(int listId);
 
   /// Get incomplete schedules from a given epoch millisecond timestamp onwards
   @Query(
-      'SELECT * FROM purchase_schedules WHERE is_completed = 0 AND market_date >= :fromMillis ORDER BY market_date ASC')
+    'SELECT * FROM purchase_schedules WHERE is_completed = 0 AND market_date >= :fromMillis ORDER BY market_date ASC',
+  )
   Future<List<PurchaseScheduleModel>> getUpcomingSchedules(int fromMillis);
 
   /// Insert a new schedule and return its generated row ID

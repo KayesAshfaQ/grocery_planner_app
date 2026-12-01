@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_icons.dart';
 
 /// Utility class for handling category icon serialization and resolution.
@@ -51,8 +51,11 @@ class CategoryIconUtils {
 
   /// Find an IconData inside the generated pack that matches the given
   /// codePoint and (optionally) package or family.
-  static IconData? _findIconInPack(int codePoint,
-      {required String package, String? family}) {
+  static IconData? _findIconInPack(
+    int codePoint, {
+    required String package,
+    String? family,
+  }) {
     try {
       for (final pickerIcon in AppIcons.lineIcons.values) {
         final data = pickerIcon.data;

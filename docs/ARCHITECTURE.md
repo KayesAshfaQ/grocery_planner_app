@@ -4,6 +4,12 @@
 
 This application follows **Clean Architecture** principles, separating the codebase into three distinct layers with clear responsibilities and boundaries.
 
+## Toolchain & Platform Configuration
+
+- **SDK & UI Package:** Flutter 3.50.0+ / Dart 3.14.0+, using standalone `material_ui` (`package:material_ui/material_ui.dart`) for Material 3 components (no `cupertino_ui`; core `package:flutter/material.dart` is deprecated in 3.50).
+- **iOS:** Minimum deployment target iOS 15.0, `UIApplicationSceneManifest` with `SceneDelegate` (`FlutterSceneDelegate`) and `AppDelegate` (`FlutterImplicitEngineDelegate`), managed exclusively via Swift Package Manager (`FlutterGeneratedPluginSwiftPackage`; CocoaPods removed).
+- **Android:** Gradle 9.5.0, AGP 9.3.1, Kotlin 2.4.20, Java 17, explicit `compileSdk = 37` (required by `flutter_local_notifications` and `androidx.core:core:1.19.0` while Flutter 3.50 defaults to 36), with core library desugaring enabled.
+
 ## Clean Architecture Layers
 
 ### 1. Domain Layer (Business Logic)
@@ -198,7 +204,7 @@ Using **Floor** (SQLite ORM) with code generation.
 
 ### After Model Changes
 ```bash
-flutter packages pub run build_runner build
+dart run build_runner build --delete-conflicting-outputs
 ```
 
 ### Patterns

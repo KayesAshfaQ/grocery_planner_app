@@ -75,7 +75,8 @@ Future<void> initServiceLocator(AppDatabase database) async {
 
   sl.registerLazySingleton<Dio>(() => dio);
   sl.registerLazySingleton<ApiClient>(
-      () => ApiClient(dio: sl(), baseUrl: 'https://yourapi.com/api'));
+    () => ApiClient(dio: sl(), baseUrl: 'https://yourapi.com/api'),
+  );
 
   // External
   final sharedPreferences = await SharedPreferences.getInstance();
@@ -94,8 +95,9 @@ Future<void> initServiceLocator(AppDatabase database) async {
   );
   sl.registerLazySingleton<CatalogDataSource>(
     () => CatalogLocalDataSourceImpl(
-        catalogItemDao: database.catalogItemDao,
-        categoryDao: database.categoryDao),
+      catalogItemDao: database.catalogItemDao,
+      categoryDao: database.categoryDao,
+    ),
   );
   sl.registerLazySingleton<CategoryDataSource>(
     () => CategoryLocalDataSourceImpl(categoryItemDao: database.categoryDao),
@@ -120,10 +122,7 @@ Future<void> initServiceLocator(AppDatabase database) async {
 
   // Repositories
   sl.registerLazySingleton<PurchaseRepository>(
-    () => PurchaseRepositoryImpl(
-      dataSource: sl(),
-      notificationService: sl(),
-    ),
+    () => PurchaseRepositoryImpl(dataSource: sl(), notificationService: sl()),
   );
   sl.registerLazySingleton<CatalogRepository>(
     () => CatalogRepositoryImpl(dataSource: sl()),
@@ -135,10 +134,7 @@ Future<void> initServiceLocator(AppDatabase database) async {
     () => SettingsRepositoryImpl(localDataSource: sl()),
   );
   sl.registerLazySingleton<ScheduleRepository>(
-    () => ScheduleRepositoryImpl(
-      dataSource: sl(),
-      notificationService: sl(),
-    ),
+    () => ScheduleRepositoryImpl(dataSource: sl(), notificationService: sl()),
   );
   sl.registerLazySingleton<ReportsRepository>(
     () => ReportsRepositoryImpl(dataSource: sl()),
@@ -168,7 +164,8 @@ Future<void> initServiceLocator(AppDatabase database) async {
   sl.registerLazySingleton(() => GetUserSettingsUsecase(repository: sl()));
   sl.registerLazySingleton(() => UpdateUserSettingsUsecase(repository: sl()));
   sl.registerLazySingleton(
-      () => UpdateDefaultCurrencyUsecase(repository: sl()));
+    () => UpdateDefaultCurrencyUsecase(repository: sl()),
+  );
 
   sl.registerLazySingleton(() => GetSchedulesUsecase(sl()));
   sl.registerLazySingleton(() => ManageScheduleUsecase(sl()));
@@ -177,15 +174,19 @@ Future<void> initServiceLocator(AppDatabase database) async {
   sl.registerLazySingleton(() => GetPriceTrendUsecase(sl()));
 
   // Services (for easy access across the app)
-  sl.registerLazySingleton(() => UserSettingsService(
-        getUserSettingsUsecase: sl(),
-        updateDefaultCurrencyUsecase: sl(),
-      ));
-  sl.registerLazySingleton(() => CatalogSeedService(
-        categoryDao: database.categoryDao,
-        catalogItemDao: database.catalogItemDao,
-        prefs: sl(),
-      ));
+  sl.registerLazySingleton(
+    () => UserSettingsService(
+      getUserSettingsUsecase: sl(),
+      updateDefaultCurrencyUsecase: sl(),
+    ),
+  );
+  sl.registerLazySingleton(
+    () => CatalogSeedService(
+      categoryDao: database.categoryDao,
+      catalogItemDao: database.catalogItemDao,
+      prefs: sl(),
+    ),
+  );
   sl.registerLazySingleton<NotificationService>(
     () => LocalNotificationService(userSettingsService: sl()),
   );
@@ -194,62 +195,76 @@ Future<void> initServiceLocator(AppDatabase database) async {
   );
 
   // Blocs/Cubits
-  sl.registerFactory(() => PurchaseListBloc(
-        getAllPurchaseListUseCase: sl(),
-        addPurchaseListUsecase: sl(),
-        removePurchaseListUsecase: sl(),
-        updatePurchaseListUsecase: sl(),
-        eventBus: sl(),
-      ));
+  sl.registerFactory(
+    () => PurchaseListBloc(
+      getAllPurchaseListUseCase: sl(),
+      addPurchaseListUsecase: sl(),
+      removePurchaseListUsecase: sl(),
+      updatePurchaseListUsecase: sl(),
+      eventBus: sl(),
+    ),
+  );
 
-  sl.registerFactory(() => PurchaseListEditorBloc(
-        getPurchaseListUsecase: sl(),
-        getCategoriesUsecase: sl(),
-        getCatalogItemsUsecase: sl(),
-        addPurchaseItemUsecase: sl(),
-        updatePurchaseItemUsecase: sl(),
-        updatePurchaseListUsecase: sl(),
-        removePurchaseItemUsecase: sl(),
-        eventBus: sl(),
-      ));
+  sl.registerFactory(
+    () => PurchaseListEditorBloc(
+      getPurchaseListUsecase: sl(),
+      getCategoriesUsecase: sl(),
+      getCatalogItemsUsecase: sl(),
+      addPurchaseItemUsecase: sl(),
+      updatePurchaseItemUsecase: sl(),
+      updatePurchaseListUsecase: sl(),
+      removePurchaseItemUsecase: sl(),
+      eventBus: sl(),
+    ),
+  );
 
-  sl.registerFactory(() => CategoryBloc(
-        getCategoriesUsecase: sl(),
-        addCategoryUsecase: sl(),
-        deleteCategoryUsecase: sl(),
-        updateCategoryUsecase: sl(),
-        eventBus: sl(),
-      ));
+  sl.registerFactory(
+    () => CategoryBloc(
+      getCategoriesUsecase: sl(),
+      addCategoryUsecase: sl(),
+      deleteCategoryUsecase: sl(),
+      updateCategoryUsecase: sl(),
+      eventBus: sl(),
+    ),
+  );
 
-  sl.registerFactory(() => CatalogBloc(
-        getCatalogItemsUsecase: sl(),
-        addCatalogItemUsecase: sl(),
-        updateCatalogItemUsecase: sl(),
-        removeCatalogItemUsecase: sl(),
-        eventBus: sl(),
-      ));
+  sl.registerFactory(
+    () => CatalogBloc(
+      getCatalogItemsUsecase: sl(),
+      addCatalogItemUsecase: sl(),
+      updateCatalogItemUsecase: sl(),
+      removeCatalogItemUsecase: sl(),
+      eventBus: sl(),
+    ),
+  );
 
-  sl.registerFactory(() => SettingsBloc(
-        getUserSettingsUsecase: sl(),
-        updateUserSettingsUsecase: sl(),
-        updateDefaultCurrencyUsecase: sl(),
-        settingsRepository: sl(),
-        userSettingsService: sl(),
-        notificationService: sl(),
-        scheduleRepository: sl(),
-      ));
+  sl.registerFactory(
+    () => SettingsBloc(
+      getUserSettingsUsecase: sl(),
+      updateUserSettingsUsecase: sl(),
+      updateDefaultCurrencyUsecase: sl(),
+      settingsRepository: sl(),
+      userSettingsService: sl(),
+      notificationService: sl(),
+      scheduleRepository: sl(),
+    ),
+  );
 
-  sl.registerFactory(() => ScheduleBloc(
-        getSchedulesUsecase: sl(),
-        manageScheduleUsecase: sl(),
-        getPurchaseListUsecase: sl(),
-        calendarExportService: sl(),
-        eventBus: sl(),
-      ));
+  sl.registerFactory(
+    () => ScheduleBloc(
+      getSchedulesUsecase: sl(),
+      manageScheduleUsecase: sl(),
+      getPurchaseListUsecase: sl(),
+      calendarExportService: sl(),
+      eventBus: sl(),
+    ),
+  );
 
-  sl.registerFactory(() => ReportsBloc(
-        getSpendingReportUsecase: sl(),
-        getPriceTrendUsecase: sl(),
-        eventBus: sl(),
-      ));
+  sl.registerFactory(
+    () => ReportsBloc(
+      getSpendingReportUsecase: sl(),
+      getPriceTrendUsecase: sl(),
+      eventBus: sl(),
+    ),
+  );
 }

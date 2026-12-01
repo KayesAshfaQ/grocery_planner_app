@@ -153,10 +153,7 @@ void main() {
         act: (bloc) => bloc.add(const LoadSchedulesEvent()),
         expect: () => [
           const ScheduleLoadingState(),
-          ScheduleLoadedState(
-            schedules: [schedule1],
-            availableLists: const [],
-          ),
+          ScheduleLoadedState(schedules: [schedule1], availableLists: const []),
         ],
       );
     });
@@ -190,8 +187,9 @@ void main() {
         verify: (_) {
           verify(() => mockManageScheduleUsecase.add(newScheduleInput))
               .called(1);
-          verify(() => mockEventBus.fire(any(that: isA<ScheduleChangedAppEvent>())))
-              .called(1);
+          verify(
+            () => mockEventBus.fire(any(that: isA<ScheduleChangedAppEvent>())),
+          ).called(1);
         },
       );
 
@@ -204,8 +202,8 @@ void main() {
         build: () {
           when(() => mockManageScheduleUsecase.add(newScheduleInput))
               .thenAnswer(
-            (_) async => const Left(AppException(message: 'Insert failed')),
-          );
+                (_) async => const Left(AppException(message: 'Insert failed')),
+              );
           return buildBloc();
         },
         act: (bloc) => bloc.add(AddScheduleEvent(schedule: newScheduleInput)),
@@ -250,8 +248,9 @@ void main() {
         verify: (_) {
           verify(() => mockManageScheduleUsecase.update(updatedSchedule1))
               .called(1);
-          verify(() => mockEventBus.fire(any(that: isA<ScheduleChangedAppEvent>())))
-              .called(1);
+          verify(
+            () => mockEventBus.fire(any(that: isA<ScheduleChangedAppEvent>())),
+          ).called(1);
         },
       );
 
@@ -264,8 +263,8 @@ void main() {
         build: () {
           when(() => mockManageScheduleUsecase.update(updatedSchedule1))
               .thenAnswer(
-            (_) async => const Left(AppException(message: 'Update error')),
-          );
+                (_) async => const Left(AppException(message: 'Update error')),
+              );
           return buildBloc();
         },
         act: (bloc) =>
@@ -320,8 +319,8 @@ void main() {
         build: () {
           when(() => mockManageScheduleUsecase.toggleCompleted(schedule1))
               .thenAnswer(
-            (_) async => const Left(AppException(message: 'Toggle failed')),
-          );
+                (_) async => const Left(AppException(message: 'Toggle failed')),
+              );
           return buildBloc();
         },
         act: (bloc) =>
@@ -360,8 +359,9 @@ void main() {
         ],
         verify: (_) {
           verify(() => mockManageScheduleUsecase.delete(1)).called(1);
-          verify(() => mockEventBus.fire(any(that: isA<ScheduleChangedAppEvent>())))
-              .called(1);
+          verify(
+            () => mockEventBus.fire(any(that: isA<ScheduleChangedAppEvent>())),
+          ).called(1);
         },
       );
 
@@ -462,10 +462,7 @@ void main() {
         },
         expect: () => [
           const ScheduleLoadingState(),
-          ScheduleLoadedState(
-            schedules: [schedule1],
-            availableLists: [list1],
-          ),
+          ScheduleLoadedState(schedules: [schedule1], availableLists: [list1]),
         ],
       );
     });
@@ -493,11 +490,13 @@ void main() {
           availableLists: [list1],
         ),
         build: () {
-          when(() => mockManageScheduleUsecase.completeAndRecur(recurringSchedule))
-              .thenAnswer(
-            (_) async => Right(
-              (updated: completedRecurring, nextOccurrence: nextSchedule),
-            ),
+          when(
+            () => mockManageScheduleUsecase.completeAndRecur(recurringSchedule),
+          ).thenAnswer(
+            (_) async => Right((
+              updated: completedRecurring,
+              nextOccurrence: nextSchedule,
+            )),
           );
           return buildBloc();
         },
@@ -513,8 +512,9 @@ void main() {
           ),
         ],
         verify: (_) {
-          verify(() => mockManageScheduleUsecase.completeAndRecur(
-              recurringSchedule)).called(1);
+          verify(
+            () => mockManageScheduleUsecase.completeAndRecur(recurringSchedule),
+          ).called(1);
         },
       );
     });

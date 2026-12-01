@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_iconpicker/Models/icon_picker_icon.dart';
 
 part 'icon_picker_packs/line_icons.g.dart';
 
 class AppIcons {
-
   // line icons
   static const Map<String, IconPickerIcon> lineIcons = _lineAwesomeIcons;
 

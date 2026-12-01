@@ -17,7 +17,8 @@ class AppEventBus {
   AppEventBus._internal();
 
   // The broadcast stream controller that manages events
-  final StreamController<AppEvent> _controller = StreamController<AppEvent>.broadcast();
+  final StreamController<AppEvent> _controller =
+      StreamController<AppEvent>.broadcast();
 
   /// The stream of app events
   Stream<AppEvent> get stream => _controller.stream;

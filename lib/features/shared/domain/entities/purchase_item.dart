@@ -97,14 +97,14 @@ class PurchaseItem extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        listId,
-        catalogId,
-        customName,
-        quantity,
-        unitPrice,
-        note,
-        isPurchased,
-        purchasedAt,
-      ];
+    id,
+    listId,
+    catalogId,
+    customName,
+    quantity,
+    unitPrice,
+    note,
+    isPurchased,
+    purchasedAt,
+  ];
 }

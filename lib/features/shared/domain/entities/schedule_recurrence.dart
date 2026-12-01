@@ -80,8 +80,7 @@ enum ScheduleRecurrence {
         final targetYear = from.year + (nextMonthTotal - 1) ~/ 12;
         final targetMonth = ((nextMonthTotal - 1) % 12) + 1;
         final maxDayInMonth = DateTime(targetYear, targetMonth + 1, 0).day;
-        final clampedDay =
-            from.day > maxDayInMonth ? maxDayInMonth : from.day;
+        final clampedDay = from.day > maxDayInMonth ? maxDayInMonth : from.day;
         return DateTime(
           targetYear,
           targetMonth,

@@ -6,10 +6,7 @@ class PricePoint extends Equatable {
   final DateTime recordedAt;
   final double price;
 
-  const PricePoint({
-    required this.recordedAt,
-    required this.price,
-  });
+  const PricePoint({required this.recordedAt, required this.price});
 
   @override
   List<Object?> get props => [recordedAt, price];
@@ -42,13 +39,13 @@ class PriceTrendReport extends Equatable {
 
   @override
   List<Object?> get props => [
-        catalogItem,
-        points,
-        minPrice,
-        maxPrice,
-        averagePrice,
-        latestPrice,
-        deltaAmount,
-        deltaPercentage,
-      ];
+    catalogItem,
+    points,
+    minPrice,
+    maxPrice,
+    averagePrice,
+    latestPrice,
+    deltaAmount,
+    deltaPercentage,
+  ];
 }

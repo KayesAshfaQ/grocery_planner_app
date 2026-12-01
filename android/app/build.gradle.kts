@@ -3,7 +3,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -17,6 +16,7 @@ if (hasReleaseKeystore) {
 
 android {
     namespace = "dev.solobit.grocery_planner_app"
+    // flutter_local_notifications 23.x and androidx.core 1.19.0 require Android SDK 37 (Flutter 3.50 defaults to 36).
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 

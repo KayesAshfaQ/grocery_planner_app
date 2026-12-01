@@ -1,5 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
 import 'package:intl/intl.dart';
 
@@ -62,9 +62,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
 
     return Card(
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -88,8 +86,9 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                             ? 'Category distribution'
                             : '${widget.breakdown.length} ${widget.breakdown.length == 1 ? 'category' : 'categories'}',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.6),
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
                       ),
                     ],
@@ -157,8 +156,8 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
     );
     final selected =
         (_touchedIndex >= 0 && _touchedIndex < widget.breakdown.length)
-            ? widget.breakdown[_touchedIndex]
-            : null;
+        ? widget.breakdown[_touchedIndex]
+        : null;
 
     return SizedBox(
       height: 220,
@@ -309,8 +308,9 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                       Text(
                         item.categoryName,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight:
-                              isSelected ? FontWeight.bold : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.w500,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -336,9 +336,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                     ),
                     Text(
                       '${item.percentage.toStringAsFixed(1)}%',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: muted,
-                      ),
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
                     ),
                   ],
                 ),

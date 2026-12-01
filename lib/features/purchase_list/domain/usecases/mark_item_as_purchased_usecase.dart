@@ -12,7 +12,10 @@ class MarkItemAsPurchasedUsecase {
   MarkItemAsPurchasedUsecase(this.repository);
 
   /// Marks a grocery item as purchased with an optional actual price
-  Future<Either<AppException, PurchaseItem>> call(String id, {double? actualPrice}) async {
+  Future<Either<AppException, PurchaseItem>> call(
+    String id, {
+    double? actualPrice,
+  }) async {
     return repository.markItemAsPurchased(id, actualPrice: actualPrice);
   }
 }

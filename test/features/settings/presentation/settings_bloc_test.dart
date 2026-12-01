@@ -1,6 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grocery_planner_app/core/services/notification_service.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
@@ -65,14 +65,14 @@ void main() {
   });
 
   SettingsBloc buildBloc() => SettingsBloc(
-        getUserSettingsUsecase: mockGetSettings,
-        updateUserSettingsUsecase: mockUpdateSettings,
-        updateDefaultCurrencyUsecase: mockUpdateCurrency,
-        settingsRepository: mockSettingsRepo,
-        userSettingsService: settingsService,
-        notificationService: mockNotificationService,
-        scheduleRepository: mockScheduleRepo,
-      );
+    getUserSettingsUsecase: mockGetSettings,
+    updateUserSettingsUsecase: mockUpdateSettings,
+    updateDefaultCurrencyUsecase: mockUpdateCurrency,
+    settingsRepository: mockSettingsRepo,
+    userSettingsService: settingsService,
+    notificationService: mockNotificationService,
+    scheduleRepository: mockScheduleRepo,
+  );
 
   group('SettingsBloc', () {
     blocTest<SettingsBloc, SettingsState>(

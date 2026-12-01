@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Semantic color tokens extending Material 3 [ColorScheme] for Grocery Planner.
 @immutable
@@ -94,16 +94,16 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       onSuccess: Color.lerp(onSuccess, other.onSuccess, t) ?? onSuccess,
       successContainer:
           Color.lerp(successContainer, other.successContainer, t) ??
-              successContainer,
+          successContainer,
       warning: Color.lerp(warning, other.warning, t) ?? warning,
       onWarning: Color.lerp(onWarning, other.onWarning, t) ?? onWarning,
       warningContainer:
           Color.lerp(warningContainer, other.warningContainer, t) ??
-              warningContainer,
+          warningContainer,
       overBudget: Color.lerp(overBudget, other.overBudget, t) ?? overBudget,
       overBudgetContainer:
           Color.lerp(overBudgetContainer, other.overBudgetContainer, t) ??
-              overBudgetContainer,
+          overBudgetContainer,
       mutedSurface:
           Color.lerp(mutedSurface, other.mutedSurface, t) ?? mutedSurface,
       cardBorder: Color.lerp(cardBorder, other.cardBorder, t) ?? cardBorder,

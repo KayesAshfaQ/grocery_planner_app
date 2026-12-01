@@ -7,9 +7,7 @@ import 'package:grocery_planner_app/features/category/domain/repositories/catego
 class CategoryRepositoryImpl implements CategoryRepository {
   final CategoryDataSource dataSource;
 
-  CategoryRepositoryImpl({
-    required this.dataSource,
-  });
+  CategoryRepositoryImpl({required this.dataSource});
 
   @override
   Future<Either<AppException, Category>> addCategory(Category item) async {
@@ -53,7 +51,8 @@ class CategoryRepositoryImpl implements CategoryRepository {
 
   @override
   Future<Either<AppException, List<Category>>> searchCategories(
-      String query) async {
+    String query,
+  ) async {
     try {
       final result = await dataSource.searchCategories(query);
       return Right(result);

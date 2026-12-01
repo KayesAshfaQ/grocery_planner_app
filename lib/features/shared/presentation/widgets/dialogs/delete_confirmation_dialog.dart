@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable delete confirmation dialog for any entity
 class DeleteConfirmationDialog {
@@ -23,9 +23,7 @@ class DeleteConfirmationDialog {
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
-              style: TextButton.styleFrom(
-                foregroundColor: deleteColor,
-              ),
+              style: TextButton.styleFrom(foregroundColor: deleteColor),
               child: Text(deleteText),
             ),
           ],

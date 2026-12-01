@@ -34,9 +34,8 @@ void main() {
           categoryId: 2,
         ),
       );
-      when(() => mockCategoryDao.getItemById(2)).thenAnswer(
-        (_) async => CategoryModel(id: 2, name: 'Rice & Grains'),
-      );
+      when(() => mockCategoryDao.getItemById(2))
+          .thenAnswer((_) async => CategoryModel(id: 2, name: 'Rice & Grains'));
 
       final item = await dataSource.getCatalogById(1);
       expect(item.id, 1);
@@ -44,30 +43,30 @@ void main() {
       expect(item.category?.name, 'Rice & Grains');
     });
 
-    test('getCatalogsByCategory resolves category name and hydrates items',
-        () async {
-      when(() => mockCategoryDao.getCategoryByName('Vegetables')).thenAnswer(
-        (_) async => CategoryModel(id: 3, name: 'Vegetables'),
-      );
-      when(() => mockCatalogDao.getItemsByCategoryId(3)).thenAnswer(
-        (_) async => [
-          CatalogItemModel(
-            id: 5,
-            name: 'Potatoes',
-            defaultUnit: 'kg',
-            categoryId: 3,
-          ),
-        ],
-      );
-      when(() => mockCategoryDao.getItemById(3)).thenAnswer(
-        (_) async => CategoryModel(id: 3, name: 'Vegetables'),
-      );
+    test(
+      'getCatalogsByCategory resolves category name and hydrates items',
+      () async {
+        when(() => mockCategoryDao.getCategoryByName('Vegetables'))
+            .thenAnswer((_) async => CategoryModel(id: 3, name: 'Vegetables'));
+        when(() => mockCatalogDao.getItemsByCategoryId(3)).thenAnswer(
+          (_) async => [
+            CatalogItemModel(
+              id: 5,
+              name: 'Potatoes',
+              defaultUnit: 'kg',
+              categoryId: 3,
+            ),
+          ],
+        );
+        when(() => mockCategoryDao.getItemById(3))
+            .thenAnswer((_) async => CategoryModel(id: 3, name: 'Vegetables'));
 
-      final items = await dataSource.getCatalogsByCategory('Vegetables');
-      expect(items, hasLength(1));
-      expect(items.first.name, 'Potatoes');
-      expect(items.first.category?.name, 'Vegetables');
-    });
+        final items = await dataSource.getCatalogsByCategory('Vegetables');
+        expect(items, hasLength(1));
+        expect(items.first.name, 'Potatoes');
+        expect(items.first.category?.name, 'Vegetables');
+      },
+    );
 
     test('searchCatalogs wraps query with SQL wildcards', () async {
       when(() => mockCatalogDao.searchItemsByName('%rice%')).thenAnswer(

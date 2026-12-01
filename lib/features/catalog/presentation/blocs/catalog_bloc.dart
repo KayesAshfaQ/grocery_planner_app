@@ -26,8 +26,8 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
     required this.updateCatalogItemUsecase,
     required this.removeCatalogItemUsecase,
     AppEventBus? eventBus,
-  })  : _eventBus = eventBus ?? AppEventBus(),
-        super(CatalogInitial()) {
+  }) : _eventBus = eventBus ?? AppEventBus(),
+       super(CatalogInitial()) {
     on<AddCatalogEvent>(_onAddCatalog);
     on<LoadCatalogsEvent>(_onLoadCatalogs);
     on<SearchCatalogsEvent>(_onSearchCatalogs);
@@ -74,66 +74,72 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
   }
 
   Future<void> _onDeleteCatalog(
-      DeleteCatalogEvent event, Emitter<CatalogState> emit) async {
+    DeleteCatalogEvent event,
+    Emitter<CatalogState> emit,
+  ) async {
     final result = await removeCatalogItemUsecase(event.catalogId);
-    result.fold(
-      (failure) => emit(CatalogError(failure.toString())),
-      (_) {
-        if (state is CatalogLoaded) {
-          final currentState = state as CatalogLoaded;
-          final updatedCatalogs = currentState.allCatalogs
-              .where((catalog) => catalog.id != event.catalogId)
-              .toList();
-          emit(currentState.copyWith(allCatalogs: updatedCatalogs));
-        } else {
-          add(LoadCatalogsEvent());
-        }
-      },
-    );
+    result.fold((failure) => emit(CatalogError(failure.toString())), (_) {
+      if (state is CatalogLoaded) {
+        final currentState = state as CatalogLoaded;
+        final updatedCatalogs = currentState.allCatalogs
+            .where((catalog) => catalog.id != event.catalogId)
+            .toList();
+        emit(currentState.copyWith(allCatalogs: updatedCatalogs));
+      } else {
+        add(LoadCatalogsEvent());
+      }
+    });
   }
 
   Future<void> _onUpdateCatalog(
-      UpdateCatalogEvent event, Emitter<CatalogState> emit) async {
+    UpdateCatalogEvent event,
+    Emitter<CatalogState> emit,
+  ) async {
     final result = await updateCatalogItemUsecase(event.catalog);
-    result.fold(
-      (failure) => emit(CatalogError(failure.toString())),
-      (updatedCatalog) {
-        if (state is CatalogLoaded) {
-          final currentState = state as CatalogLoaded;
-          final updatedCatalogs = currentState.allCatalogs
-              .map((item) =>
-                  item.id == updatedCatalog.id ? updatedCatalog : item)
-              .toList()
-            ..sort((a, b) => a.name.compareTo(b.name));
-          emit(currentState.copyWith(allCatalogs: updatedCatalogs));
-        } else {
-          add(LoadCatalogsEvent());
-        }
-      },
-    );
+    result.fold((failure) => emit(CatalogError(failure.toString())), (
+      updatedCatalog,
+    ) {
+      if (state is CatalogLoaded) {
+        final currentState = state as CatalogLoaded;
+        final updatedCatalogs =
+            currentState.allCatalogs
+                .map(
+                  (item) =>
+                      item.id == updatedCatalog.id ? updatedCatalog : item,
+                )
+                .toList()
+              ..sort((a, b) => a.name.compareTo(b.name));
+        emit(currentState.copyWith(allCatalogs: updatedCatalogs));
+      } else {
+        add(LoadCatalogsEvent());
+      }
+    });
   }
 
   Future<void> _onAddCatalog(
-      AddCatalogEvent event, Emitter<CatalogState> emit) async {
+    AddCatalogEvent event,
+    Emitter<CatalogState> emit,
+  ) async {
     final result = await addCatalogItemUsecase(event.catalog);
-    result.fold(
-      (failure) => emit(CatalogError(failure.toString())),
-      (catalog) {
-        if (state is CatalogLoaded) {
-          final currentState = state as CatalogLoaded;
-          final updatedCatalogs = [...currentState.allCatalogs, catalog]
-            ..sort((a, b) => a.name.compareTo(b.name));
-          emit(currentState.copyWith(allCatalogs: updatedCatalogs));
-        } else {
-          add(LoadCatalogsEvent());
-        }
-      },
-    );
+    result.fold((failure) => emit(CatalogError(failure.toString())), (catalog) {
+      if (state is CatalogLoaded) {
+        final currentState = state as CatalogLoaded;
+        final updatedCatalogs = [...currentState.allCatalogs, catalog]
+          ..sort((a, b) => a.name.compareTo(b.name));
+        emit(currentState.copyWith(allCatalogs: updatedCatalogs));
+      } else {
+        add(LoadCatalogsEvent());
+      }
+    });
   }
 
   Future<void> _onLoadCatalogs(
-      LoadCatalogsEvent event, Emitter<CatalogState> emit) async {
-    final currentLoaded = state is CatalogLoaded ? state as CatalogLoaded : null;
+    LoadCatalogsEvent event,
+    Emitter<CatalogState> emit,
+  ) async {
+    final currentLoaded = state is CatalogLoaded
+        ? state as CatalogLoaded
+        : null;
     if (currentLoaded == null) {
       emit(CatalogLoading());
     }

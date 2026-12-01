@@ -8,11 +8,11 @@ class UserSettingsModel extends UserSettings {
     required bool notificationsEnabled,
     required String themeMode,
   }) : super(
-          defaultCurrency: defaultCurrency,
-          language: language,
-          notificationsEnabled: notificationsEnabled,
-          themeMode: themeMode,
-        );
+         defaultCurrency: defaultCurrency,
+         language: language,
+         notificationsEnabled: notificationsEnabled,
+         themeMode: themeMode,
+       );
 
   /// Create from entity
   factory UserSettingsModel.fromEntity(UserSettings entity) {

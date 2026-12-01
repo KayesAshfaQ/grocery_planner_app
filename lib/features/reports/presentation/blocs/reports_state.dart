@@ -55,12 +55,12 @@ class ReportsLoadedState extends ReportsState {
 
   @override
   List<Object?> get props => [
-        report,
-        isRefreshing,
-        trackedCatalogItems,
-        selectedPriceTrend,
-        isLoadingPriceTrend,
-      ];
+    report,
+    isRefreshing,
+    trackedCatalogItems,
+    selectedPriceTrend,
+    isLoadingPriceTrend,
+  ];
 }
 
 /// Error state emitted when report generation fails.

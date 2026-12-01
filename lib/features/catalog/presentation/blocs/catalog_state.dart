@@ -30,10 +30,12 @@ class CatalogLoaded extends CatalogState {
       }
       if (trimmed.isNotEmpty) {
         final nameMatch = item.name.toLowerCase().contains(trimmed);
-        final categoryMatch =
-            (item.category?.name ?? '').toLowerCase().contains(trimmed);
-        final unitMatch =
-            (item.defaultUnit ?? '').toLowerCase().contains(trimmed);
+        final categoryMatch = (item.category?.name ?? '')
+            .toLowerCase()
+            .contains(trimmed);
+        final unitMatch = (item.defaultUnit ?? '').toLowerCase().contains(
+          trimmed,
+        );
         return nameMatch || categoryMatch || unitMatch;
       }
       return true;

@@ -38,8 +38,8 @@ class LocalNotificationService implements NotificationService {
   LocalNotificationService({
     required UserSettingsService userSettingsService,
     FlutterLocalNotificationsPlugin? plugin,
-  })  : _userSettingsService = userSettingsService,
-        _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  }) : _userSettingsService = userSettingsService,
+       _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   @override
   Future<void> initialize() async {

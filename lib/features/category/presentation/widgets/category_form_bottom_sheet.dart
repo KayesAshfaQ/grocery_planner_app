@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_iconpicker/flutter_iconpicker.dart'
     // ignore: library_prefixes
@@ -50,10 +50,8 @@ class CategoryFormConfig {
 class CategoryFormBottomSheet extends StatefulWidget {
   final CategoryFormConfig config;
 
-  const CategoryFormBottomSheet._({
-    Key? key,
-    required this.config,
-  }) : super(key: key);
+  const CategoryFormBottomSheet._({Key? key, required this.config})
+    : super(key: key);
 
   @override
   State<CategoryFormBottomSheet> createState() =>
@@ -61,9 +59,7 @@ class CategoryFormBottomSheet extends StatefulWidget {
 
   /// Factory constructor for add mode
   factory CategoryFormBottomSheet.forAdd() {
-    return CategoryFormBottomSheet._(
-      config: CategoryFormConfig.forAdd(),
-    );
+    return CategoryFormBottomSheet._(config: CategoryFormConfig.forAdd());
   }
 
   /// Factory constructor for edit mode
@@ -113,8 +109,9 @@ class _CategoryFormBottomSheetState extends State<CategoryFormBottomSheet> {
   void _initializeControllers() {
     final category = widget.config.initialCategory;
     _nameController = TextEditingController(text: category?.name ?? '');
-    _descriptionController =
-        TextEditingController(text: category?.description ?? '');
+    _descriptionController = TextEditingController(
+      text: category?.description ?? '',
+    );
   }
 
   /// Initialize icon from category data for edit mode

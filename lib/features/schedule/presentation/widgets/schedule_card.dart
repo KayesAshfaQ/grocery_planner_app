@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
@@ -10,11 +10,7 @@ class ScheduleCard extends StatelessWidget {
   final PurchaseSchedule schedule;
   final VoidCallback? onTap;
 
-  const ScheduleCard({
-    super.key,
-    required this.schedule,
-    this.onTap,
-  });
+  const ScheduleCard({super.key, required this.schedule, this.onTap});
 
   String get _listTitle {
     final name = schedule.purchaseList?.name?.trim();
@@ -58,8 +54,8 @@ class ScheduleCard extends StatelessWidget {
                       color: schedule.isCompleted
                           ? semantic.successContainer
                           : _isOverdue
-                              ? semantic.overBudgetContainer
-                              : colorScheme.primaryContainer,
+                          ? semantic.overBudgetContainer
+                          : colorScheme.primaryContainer,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
@@ -69,8 +65,8 @@ class ScheduleCard extends StatelessWidget {
                       color: schedule.isCompleted
                           ? semantic.success
                           : _isOverdue
-                              ? semantic.overBudget
-                              : colorScheme.onPrimaryContainer,
+                          ? semantic.overBudget
+                          : colorScheme.onPrimaryContainer,
                       size: 22,
                     ),
                   ),
@@ -254,16 +250,15 @@ class ScheduleCard extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: textColor,
-              fontWeight: FontWeight.w600,
-            ),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: textColor, fontWeight: FontWeight.w600),
       ),
     );
   }
 
   String _formatReminderLabel(DateTime notifyAt) {
-    final sameDay = notifyAt.year == schedule.marketDate.year &&
+    final sameDay =
+        notifyAt.year == schedule.marketDate.year &&
         notifyAt.month == schedule.marketDate.month &&
         notifyAt.day == schedule.marketDate.day;
     if (sameDay) {
@@ -304,9 +299,9 @@ class _InfoChip extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: foregroundColor,
-                    fontWeight: FontWeight.w500,
-                  ),
+                color: foregroundColor,
+                fontWeight: FontWeight.w500,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -337,9 +332,7 @@ class _ItemProgressSection extends StatelessWidget {
     if (totalCount == 0) {
       return Text(
         'No items in linked list yet',
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: semantic.subtleText,
-        ),
+        style: theme.textTheme.bodySmall?.copyWith(color: semantic.subtleText),
       );
     }
 

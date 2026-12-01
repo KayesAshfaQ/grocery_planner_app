@@ -27,64 +27,72 @@ void main() {
   });
 
   group('CatalogSeedService', () {
-    test('seeds starter categories and items once when database is empty',
-        () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final service = CatalogSeedService(
-        categoryDao: mockCategoryDao,
-        catalogItemDao: mockCatalogItemDao,
-        prefs: prefs,
-      );
+    test(
+      'seeds starter categories and items once when database is empty',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final service = CatalogSeedService(
+          categoryDao: mockCategoryDao,
+          catalogItemDao: mockCatalogItemDao,
+          prefs: prefs,
+        );
 
-      var nextCatId = 1;
-      when(() => mockCategoryDao.getTotalCount()).thenAnswer((_) async => 0);
-      when(() => mockCatalogItemDao.getTotalCount()).thenAnswer((_) async => 0);
-      when(() => mockCategoryDao.insertItem(any()))
-          .thenAnswer((_) async => nextCatId++);
-      when(() => mockCatalogItemDao.insertItems(any())).thenAnswer(
-        (invocation) async {
+        var nextCatId = 1;
+        when(() => mockCategoryDao.getTotalCount()).thenAnswer((_) async => 0);
+        when(() => mockCatalogItemDao.getTotalCount())
+            .thenAnswer((_) async => 0);
+        when(() => mockCategoryDao.insertItem(any()))
+            .thenAnswer((_) async => nextCatId++);
+        when(() => mockCatalogItemDao.insertItems(any())).thenAnswer((
+          invocation,
+        ) async {
           final items =
               invocation.positionalArguments.first as List<CatalogItemModel>;
           return List<int>.generate(items.length, (i) => i + 1);
-        },
-      );
+        });
 
-      await service.seedIfNeeded();
+        await service.seedIfNeeded();
 
-      verify(() => mockCategoryDao.insertItem(any())).called(10);
-      final captured = verify(() => mockCatalogItemDao.insertItems(captureAny()))
-          .captured
-          .single as List<CatalogItemModel>;
-      expect(captured.length, greaterThanOrEqualTo(40));
-      expect(prefs.getBool(CatalogSeedService.seededPrefKey), isTrue);
+        verify(() => mockCategoryDao.insertItem(any())).called(10);
+        final captured =
+            verify(() => mockCatalogItemDao.insertItems(captureAny()))
+                    .captured
+                    .single
+                as List<CatalogItemModel>;
+        expect(captured.length, greaterThanOrEqualTo(40));
+        expect(prefs.getBool(CatalogSeedService.seededPrefKey), isTrue);
 
-      // Calling a second time is a no-op
-      clearInteractions(mockCategoryDao);
-      clearInteractions(mockCatalogItemDao);
-      await service.seedIfNeeded();
-      verifyNoMoreInteractions(mockCategoryDao);
-      verifyNoMoreInteractions(mockCatalogItemDao);
-    });
+        // Calling a second time is a no-op
+        clearInteractions(mockCategoryDao);
+        clearInteractions(mockCatalogItemDao);
+        await service.seedIfNeeded();
+        verifyNoMoreInteractions(mockCategoryDao);
+        verifyNoMoreInteractions(mockCatalogItemDao);
+      },
+    );
 
-    test('skips seeding and marks flag if user already has categories',
-        () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final service = CatalogSeedService(
-        categoryDao: mockCategoryDao,
-        catalogItemDao: mockCatalogItemDao,
-        prefs: prefs,
-      );
+    test(
+      'skips seeding and marks flag if user already has categories',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final service = CatalogSeedService(
+          categoryDao: mockCategoryDao,
+          catalogItemDao: mockCatalogItemDao,
+          prefs: prefs,
+        );
 
-      when(() => mockCategoryDao.getTotalCount()).thenAnswer((_) async => 3);
-      when(() => mockCatalogItemDao.getTotalCount()).thenAnswer((_) async => 0);
+        when(() => mockCategoryDao.getTotalCount()).thenAnswer((_) async => 3);
+        when(() => mockCatalogItemDao.getTotalCount())
+            .thenAnswer((_) async => 0);
 
-      await service.seedIfNeeded();
+        await service.seedIfNeeded();
 
-      verifyNever(() => mockCategoryDao.insertItem(any()));
-      verifyNever(() => mockCatalogItemDao.insertItems(any()));
-      expect(prefs.getBool(CatalogSeedService.seededPrefKey), isTrue);
-    });
+        verifyNever(() => mockCategoryDao.insertItem(any()));
+        verifyNever(() => mockCatalogItemDao.insertItems(any()));
+        expect(prefs.getBool(CatalogSeedService.seededPrefKey), isTrue);
+      },
+    );
   });
 }

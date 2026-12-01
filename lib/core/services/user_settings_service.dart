@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/features/settings/domain/entities/user_settings.dart';
 import 'package:grocery_planner_app/features/settings/domain/usecases/get_user_settings_usecase.dart';
 import 'package:grocery_planner_app/features/settings/domain/usecases/update_default_currency_usecase.dart';
@@ -14,8 +14,9 @@ class UserSettingsService {
   UserSettings? _userSettings;
 
   /// Reactive notifier driving `MaterialApp.router(themeMode: ...)`.
-  final ValueNotifier<ThemeMode> themeModeNotifier =
-      ValueNotifier<ThemeMode>(ThemeMode.system);
+  final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier<ThemeMode>(
+    ThemeMode.system,
+  );
 
   /// Reactive notifier for currency symbol changes across active screens.
   final ValueNotifier<String> currencyNotifier = ValueNotifier<String>('\$');
@@ -25,8 +26,8 @@ class UserSettingsService {
   UserSettingsService({
     required GetUserSettingsUsecase getUserSettingsUsecase,
     required UpdateDefaultCurrencyUsecase updateDefaultCurrencyUsecase,
-  })  : _getUserSettingsUsecase = getUserSettingsUsecase,
-        _updateDefaultCurrencyUsecase = updateDefaultCurrencyUsecase;
+  }) : _getUserSettingsUsecase = getUserSettingsUsecase,
+       _updateDefaultCurrencyUsecase = updateDefaultCurrencyUsecase;
 
   /// Parses persisted theme string ('light', 'dark', 'system') to [ThemeMode].
   static ThemeMode parseThemeMode(String? value) {
@@ -79,25 +80,19 @@ class UserSettingsService {
   /// Update default currency
   Future<bool> updateDefaultCurrency(String currency) async {
     final result = await _updateDefaultCurrencyUsecase(currency);
-    return result.fold(
-      (exception) => false,
-      (updatedCurrency) {
-        final current = _userSettings ?? UserSettings.defaults();
-        syncFromSettings(current.copyWith(defaultCurrency: updatedCurrency));
-        return true;
-      },
-    );
+    return result.fold((exception) => false, (updatedCurrency) {
+      final current = _userSettings ?? UserSettings.defaults();
+      syncFromSettings(current.copyWith(defaultCurrency: updatedCurrency));
+      return true;
+    });
   }
 
   /// Get full settings asynchronously
   Future<UserSettings> getSettings() async {
     final result = await _getUserSettingsUsecase();
-    return result.fold(
-      (exception) => UserSettings.defaults(),
-      (settings) {
-        syncFromSettings(settings);
-        return settings;
-      },
-    );
+    return result.fold((exception) => UserSettings.defaults(), (settings) {
+      syncFromSettings(settings);
+      return settings;
+    });
   }
 }

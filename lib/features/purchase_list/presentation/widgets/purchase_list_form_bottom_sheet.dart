@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -47,10 +47,8 @@ class PurchaseListFormConfig {
 class PurchaseListFormBottomSheet extends StatefulWidget {
   final PurchaseListFormConfig config;
 
-  const PurchaseListFormBottomSheet._({
-    Key? key,
-    required this.config,
-  }) : super(key: key);
+  const PurchaseListFormBottomSheet._({Key? key, required this.config})
+    : super(key: key);
 
   @override
   State<PurchaseListFormBottomSheet> createState() =>
@@ -83,7 +81,9 @@ class PurchaseListFormBottomSheet extends StatefulWidget {
 
   /// Show edit purchase list bottom sheet
   static Future<void> showEdit(
-      BuildContext context, PurchaseList purchaseList) {
+    BuildContext context,
+    PurchaseList purchaseList,
+  ) {
     return AppBottomSheet.show(
       context: context,
       child: BlocProvider.value(
@@ -159,13 +159,13 @@ class _PurchaseListFormBottomSheetState
 
     // Emit appropriate BLoC event based on mode
     if (widget.config.isEditMode) {
-      context
-          .read<PurchaseListBloc>()
-          .add(UpdatePurchaseListEvent(item: purchaseList));
+      context.read<PurchaseListBloc>().add(
+        UpdatePurchaseListEvent(item: purchaseList),
+      );
     } else {
-      context
-          .read<PurchaseListBloc>()
-          .add(AddPurchaseListEvent(item: purchaseList));
+      context.read<PurchaseListBloc>().add(
+        AddPurchaseListEvent(item: purchaseList),
+      );
     }
 
     context.pop();

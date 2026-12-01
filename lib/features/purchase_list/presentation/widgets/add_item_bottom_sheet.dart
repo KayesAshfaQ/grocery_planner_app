@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
@@ -15,10 +15,7 @@ import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/a
 class AddItemBottomSheet extends StatefulWidget {
   final int? listId;
 
-  const AddItemBottomSheet({
-    super.key,
-    this.listId,
-  });
+  const AddItemBottomSheet({super.key, this.listId});
 
   @override
   State<AddItemBottomSheet> createState() => _AddItemBottomSheetState();
@@ -63,7 +60,8 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
   }
 
   List<CatalogItem> _getNewCatalogItems(PurchaseListEditorLoadedState state) {
-    final existingCatalogIds = state.purchaseList?.purchaseItems
+    final existingCatalogIds =
+        state.purchaseList?.purchaseItems
             .map((p) => p.catalogId)
             .whereType<int>()
             .toSet() ??
@@ -104,8 +102,8 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
     }).toList();
 
     context.read<PurchaseListEditorBloc>().add(
-          AddMultipleItemsToPurchaseListEvent(items: purchaseItems),
-        );
+      AddMultipleItemsToPurchaseListEvent(items: purchaseItems),
+    );
 
     final itemCount = newCatalogItems.length;
     AppToast.showSuccess(
@@ -136,7 +134,8 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
           }
 
           final filteredItems = _filterCatalogItems(state.catalogItems);
-          final existingCatalogIds = state.purchaseList?.purchaseItems
+          final existingCatalogIds =
+              state.purchaseList?.purchaseItems
                   .map((p) => p.catalogId)
                   .whereType<int>()
                   .toSet() ??
@@ -153,7 +152,8 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
               (cat) => AppFilterChipItem<int?>(
                 value: cat.id,
                 label: cat.name ?? 'Unnamed',
-                icon: CategoryIconUtils.parseIconFromUri(cat.imageUri) ??
+                icon:
+                    CategoryIconUtils.parseIconFromUri(cat.imageUri) ??
                     Icons.label_outline_rounded,
               ),
             ),
@@ -195,8 +195,7 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                               child: AppEmptyState(
                                 icon: Icons.search_off_rounded,
                                 title: 'No matching items',
-                                description:
-                                    'Try another keyword or clear your category filter.',
+                                description: 'Try another keyword or clear your category filter.',
                               ),
                             ),
                           )
@@ -210,15 +209,15 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                                     const SizedBox(height: 6),
                                 itemBuilder: (context, index) {
                                   final item = filteredItems[index];
-                                  final isSelected =
-                                      _selectedCatalogItems.contains(item);
-                                  final isAlreadyInList =
-                                      existingCatalogIds.contains(item.id);
+                                  final isSelected = _selectedCatalogItems
+                                      .contains(item);
+                                  final isAlreadyInList = existingCatalogIds
+                                      .contains(item.id);
 
                                   return Material(
                                     color: isSelected
                                         ? theme.colorScheme.primaryContainer
-                                            .withValues(alpha: 0.45)
+                                              .withValues(alpha: 0.45)
                                         : Colors.transparent,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12),
@@ -238,16 +237,17 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                                               item.name,
                                               style: theme.textTheme.bodyMedium
                                                   ?.copyWith(
-                                                fontWeight: FontWeight.w600,
-                                              ),
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
                                             ),
                                           ),
                                           if (isAlreadyInList)
                                             Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 2),
+                                                    horizontal: 8,
+                                                    vertical: 2,
+                                                  ),
                                               decoration: BoxDecoration(
                                                 color:
                                                     semantic.warningContainer,
@@ -257,21 +257,23 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                                               child: Text(
                                                 'In List',
                                                 style: theme
-                                                    .textTheme.labelSmall
+                                                    .textTheme
+                                                    .labelSmall
                                                     ?.copyWith(
-                                                  color: semantic.warning,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
+                                                      color: semantic.warning,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
                                               ),
                                             ),
                                         ],
                                       ),
                                       subtitle: Text(
                                         '${item.category?.name ?? 'Uncategorized'} • ${item.defaultUnit ?? 'pcs'}',
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          color: semantic.subtleText,
-                                        ),
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: semantic.subtleText,
+                                            ),
                                       ),
                                       onTap: isAlreadyInList
                                           ? null
@@ -282,7 +284,7 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                                               isSelected
                                                   ? Icons.check_circle_rounded
                                                   : Icons
-                                                      .add_circle_outline_rounded,
+                                                        .add_circle_outline_rounded,
                                               color: isSelected
                                                   ? theme.colorScheme.primary
                                                   : semantic.subtleText,
@@ -298,10 +300,13 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.primaryContainer
-                            .withValues(alpha: 0.6),
+                        color: theme.colorScheme.primaryContainer.withValues(
+                          alpha: 0.6,
+                        ),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(

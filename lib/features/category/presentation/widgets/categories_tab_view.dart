@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/features/category/presentation/blocs/category_bloc.dart';
@@ -14,10 +14,7 @@ class CategoriesTabView extends StatefulWidget {
   /// Optional map of categoryId -> number of catalog items in that category.
   final Map<int, int> itemCountsByCategoryId;
 
-  const CategoriesTabView({
-    super.key,
-    this.itemCountsByCategoryId = const {},
-  });
+  const CategoriesTabView({super.key, this.itemCountsByCategoryId = const {}});
 
   @override
   State<CategoriesTabView> createState() => _CategoriesTabViewState();
@@ -102,8 +99,9 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                     description: state.searchQuery.isNotEmpty
                         ? 'Try a different search term or clear your search.'
                         : 'Organize your catalog by adding grocery categories.',
-                    actionLabel:
-                        state.searchQuery.isEmpty ? 'Add Category' : null,
+                    actionLabel: state.searchQuery.isEmpty
+                        ? 'Add Category'
+                        : null,
                     onAction: state.searchQuery.isEmpty
                         ? () => CategoryFormBottomSheet.showAdd(context)
                         : null,
@@ -121,11 +119,12 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                   itemCount: categories.length,
                   itemBuilder: (context, index) {
                     final category = categories[index];
-                    final tint = _cardPalette[
-                        (category.id ?? index).abs() % _cardPalette.length];
+                    final tint =
+                        _cardPalette[(category.id ?? index).abs() %
+                            _cardPalette.length];
                     final icon =
                         CategoryIconUtils.parseIconFromUri(category.imageUri) ??
-                            Icons.category_outlined;
+                        Icons.category_outlined;
                     final count = category.id != null
                         ? (widget.itemCountsByCategoryId[category.id!] ?? 0)
                         : 0;
@@ -162,7 +161,9 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                                     onSelected: (value) {
                                       if (value == 'edit') {
                                         CategoryFormBottomSheet.showEdit(
-                                            context, category);
+                                          context,
+                                          category,
+                                        );
                                       } else if (value == 'delete') {
                                         _confirmDelete(context, category);
                                       }
@@ -177,7 +178,8 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                                         child: Text(
                                           'Delete',
                                           style: TextStyle(
-                                              color: theme.colorScheme.error),
+                                            color: theme.colorScheme.error,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -194,7 +196,9 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               const SizedBox(height: 4),
-                              if ((category.description ?? '').trim().isNotEmpty)
+                              if ((category.description ?? '')
+                                  .trim()
+                                  .isNotEmpty)
                                 Text(
                                   category.description!.trim(),
                                   style: theme.textTheme.bodySmall?.copyWith(
@@ -206,7 +210,9 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                               const SizedBox(height: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
                                   color: semantic.mutedSurface,
                                   borderRadius: BorderRadius.circular(20),

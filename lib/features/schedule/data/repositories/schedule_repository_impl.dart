@@ -30,8 +30,9 @@ class ScheduleRepositoryImpl implements ScheduleRepository {
           : 'Grocery Shopping Reminder';
 
       final address = schedule.storeAddress?.trim();
-      final locationSuffix =
-          (address != null && address.isNotEmpty) ? ' at $address' : '';
+      final locationSuffix = (address != null && address.isNotEmpty)
+          ? ' at $address'
+          : '';
       final body =
           'Scheduled for ${schedule.marketDate.displayDateTime}$locationSuffix';
 
@@ -69,7 +70,7 @@ class ScheduleRepositoryImpl implements ScheduleRepository {
 
   @override
   Future<Either<AppException, List<PurchaseSchedule>>>
-      getUpcomingSchedules() async {
+  getUpcomingSchedules() async {
     try {
       final schedules = await dataSource.getUpcomingSchedules();
       return Right(schedules);
@@ -106,9 +107,12 @@ class ScheduleRepositoryImpl implements ScheduleRepository {
 
   @override
   Future<
-          Either<AppException,
-              ({PurchaseSchedule updated, PurchaseSchedule? nextOccurrence})>>
-      completeAndRecurSchedule(PurchaseSchedule schedule) async {
+    Either<
+      AppException,
+      ({PurchaseSchedule updated, PurchaseSchedule? nextOccurrence})
+    >
+  >
+  completeAndRecurSchedule(PurchaseSchedule schedule) async {
     try {
       final completed = await dataSource.updateSchedule(
         schedule.copyWith(isCompleted: true),
@@ -119,15 +123,18 @@ class ScheduleRepositoryImpl implements ScheduleRepository {
         return Right((updated: completed, nextOccurrence: null));
       }
 
-      final nextMarketDate =
-          schedule.recurrence.nextOccurrence(schedule.marketDate);
+      final nextMarketDate = schedule.recurrence.nextOccurrence(
+        schedule.marketDate,
+      );
       final nextNotifyAt = schedule.notifyAt != null
-          ? nextMarketDate
-              .subtract(schedule.marketDate.difference(schedule.notifyAt!))
+          ? nextMarketDate.subtract(
+              schedule.marketDate.difference(schedule.notifyAt!),
+            )
           : null;
 
-      final clonedListId =
-          await dataSource.clonePurchaseListForNextTrip(schedule.listId);
+      final clonedListId = await dataSource.clonePurchaseListForNextTrip(
+        schedule.listId,
+      );
       final nextOccurrence = await dataSource.addSchedule(
         PurchaseSchedule(
           listId: clonedListId,

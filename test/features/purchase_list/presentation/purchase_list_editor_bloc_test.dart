@@ -86,9 +86,7 @@ void main() {
         item: PurchaseItem(listId: 1, quantity: 1, isPurchased: false),
       ),
     );
-    registerFallbackValue(
-      const AddMultipleItemsToPurchaseListEvent(items: []),
-    );
+    registerFallbackValue(const AddMultipleItemsToPurchaseListEvent(items: []));
   });
 
   setUp(() {
@@ -111,15 +109,15 @@ void main() {
   });
 
   PurchaseListEditorBloc buildBloc() => PurchaseListEditorBloc(
-        getPurchaseListUsecase: mockGetList,
-        getCategoriesUsecase: mockGetCategories,
-        getCatalogItemsUsecase: mockGetCatalogs,
-        addPurchaseItemUsecase: mockAddItem,
-        updatePurchaseItemUsecase: mockUpdateItem,
-        updatePurchaseListUsecase: mockUpdateList,
-        removePurchaseItemUsecase: mockRemoveItem,
-        eventBus: mockEventBus,
-      );
+    getPurchaseListUsecase: mockGetList,
+    getCategoriesUsecase: mockGetCategories,
+    getCatalogItemsUsecase: mockGetCatalogs,
+    addPurchaseItemUsecase: mockAddItem,
+    updatePurchaseItemUsecase: mockUpdateItem,
+    updatePurchaseListUsecase: mockUpdateList,
+    removePurchaseItemUsecase: mockRemoveItem,
+    eventBus: mockEventBus,
+  );
 
   group('PurchaseListEditorBloc', () {
     blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
@@ -127,10 +125,12 @@ void main() {
       build: () {
         when(() => mockGetList.byId(10))
             .thenAnswer((_) async => const Right(purchaseList));
-        when(() => mockGetCategories())
-            .thenAnswer((_) async => const Right([Category(id: 1, name: 'Grains')]));
-        when(() => mockGetCatalogs())
-            .thenAnswer((_) async => const Right([CatalogItem(id: 100, name: 'Rice')]));
+        when(() => mockGetCategories()).thenAnswer(
+          (_) async => const Right([Category(id: 1, name: 'Grains')]),
+        );
+        when(() => mockGetCatalogs()).thenAnswer(
+          (_) async => const Right([CatalogItem(id: 100, name: 'Rice')]),
+        );
         return buildBloc();
       },
       act: (bloc) => bloc.add(const LoadInitialDataEvent(id: 10)),
@@ -291,9 +291,8 @@ void main() {
         );
         return buildBloc();
       },
-      act: (bloc) => bloc.add(
-        const SetPurchaseListCompletionEvent(isCompleted: false),
-      ),
+      act: (bloc) =>
+          bloc.add(const SetPurchaseListCompletionEvent(isCompleted: false)),
       expect: () => [
         PurchaseListEditorLoadedState(
           purchaseList: twoItemList.copyWith(
@@ -309,9 +308,11 @@ void main() {
         ),
       ],
       verify: (_) {
-        verify(() => mockEventBus.fire(
-              const SetPurchaseListCompletionEvent(isCompleted: false),
-            )).called(1);
+        verify(
+          () => mockEventBus.fire(
+            const SetPurchaseListCompletionEvent(isCompleted: false),
+          ),
+        ).called(1);
       },
     );
 
@@ -363,7 +364,8 @@ void main() {
         catalogItems: const [],
       ),
       build: () {
-        when(() => mockAddItem(item2)).thenAnswer((_) async => const Right(item2));
+        when(() => mockAddItem(item2))
+            .thenAnswer((_) async => const Right(item2));
         when(() => mockUpdateList(any())).thenAnswer(
           (_) async => Right(
             purchaseList.copyWith(
@@ -431,9 +433,9 @@ void main() {
       ],
       verify: (_) {
         verify(() => mockUpdateList(any())).called(1);
-        verify(() =>
-                mockEventBus.fire(any<AddMultipleItemsToPurchaseListEvent>()))
-            .called(1);
+        verify(
+          () => mockEventBus.fire(any<AddMultipleItemsToPurchaseListEvent>()),
+        ).called(1);
       },
     );
 
@@ -448,7 +450,8 @@ void main() {
         catalogItems: const [],
       ),
       build: () {
-        when(() => mockRemoveItem(2)).thenAnswer((_) async => const Right(null));
+        when(() => mockRemoveItem(2))
+            .thenAnswer((_) async => const Right(null));
         when(() => mockUpdateList(any())).thenAnswer(
           (_) async => Right(
             purchaseList.copyWith(
@@ -487,13 +490,11 @@ void main() {
         catalogItems: const [],
       ),
       build: () {
-        when(() => mockRemoveItem(1)).thenAnswer((_) async => const Right(null));
+        when(() => mockRemoveItem(1))
+            .thenAnswer((_) async => const Right(null));
         when(() => mockUpdateList(any())).thenAnswer(
           (_) async => Right(
-            purchaseList.copyWith(
-              isCompleted: false,
-              purchaseItems: const [],
-            ),
+            purchaseList.copyWith(isCompleted: false, purchaseItems: const []),
           ),
         );
         return buildBloc();

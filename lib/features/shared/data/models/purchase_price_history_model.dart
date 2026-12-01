@@ -62,7 +62,9 @@ class PurchasePriceHistoryModel {
   ///
   /// This method is used to convert a domain entity into a database model
   /// that can be stored in the local database.
-  factory PurchasePriceHistoryModel.fromEntity(PurchasePriceHistory purchasePriceHistory) {
+  factory PurchasePriceHistoryModel.fromEntity(
+    PurchasePriceHistory purchasePriceHistory,
+  ) {
     return PurchasePriceHistoryModel(
       id: purchasePriceHistory.id,
       itemId: purchasePriceHistory.itemId,

@@ -54,11 +54,11 @@ class CatalogItem extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        defaultUnit,
-        barcode,
-        category,
-        imageUri,
-      ];
+    id,
+    name,
+    defaultUnit,
+    barcode,
+    category,
+    imageUri,
+  ];
 }

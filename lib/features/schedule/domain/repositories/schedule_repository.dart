@@ -26,9 +26,12 @@ abstract class ScheduleRepository {
   /// Marks [schedule] completed and, if recurring, clones the linked list and
   /// schedules the next occurrence.
   Future<
-          Either<AppException,
-              ({PurchaseSchedule updated, PurchaseSchedule? nextOccurrence})>>
-      completeAndRecurSchedule(PurchaseSchedule schedule);
+    Either<
+      AppException,
+      ({PurchaseSchedule updated, PurchaseSchedule? nextOccurrence})
+    >
+  >
+  completeAndRecurSchedule(PurchaseSchedule schedule);
 
   /// Deletes a shopping schedule by [id] and cancels any associated reminder.
   Future<Either<AppException, void>> deleteSchedule(int id);

@@ -66,18 +66,19 @@ void main() {
   });
 
   PurchaseListBloc buildBloc() => PurchaseListBloc(
-        getAllPurchaseListUseCase: mockGetLists,
-        addPurchaseListUsecase: mockAddList,
-        removePurchaseListUsecase: mockRemoveList,
-        updatePurchaseListUsecase: mockUpdateList,
-        eventBus: mockEventBus,
-      );
+    getAllPurchaseListUseCase: mockGetLists,
+    addPurchaseListUsecase: mockAddList,
+    removePurchaseListUsecase: mockRemoveList,
+    updatePurchaseListUsecase: mockUpdateList,
+    eventBus: mockEventBus,
+  );
 
   group('PurchaseListBloc', () {
     blocTest<PurchaseListBloc, PurchaseListState>(
       'emits Loading then Loaded on GetAllPurchaseItemsEvent',
       build: () {
-        when(() => mockGetLists()).thenAnswer((_) async => const Right([list1]));
+        when(() => mockGetLists())
+            .thenAnswer((_) async => const Right([list1]));
         return buildBloc();
       },
       act: (bloc) => bloc.add(GetAllPurchaseItemsEvent()),
@@ -133,7 +134,8 @@ void main() {
       'removes list and fires RemovePurchaseListEvent on EventBus',
       seed: () => const PurchaseListLoadedState(items: [list1, list2]),
       build: () {
-        when(() => mockRemoveList(1)).thenAnswer((_) async => const Right(null));
+        when(() => mockRemoveList(1))
+            .thenAnswer((_) async => const Right(null));
         return buildBloc();
       },
       act: (bloc) => bloc.add(const RemovePurchaseListEvent(id: 1)),
@@ -149,15 +151,13 @@ void main() {
     blocTest<PurchaseListBloc, PurchaseListState>(
       'emits ErrorState when getAll fails',
       build: () {
-        when(() => mockGetLists())
-            .thenAnswer((_) async => const Left(AppException(message: 'DB err')));
+        when(
+          () => mockGetLists(),
+        ).thenAnswer((_) async => const Left(AppException(message: 'DB err')));
         return buildBloc();
       },
       act: (bloc) => bloc.add(GetAllPurchaseItemsEvent()),
-      expect: () => [
-        PurchaseListLoadingState(),
-        isA<PurchaseListErrorState>(),
-      ],
+      expect: () => [PurchaseListLoadingState(), isA<PurchaseListErrorState>()],
     );
   });
 }

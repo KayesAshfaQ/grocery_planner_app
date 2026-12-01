@@ -39,9 +39,12 @@ class ManageScheduleUsecase {
 
   /// Marks [schedule] completed and, when recurring, spawns the next occurrence.
   Future<
-          Either<AppException,
-              ({PurchaseSchedule updated, PurchaseSchedule? nextOccurrence})>>
-      completeAndRecur(PurchaseSchedule schedule) {
+    Either<
+      AppException,
+      ({PurchaseSchedule updated, PurchaseSchedule? nextOccurrence})
+    >
+  >
+  completeAndRecur(PurchaseSchedule schedule) {
     return repository.completeAndRecurSchedule(schedule);
   }
 }

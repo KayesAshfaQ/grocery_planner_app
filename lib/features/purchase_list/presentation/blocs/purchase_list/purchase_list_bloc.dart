@@ -33,8 +33,8 @@ class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
     required this.removePurchaseListUsecase,
     required this.updatePurchaseListUsecase,
     required AppEventBus eventBus,
-  })  : _eventBus = eventBus,
-        super(PurchaseListInitialState()) {
+  }) : _eventBus = eventBus,
+       super(PurchaseListInitialState()) {
     on<GetAllPurchaseItemsEvent>(_onGetAllPurchaseList);
     on<GetPurchaseListsByStatusEvent>(_onGetPurchaseListsByStatus);
     on<AddPurchaseListEvent>(_onAddPurchaseList);
@@ -91,8 +91,9 @@ class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
     AddPurchaseListEvent event,
     Emitter<PurchaseListState> emit,
   ) async {
-    final loadedBefore =
-        state is PurchaseListLoadedState ? state as PurchaseListLoadedState : null;
+    final loadedBefore = state is PurchaseListLoadedState
+        ? state as PurchaseListLoadedState
+        : null;
     if (loadedBefore == null) {
       emit(PurchaseListLoadingState());
     }
@@ -157,8 +158,9 @@ class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
         _eventBus.fire(RemovePurchaseListEvent(id: event.id));
         if (state is PurchaseListLoadedState) {
           final currentState = state as PurchaseListLoadedState;
-          final updatedLists =
-              currentState.items.where((list) => list.id != event.id).toList();
+          final updatedLists = currentState.items
+              .where((list) => list.id != event.id)
+              .toList();
           emit(PurchaseListLoadedState(items: updatedLists));
         }
       },

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 /// Root navigation shell using Material 3 [NavigationBar] across 4 tabs:
@@ -9,10 +9,7 @@ class Dashboard extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  const Dashboard({
-    super.key,
-    required this.navigationShell,
-  });
+  const Dashboard({super.key, required this.navigationShell});
 
   static const List<NavigationDestination> _destinations = [
     NavigationDestination(

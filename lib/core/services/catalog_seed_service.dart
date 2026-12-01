@@ -19,9 +19,9 @@ class CatalogSeedService {
     required CategoryDao categoryDao,
     required CatalogItemDao catalogItemDao,
     required SharedPreferences prefs,
-  })  : _categoryDao = categoryDao,
-        _catalogItemDao = catalogItemDao,
-        _prefs = prefs;
+  }) : _categoryDao = categoryDao,
+       _catalogItemDao = catalogItemDao,
+       _prefs = prefs;
 
   /// Seeds starter categories and catalog items once when the database is empty.
   Future<void> seedIfNeeded() async {

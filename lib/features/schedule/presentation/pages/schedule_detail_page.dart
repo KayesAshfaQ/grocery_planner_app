@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
@@ -8,7 +8,6 @@ import 'package:grocery_planner_app/features/purchase_list/presentation/pages/pu
 import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:grocery_planner_app/features/schedule/presentation/widgets/schedule_form_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
-import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/dialogs/delete_confirmation_dialog.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 
@@ -16,10 +15,7 @@ import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/a
 class ScheduleDetailPage extends StatefulWidget {
   final int scheduleId;
 
-  const ScheduleDetailPage({
-    super.key,
-    required this.scheduleId,
-  });
+  const ScheduleDetailPage({super.key, required this.scheduleId});
 
   /// Relative route path segment for GoRouter nested under [SchedulePage.routePath].
   static const String routePath = ':id';
@@ -48,8 +44,9 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
 
     final bloc = context.read<ScheduleBloc>();
     final title = schedule.purchaseList?.name?.trim();
-    final label =
-        (title != null && title.isNotEmpty) ? '"$title"' : 'this schedule';
+    final label = (title != null && title.isNotEmpty)
+        ? '"$title"'
+        : 'this schedule';
 
     final confirmed = await DeleteConfirmationDialog.show(
       context,
@@ -141,15 +138,12 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                 color: Theme.of(context).colorScheme.error,
               ),
               const SizedBox(height: 16),
-              Text(
-                state.message,
-                textAlign: TextAlign.center,
-              ),
+              Text(state.message, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               FilledButton.icon(
-                onPressed: () => context
-                    .read<ScheduleBloc>()
-                    .add(const LoadSchedulesEvent()),
+                onPressed: () => context.read<ScheduleBloc>().add(
+                  const LoadSchedulesEvent(),
+                ),
                 icon: const Icon(Icons.refresh),
                 label: const Text('Try Again'),
               ),
@@ -180,8 +174,8 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
               Text(
                 'This shopping schedule may have been deleted.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
@@ -219,8 +213,8 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
             color: schedule.isCompleted
                 ? Colors.green.withValues(alpha: 0.12)
                 : isOverdue
-                    ? colorScheme.errorContainer.withValues(alpha: 0.5)
-                    : colorScheme.primaryContainer.withValues(alpha: 0.55),
+                ? colorScheme.errorContainer.withValues(alpha: 0.5)
+                : colorScheme.primaryContainer.withValues(alpha: 0.55),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
@@ -407,8 +401,8 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
           FilledButton.icon(
             onPressed: () {
               context.read<ScheduleBloc>().add(
-                    ToggleScheduleCompletionEvent(schedule: schedule),
-                  );
+                ToggleScheduleCompletionEvent(schedule: schedule),
+              );
             },
             icon: Icon(
               schedule.isCompleted
@@ -416,9 +410,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                   : Icons.check_circle_outline,
             ),
             label: Text(
-              schedule.isCompleted
-                  ? 'Mark as Upcoming'
-                  : 'Mark as Completed',
+              schedule.isCompleted ? 'Mark as Upcoming' : 'Mark as Completed',
             ),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -430,8 +422,8 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
           OutlinedButton.icon(
             onPressed: () {
               context.read<ScheduleBloc>().add(
-                    ExportScheduleToCalendarEvent(schedule: schedule),
-                  );
+                ExportScheduleToCalendarEvent(schedule: schedule),
+              );
             },
             icon: const Icon(Icons.event_available_outlined),
             label: const Text('Add to Device Calendar'),
@@ -597,10 +589,8 @@ class _StatusChip extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: foregroundColor,
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: foregroundColor, fontWeight: FontWeight.w600),
           ),
         ],
       ),

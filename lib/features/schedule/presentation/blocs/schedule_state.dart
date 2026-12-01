@@ -60,20 +60,22 @@ class ScheduleLoadedState extends ScheduleState {
     return ScheduleLoadedState(
       schedules: schedules ?? this.schedules,
       availableLists: availableLists ?? this.availableLists,
-      feedbackMessage:
-          clearFeedback ? null : (feedbackMessage ?? this.feedbackMessage),
-      isErrorFeedback:
-          clearFeedback ? false : (isErrorFeedback ?? this.isErrorFeedback),
+      feedbackMessage: clearFeedback
+          ? null
+          : (feedbackMessage ?? this.feedbackMessage),
+      isErrorFeedback: clearFeedback
+          ? false
+          : (isErrorFeedback ?? this.isErrorFeedback),
     );
   }
 
   @override
   List<Object?> get props => [
-        schedules,
-        availableLists,
-        feedbackMessage,
-        isErrorFeedback,
-      ];
+    schedules,
+    availableLists,
+    feedbackMessage,
+    isErrorFeedback,
+  ];
 }
 
 /// Error state when schedules fail to load.

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
@@ -54,8 +54,8 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
       item: item,
       onUpdate: (updatedItem) {
         context.read<PurchaseListEditorBloc>().add(
-              UpdatePurchaseItemEvent(item: updatedItem),
-            );
+          UpdatePurchaseItemEvent(item: updatedItem),
+        );
       },
     );
   }
@@ -68,16 +68,16 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
       clearPurchasedAt: !nextPurchased,
     );
     context.read<PurchaseListEditorBloc>().add(
-          UpdatePurchaseItemEvent(item: updatedItem),
-        );
+      UpdatePurchaseItemEvent(item: updatedItem),
+    );
   }
 
   void _stepQuantity(BuildContext context, PurchaseItem item, double delta) {
     final nextQuantity = (item.quantity + delta).clamp(0.5, 9999.0);
     if (nextQuantity == item.quantity) return;
     context.read<PurchaseListEditorBloc>().add(
-          UpdatePurchaseItemEvent(item: item.copyWith(quantity: nextQuantity)),
-        );
+      UpdatePurchaseItemEvent(item: item.copyWith(quantity: nextQuantity)),
+    );
   }
 
   void _removeItemWithUndo(BuildContext context, PurchaseItem item) {
@@ -229,10 +229,12 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
     final grouped = <String, _CategoryGroup>{};
 
     for (final item in items) {
-      final catalogItem =
-          item.catalogId != null ? catalogById[item.catalogId!] : null;
+      final catalogItem = item.catalogId != null
+          ? catalogById[item.catalogId!]
+          : null;
       final categoryId = catalogItem?.category?.id;
-      final category = (categoryId != null ? categoryById[categoryId] : null) ??
+      final category =
+          (categoryId != null ? categoryById[categoryId] : null) ??
           catalogItem?.category;
       final categoryName = category?.name?.trim().isNotEmpty == true
           ? category!.name!.trim()
@@ -242,7 +244,8 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
         categoryName,
         () => _CategoryGroup(
           name: categoryName,
-          icon: CategoryIconUtils.parseIconFromUri(category?.imageUri) ??
+          icon:
+              CategoryIconUtils.parseIconFromUri(category?.imageUri) ??
               (categoryName == 'Uncategorized'
                   ? Icons.shopping_basket_outlined
                   : Icons.label_outline_rounded),
@@ -250,8 +253,8 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
         ),
       );
       grouped[categoryName]!.items.add(
-            _ItemWithMeta(item: item, unit: catalogItem?.defaultUnit),
-          );
+        _ItemWithMeta(item: item, unit: catalogItem?.defaultUnit),
+      );
     }
 
     final sortedGroups = grouped.values.toList()
@@ -315,8 +318,8 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
                   return _PurchaseChecklistTile(
                     item: entry.item,
                     unit: entry.unit,
-                    currencySymbol: purchaseList.currencySymbol?.trim().isNotEmpty ==
-                            true
+                    currencySymbol:
+                        purchaseList.currencySymbol?.trim().isNotEmpty == true
                         ? purchaseList.currencySymbol!
                         : UserSettingsService.instance.defaultCurrency,
                     onTogglePurchased: () =>
@@ -350,7 +353,10 @@ class _SummaryHeaderCard extends StatelessWidget {
     final symbol = purchaseList.currencySymbol?.trim().isNotEmpty == true
         ? purchaseList.currencySymbol!
         : UserSettingsService.instance.defaultCurrency;
-    final currencyFormat = NumberFormat.currency(symbol: symbol, decimalDigits: 2);
+    final currencyFormat = NumberFormat.currency(
+      symbol: symbol,
+      decimalDigits: 2,
+    );
 
     final items = purchaseList.purchaseItems;
     final completedCount = items.where((i) => i.isPurchased).length;
@@ -404,8 +410,10 @@ class _SummaryHeaderCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: (completedCount == totalCount && totalCount > 0)
                         ? semantic.successContainer
@@ -432,7 +440,9 @@ class _SummaryHeaderCard extends StatelessWidget {
                   'Total: ${currencyFormat.format(totalSpent)}',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: hasBudget ? progressColor : theme.colorScheme.primary,
+                    color: hasBudget
+                        ? progressColor
+                        : theme.colorScheme.primary,
                   ),
                 ),
                 if (hasBudget)
@@ -568,7 +578,10 @@ class _PurchaseChecklistTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(Icons.delete_outline_rounded, color: theme.colorScheme.onError),
+            Icon(
+              Icons.delete_outline_rounded,
+              color: theme.colorScheme.onError,
+            ),
           ],
         ),
       ),
@@ -607,8 +620,11 @@ class _PurchaseChecklistTile extends StatelessWidget {
                           : Colors.transparent,
                     ),
                     child: item.isPurchased
-                        ? Icon(Icons.check_rounded,
-                            color: semantic.onSuccess, size: 16)
+                        ? Icon(
+                            Icons.check_rounded,
+                            color: semantic.onSuccess,
+                            size: 16,
+                          )
                         : null,
                   ),
                 ),
@@ -689,8 +705,10 @@ class _PurchaseChecklistTile extends StatelessWidget {
                   )
                 else
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: semantic.successContainer,
                       borderRadius: BorderRadius.circular(12),
@@ -717,11 +735,7 @@ class _CategoryGroup {
   final IconData icon;
   final List<_ItemWithMeta> items;
 
-  _CategoryGroup({
-    required this.name,
-    required this.icon,
-    required this.items,
-  });
+  _CategoryGroup({required this.name, required this.icon, required this.items});
 }
 
 class _ItemWithMeta {

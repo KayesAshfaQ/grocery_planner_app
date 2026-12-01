@@ -62,8 +62,9 @@ class PurchaseSchedule extends Equatable {
       listId: listId ?? this.listId,
       marketDate: marketDate ?? this.marketDate,
       notifyAt: clearNotifyAt ? null : (notifyAt ?? this.notifyAt),
-      storeAddress:
-          clearStoreAddress ? null : (storeAddress ?? this.storeAddress),
+      storeAddress: clearStoreAddress
+          ? null
+          : (storeAddress ?? this.storeAddress),
       note: clearNote ? null : (note ?? this.note),
       isCompleted: isCompleted ?? this.isCompleted,
       recurrence: recurrence ?? this.recurrence,
@@ -73,14 +74,14 @@ class PurchaseSchedule extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        listId,
-        marketDate,
-        notifyAt,
-        storeAddress,
-        note,
-        isCompleted,
-        recurrence,
-        purchaseList,
-      ];
+    id,
+    listId,
+    marketDate,
+    notifyAt,
+    storeAddress,
+    note,
+    isCompleted,
+    recurrence,
+    purchaseList,
+  ];
 }

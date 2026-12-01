@@ -9,7 +9,8 @@ abstract class SettingsRepository {
 
   /// Update user settings
   Future<Either<AppException, UserSettings>> updateUserSettings(
-      UserSettings settings);
+    UserSettings settings,
+  );
 
   /// Update only the default currency
   Future<Either<AppException, String>> updateDefaultCurrency(String currency);

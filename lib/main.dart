@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:grocery_planner_app/config/routes/app_router.dart';
@@ -27,7 +27,8 @@ Future<void> main() async {
   // Initialize database
   final database = await $FloorAppDatabase
       .databaseBuilder('grocery_app.db')
-      .addMigrations([migration1to2, migration2to3]).build();
+      .addMigrations([migration1to2, migration2to3])
+      .build();
 
   // Initialize service locator
   await initServiceLocator(database);

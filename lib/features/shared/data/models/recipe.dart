@@ -15,18 +15,10 @@ class Recipe {
   @ColumnInfo(name: 'instructions')
   final String? instructions;
 
-  Recipe({
-    this.id,
-    required this.title,
-    this.instructions,
-  });
+  Recipe({this.id, required this.title, this.instructions});
 
   Map<String, dynamic> toMap() {
-    return {
-      'recipe_id': id,
-      'title': title,
-      'instructions': instructions,
-    };
+    return {'recipe_id': id, 'title': title, 'instructions': instructions};
   }
 
   factory Recipe.fromMap(Map<String, dynamic> map) {

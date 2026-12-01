@@ -30,7 +30,7 @@ class ReportsRepositoryImpl implements ReportsRepository {
 
   @override
   Future<Either<AppException, List<CatalogItem>>>
-      getTrackedPriceCatalogItems() async {
+  getTrackedPriceCatalogItems() async {
     try {
       final items = await dataSource.getTrackedPriceCatalogItems();
       return Right(items);

@@ -13,8 +13,7 @@ import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item
 import 'package:grocery_planner_app/features/shared/domain/entities/category.dart';
 import 'package:mocktail/mocktail.dart';
 
-class MockAddCatalogItemUsecase extends Mock
-    implements AddCatalogItemUsecase {}
+class MockAddCatalogItemUsecase extends Mock implements AddCatalogItemUsecase {}
 
 class MockGetCatalogItemsUsecase extends Mock
     implements GetCatalogItemsUsecase {}
@@ -37,10 +36,18 @@ void main() {
 
   const cat1 = Category(id: 1, name: 'Grains');
   const cat2 = Category(id: 2, name: 'Dairy');
-  const item1 =
-      CatalogItem(id: 1, name: 'Miniket Rice', defaultUnit: 'kg', category: cat1);
-  const item2 =
-      CatalogItem(id: 2, name: 'Liquid Milk', defaultUnit: 'L', category: cat2);
+  const item1 = CatalogItem(
+    id: 1,
+    name: 'Miniket Rice',
+    defaultUnit: 'kg',
+    category: cat1,
+  );
+  const item2 = CatalogItem(
+    id: 2,
+    name: 'Liquid Milk',
+    defaultUnit: 'L',
+    category: cat2,
+  );
 
   setUp(() {
     mockAdd = MockAddCatalogItemUsecase();
@@ -58,12 +65,12 @@ void main() {
   });
 
   CatalogBloc buildBloc() => CatalogBloc(
-        addCatalogItemUsecase: mockAdd,
-        getCatalogItemsUsecase: mockGet,
-        updateCatalogItemUsecase: mockUpdate,
-        removeCatalogItemUsecase: mockRemove,
-        eventBus: mockEventBus,
-      );
+    addCatalogItemUsecase: mockAdd,
+    getCatalogItemsUsecase: mockGet,
+    updateCatalogItemUsecase: mockUpdate,
+    removeCatalogItemUsecase: mockRemove,
+    eventBus: mockEventBus,
+  );
 
   group('CatalogBloc', () {
     blocTest<CatalogBloc, CatalogState>(

@@ -1,10 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 /// Supported aggregation periods for spending analytics reports.
-enum ReportPeriod {
-  weekly,
-  monthly,
-}
+enum ReportPeriod { weekly, monthly }
 
 /// A single time-bucketed spending data point (a day in a weekly report,
 /// or a week slice in a monthly report).
@@ -59,12 +56,12 @@ class CategorySpending extends Equatable {
 
   @override
   List<Object?> get props => [
-        categoryId,
-        categoryName,
-        amount,
-        percentage,
-        itemCount,
-      ];
+    categoryId,
+    categoryName,
+    amount,
+    percentage,
+    itemCount,
+  ];
 }
 
 /// Complete aggregated spending analytics report for a weekly or monthly window.
@@ -127,14 +124,14 @@ class SpendingReport extends Equatable {
 
   @override
   List<Object?> get props => [
-        period,
-        rangeStart,
-        rangeEnd,
-        totalSpent,
-        totalBudget,
-        purchasedItemCount,
-        completedListCount,
-        timelinePoints,
-        categoryBreakdown,
-      ];
+    period,
+    rangeStart,
+    rangeEnd,
+    totalSpent,
+    totalBudget,
+    purchasedItemCount,
+    completedListCount,
+    timelinePoints,
+    categoryBreakdown,
+  ];
 }

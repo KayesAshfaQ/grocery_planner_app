@@ -51,12 +51,12 @@ void main() {
   });
 
   CategoryBloc buildBloc() => CategoryBloc(
-        addCategoryUsecase: mockAdd,
-        deleteCategoryUsecase: mockDelete,
-        getCategoriesUsecase: mockGet,
-        updateCategoryUsecase: mockUpdate,
-        eventBus: mockEventBus,
-      );
+    addCategoryUsecase: mockAdd,
+    deleteCategoryUsecase: mockDelete,
+    getCategoriesUsecase: mockGet,
+    updateCategoryUsecase: mockUpdate,
+    eventBus: mockEventBus,
+  );
 
   group('CategoryBloc', () {
     blocTest<CategoryBloc, CategoryState>(

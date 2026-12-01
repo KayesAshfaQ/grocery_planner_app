@@ -72,10 +72,10 @@ For detailed architecture documentation, see [ARCHITECTURE.md](docs/ARCHITECTURE
 
 ### Prerequisites
 
-- Flutter SDK (latest stable version)
-- Dart SDK 3.0+
+- Flutter SDK 3.50.0+
+- Dart SDK 3.14.0+
 - Android Studio / VS Code
-- Android SDK / Xcode (for iOS)
+- Android SDK / Xcode (for iOS; uses Swift Package Manager — CocoaPods is no longer required)
 
 ### Installation
 
@@ -88,7 +88,7 @@ cd grocery_planner_app
 flutter pub get
 
 # Run code generation
-flutter packages pub run build_runner build
+dart run build_runner build --delete-conflicting-outputs
 
 # Run the app
 flutter run
@@ -125,7 +125,7 @@ flutter build ios
 
 ```bash
 # Code generation (after DB changes)
-flutter packages pub run build_runner build
+dart run build_runner build --delete-conflicting-outputs
 
 # Run tests
 flutter test
@@ -134,7 +134,7 @@ flutter test
 flutter analyze
 
 # Format code
-flutter format .
+dart format .
 ```
 
 For detailed development guidelines, see [DEVELOPMENT.md](docs/DEVELOPMENT.md)

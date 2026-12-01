@@ -29,16 +29,12 @@ void main() {
     test('getCategoryById throws when not found', () async {
       when(() => mockCategoryDao.getItemById(99)).thenAnswer((_) async => null);
 
-      expect(
-        () => dataSource.getCategoryById(99),
-        throwsException,
-      );
+      expect(() => dataSource.getCategoryById(99), throwsException);
     });
 
     test('searchCategories queries DAO with wildcards', () async {
-      when(() => mockCategoryDao.searchItemsByName('%fish%')).thenAnswer(
-        (_) async => [CategoryModel(id: 5, name: 'Meat & Fish')],
-      );
+      when(() => mockCategoryDao.searchItemsByName('%fish%'))
+          .thenAnswer((_) async => [CategoryModel(id: 5, name: 'Meat & Fish')]);
 
       final results = await dataSource.searchCategories('fish');
       expect(results, hasLength(1));

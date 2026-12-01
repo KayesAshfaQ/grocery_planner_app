@@ -41,5 +41,6 @@ final migration1to2 = Migration(1, 2, (database) async {
 
   await database.execute('DROP TABLE `purchase_schedules`');
   await database.execute(
-      'ALTER TABLE `purchase_schedules_new` RENAME TO `purchase_schedules`');
+    'ALTER TABLE `purchase_schedules_new` RENAME TO `purchase_schedules`',
+  );
 });
