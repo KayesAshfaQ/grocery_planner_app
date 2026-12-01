@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Bottom-Sheet Form Clipping, List Detail Status Actions & Purchased-Only Budget** (`#46`):
+  - Added top viewport clearance inside `AppBottomSheet.form` so floating labels on the first `OutlineInputBorder` field (e.g., `List Name`) are no longer clipped
+  - Added live status badge (`To Buy` / `In Progress` / `Purchased`) and AppBar `Mark Purchased` / `Move to To Buy` menu action to `PurchaseListEditorPage`, synced with `PurchaseListPage` via `AppEventBus`
+  - Updated `PurchaseListEditorPage` and `PurchaseListCard` so `Spent`, budget progress, and over/left amounts count only purchased items (`isPurchased == true`), displaying `Est.` separately when unpurchased items have a unit price
+
 ### Changed
 
 - **Flutter 3.50 / Dart 3.14 Upgrade & Material Decoupling** (`#45`):

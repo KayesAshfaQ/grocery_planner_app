@@ -80,6 +80,32 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
     );
   }
 
+  void _toggleListCompletion(BuildContext context, PurchaseList purchaseList) {
+    final bloc = context.read<PurchaseListEditorBloc>();
+    final nextCompleted = !(purchaseList.isCompleted ?? false);
+    bloc.add(SetPurchaseListCompletionEvent(isCompleted: nextCompleted));
+
+    if (nextCompleted && purchaseList.purchaseItems.isEmpty) {
+      AppToast.showCustom(
+        context,
+        'Marked as purchased (no items added yet)',
+        backgroundColor: Colors.orange,
+        icon: Icons.info_outline_rounded,
+        actionLabel: 'Undo',
+        onAction: () {
+          if (!bloc.isClosed) {
+            bloc.add(const SetPurchaseListCompletionEvent(isCompleted: false));
+          }
+        },
+      );
+    } else {
+      AppToast.showSuccess(
+        context,
+        nextCompleted ? 'List marked as Purchased' : 'List moved to To Buy',
+      );
+    }
+  }
+
   void _removeItemWithUndo(BuildContext context, PurchaseItem item) {
     if (item.id == null) return;
     final bloc = context.read<PurchaseListEditorBloc>();
@@ -166,6 +192,8 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
             ? purchaseList!.name!
             : 'Shopping List';
 
+        final isCompleted = purchaseList?.isCompleted == true;
+
         return Scaffold(
           appBar: AppBar(
             title: Text(title),
@@ -173,6 +201,37 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
               icon: const Icon(Icons.arrow_back_rounded),
               onPressed: () => context.pop(),
             ),
+            actions: [
+              if (purchaseList != null)
+                PopupMenuButton<String>(
+                  tooltip: 'List actions',
+                  icon: const Icon(Icons.more_vert_rounded),
+                  onSelected: (value) {
+                    if (value == 'toggle_completion') {
+                      _toggleListCompletion(context, purchaseList!);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem<String>(
+                      value: 'toggle_completion',
+                      child: Row(
+                        children: [
+                          Icon(
+                            isCompleted
+                                ? Icons.undo_rounded
+                                : Icons.check_circle_outline_rounded,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            isCompleted ? 'Move to To Buy' : 'Mark Purchased',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+            ],
           ),
           floatingActionButton: FloatingActionButton.extended(
             heroTag: 'purchase_list_editor_fab',
@@ -361,13 +420,37 @@ class _SummaryHeaderCard extends StatelessWidget {
     final items = purchaseList.purchaseItems;
     final completedCount = items.where((i) => i.isPurchased).length;
     final totalCount = items.length;
-    final totalSpent = items
-        .where((i) => i.unitPrice != null)
+    final purchasedSpent = items
+        .where((i) => i.isPurchased && i.unitPrice != null)
         .fold<double>(0.0, (sum, i) => sum + (i.unitPrice! * i.quantity));
+    final unpurchasedEstimated = items
+        .where((i) => !i.isPurchased && i.unitPrice != null)
+        .fold<double>(0.0, (sum, i) => sum + (i.unitPrice! * i.quantity));
+    final totalEstimated = purchasedSpent + unpurchasedEstimated;
     final budget = purchaseList.budget;
     final hasBudget = budget != null && budget > 0;
-    final progress = hasBudget ? totalSpent / budget : 0.0;
-    final remaining = hasBudget ? budget - totalSpent : 0.0;
+    final progress = hasBudget ? purchasedSpent / budget : 0.0;
+    final remaining = hasBudget ? budget - purchasedSpent : 0.0;
+
+    final isCompleted = purchaseList.isCompleted == true;
+    final isInProgress = !isCompleted && completedCount > 0;
+
+    final Color statusColor;
+    final Color statusBg;
+    final String statusLabel;
+    if (isCompleted) {
+      statusColor = semantic.success;
+      statusBg = semantic.successContainer;
+      statusLabel = 'Purchased';
+    } else if (isInProgress) {
+      statusColor = semantic.warning;
+      statusBg = semantic.warningContainer;
+      statusLabel = 'In Progress';
+    } else {
+      statusColor = theme.colorScheme.primary;
+      statusBg = theme.colorScheme.primaryContainer;
+      statusLabel = 'To Buy';
+    }
 
     Color progressColor = semantic.success;
     if (progress > 1.0) {
@@ -383,6 +466,7 @@ class _SummaryHeaderCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Column(
@@ -409,26 +493,52 @@ class _SummaryHeaderCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: (completedCount == totalCount && totalCount > 0)
-                        ? semantic.successContainer
-                        : theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    '$completedCount / $totalCount bought',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: (completedCount == totalCount && totalCount > 0)
-                          ? semantic.success
-                          : theme.colorScheme.onPrimaryContainer,
-                      fontWeight: FontWeight.w600,
+                const SizedBox(width: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusBg,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        statusLabel,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: statusColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: (completedCount == totalCount && totalCount > 0)
+                            ? semantic.successContainer
+                            : theme.colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '$completedCount / $totalCount bought',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color:
+                              (completedCount == totalCount && totalCount > 0)
+                              ? semantic.success
+                              : theme.colorScheme.onPrimaryContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -437,7 +547,7 @@ class _SummaryHeaderCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Total: ${currencyFormat.format(totalSpent)}',
+                  'Spent: ${currencyFormat.format(purchasedSpent)}',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: hasBudget
@@ -466,6 +576,15 @@ class _SummaryHeaderCard extends StatelessWidget {
                   ),
               ],
             ),
+            if (unpurchasedEstimated > 0) ...[
+              const SizedBox(height: 2),
+              Text(
+                'Est. total: ${currencyFormat.format(totalEstimated)}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: semantic.subtleText,
+                ),
+              ),
+            ],
             if (hasBudget) ...[
               const SizedBox(height: 8),
               ClipRRect(

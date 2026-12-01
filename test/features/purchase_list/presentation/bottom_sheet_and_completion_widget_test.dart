@@ -22,6 +22,7 @@ import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/pu
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_editor_page.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_page.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/add_item_bottom_sheet.dart';
+import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/purchase_list_card.dart';
 import 'package:grocery_planner_app/features/settings/domain/entities/user_settings.dart';
 import 'package:grocery_planner_app/features/settings/domain/usecases/get_user_settings_usecase.dart';
 import 'package:grocery_planner_app/features/settings/domain/usecases/update_default_currency_usecase.dart';
@@ -694,4 +695,331 @@ void main() {
       },
     );
   });
+
+  group(
+    'Form clipping, list detail status actions, and purchased-only budget',
+    () {
+      testWidgets(
+        'AppBottomSheet.form adds top clearance inside ClipRect so floating labels are not clipped',
+        (tester) async {
+          final formKey = GlobalKey<FormState>();
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => ElevatedButton(
+                    onPressed: () {
+                      AppBottomSheet.show(
+                        context: context,
+                        child: AppBottomSheet.form(
+                          title: 'Add New Purchase List',
+                          formKey: formKey,
+                          onSubmit: () {},
+                          formFields: [
+                            TextFormField(
+                              autofocus: true,
+                              decoration: const InputDecoration(
+                                labelText: 'List Name',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                    child: const Text('Open Form'),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          await tester.tap(find.text('Open Form'));
+          await tester.pumpAndSettle();
+
+          final scrollView = tester.widget<SingleChildScrollView>(
+            find.descendant(
+              of: find.byType(AppBottomSheet),
+              matching: find.byType(SingleChildScrollView),
+            ),
+          );
+          expect(scrollView.padding, isNotNull);
+          final resolvedPadding = scrollView.padding!.resolve(
+            TextDirection.ltr,
+          );
+          expect(resolvedPadding.top, greaterThanOrEqualTo(10.0));
+        },
+      );
+
+      testWidgets(
+        'PurchaseListEditorPage shows live status badge and toggles Mark Purchased / Move to To Buy',
+        (tester) async {
+          final mockGetList = MockGetPurchaseListUsecase();
+          final mockGetCategories = MockGetCategoriesUsecase();
+          final mockGetCatalogs = MockGetCatalogItemsUsecase();
+          final mockAddItem = MockAddPurchaseItemUsecase();
+          final mockUpdateItem = MockUpdatePurchaseItemUsecase();
+          final mockUpdateList = MockUpdatePurchaseListUsecase();
+          final mockRemoveItem = MockRemovePurchaseItemUsecase();
+          final mockEventBus = MockAppEventBus();
+          final controller = StreamController<AppEvent>.broadcast();
+          addTearDown(controller.close);
+          when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
+          when(() => mockEventBus.fire(any())).thenReturn(null);
+
+          final mockGetSettings = MockGetUserSettingsUsecase();
+          final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
+          when(() => mockGetSettings())
+              .thenAnswer((_) async => Right(UserSettings.defaults()));
+          final settingsService = UserSettingsService(
+            getUserSettingsUsecase: mockGetSettings,
+            updateDefaultCurrencyUsecase: mockUpdateCurrency,
+          );
+          await settingsService.initialize();
+          sl.registerSingleton<UserSettingsService>(settingsService);
+
+          const item1 = PurchaseItem(
+            id: 1,
+            listId: 10,
+            customName: 'Rice',
+            quantity: 1,
+            isPurchased: false,
+          );
+          const list = PurchaseList(
+            id: 10,
+            name: 'Weekly',
+            isCompleted: false,
+            purchaseItems: [item1],
+          );
+
+          when(() => mockGetList.byId(10))
+              .thenAnswer((_) async => const Right(list));
+          when(() => mockGetCategories())
+              .thenAnswer((_) async => const Right(<Category>[]));
+          when(() => mockGetCatalogs())
+              .thenAnswer((_) async => const Right(<CatalogItem>[]));
+          when(() => mockUpdateList(any())).thenAnswer(
+            (invocation) async =>
+                Right(invocation.positionalArguments.first as PurchaseList),
+          );
+
+          final editorBloc = PurchaseListEditorBloc(
+            getPurchaseListUsecase: mockGetList,
+            getCategoriesUsecase: mockGetCategories,
+            getCatalogItemsUsecase: mockGetCatalogs,
+            addPurchaseItemUsecase: mockAddItem,
+            updatePurchaseItemUsecase: mockUpdateItem,
+            updatePurchaseListUsecase: mockUpdateList,
+            removePurchaseItemUsecase: mockRemoveItem,
+            eventBus: mockEventBus,
+          )..add(const LoadInitialDataEvent(id: 10));
+          addTearDown(editorBloc.close);
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: BlocProvider<PurchaseListEditorBloc>.value(
+                value: editorBloc,
+                child: const PurchaseListEditorPage(),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('To Buy'), findsOneWidget);
+
+          await tester.tap(find.byIcon(Icons.more_vert_rounded));
+          await tester.pumpAndSettle();
+          expect(find.text('Mark Purchased'), findsOneWidget);
+
+          await tester.tap(find.text('Mark Purchased'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('Purchased'), findsOneWidget);
+          verify(
+            () => mockEventBus.fire(
+              const SetPurchaseListCompletionEvent(isCompleted: true),
+            ),
+          ).called(1);
+
+          await tester.tap(find.byIcon(Icons.more_vert_rounded));
+          await tester.pumpAndSettle();
+          expect(find.text('Move to To Buy'), findsOneWidget);
+
+          await tester.tap(find.text('Move to To Buy'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('To Buy'), findsOneWidget);
+          verify(
+            () => mockEventBus.fire(
+              const SetPurchaseListCompletionEvent(isCompleted: false),
+            ),
+          ).called(1);
+        },
+      );
+
+      testWidgets(
+        'PurchaseListEditorPage counts only purchased items toward Spent and budget progress',
+        (tester) async {
+          final mockGetList = MockGetPurchaseListUsecase();
+          final mockGetCategories = MockGetCategoriesUsecase();
+          final mockGetCatalogs = MockGetCatalogItemsUsecase();
+          final mockAddItem = MockAddPurchaseItemUsecase();
+          final mockUpdateItem = MockUpdatePurchaseItemUsecase();
+          final mockUpdateList = MockUpdatePurchaseListUsecase();
+          final mockRemoveItem = MockRemovePurchaseItemUsecase();
+          final mockEventBus = MockAppEventBus();
+          final controller = StreamController<AppEvent>.broadcast();
+          addTearDown(controller.close);
+          when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
+          when(() => mockEventBus.fire(any())).thenReturn(null);
+
+          final mockGetSettings = MockGetUserSettingsUsecase();
+          final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
+          when(() => mockGetSettings())
+              .thenAnswer((_) async => Right(UserSettings.defaults()));
+          final settingsService = UserSettingsService(
+            getUserSettingsUsecase: mockGetSettings,
+            updateDefaultCurrencyUsecase: mockUpdateCurrency,
+          );
+          await settingsService.initialize();
+          sl.registerSingleton<UserSettingsService>(settingsService);
+
+          const unpurchasedPricedItem = PurchaseItem(
+            id: 1,
+            listId: 10,
+            customName: 'Olive Oil',
+            quantity: 1,
+            unitPrice: 40.0,
+            isPurchased: false,
+          );
+          const list = PurchaseList(
+            id: 10,
+            name: 'Weekly',
+            budget: 100.0,
+            currencySymbol: '\$',
+            isCompleted: false,
+            purchaseItems: [unpurchasedPricedItem],
+          );
+
+          when(() => mockGetList.byId(10))
+              .thenAnswer((_) async => const Right(list));
+          when(() => mockGetCategories())
+              .thenAnswer((_) async => const Right(<Category>[]));
+          when(() => mockGetCatalogs())
+              .thenAnswer((_) async => const Right(<CatalogItem>[]));
+          when(() => mockUpdateItem(any())).thenAnswer(
+            (invocation) async =>
+                Right(invocation.positionalArguments.first as PurchaseItem),
+          );
+          when(() => mockUpdateList(any())).thenAnswer(
+            (invocation) async =>
+                Right(invocation.positionalArguments.first as PurchaseList),
+          );
+
+          final editorBloc = PurchaseListEditorBloc(
+            getPurchaseListUsecase: mockGetList,
+            getCategoriesUsecase: mockGetCategories,
+            getCatalogItemsUsecase: mockGetCatalogs,
+            addPurchaseItemUsecase: mockAddItem,
+            updatePurchaseItemUsecase: mockUpdateItem,
+            updatePurchaseListUsecase: mockUpdateList,
+            removePurchaseItemUsecase: mockRemoveItem,
+            eventBus: mockEventBus,
+          )..add(const LoadInitialDataEvent(id: 10));
+          addTearDown(editorBloc.close);
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: BlocProvider<PurchaseListEditorBloc>.value(
+                value: editorBloc,
+                child: const PurchaseListEditorPage(),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('Spent: \$0.00'), findsOneWidget);
+          expect(find.text('0% used'), findsOneWidget);
+          expect(find.text('\$100.00 left'), findsOneWidget);
+          expect(find.text('Est. total: \$40.00'), findsOneWidget);
+
+          // Mark item as purchased and verify Spent & budget progress update.
+          await tester.drag(find.text('Olive Oil'), const Offset(400, 0));
+          await tester.pumpAndSettle();
+
+          expect(find.text('Spent: \$40.00'), findsOneWidget);
+          expect(find.text('40% used'), findsOneWidget);
+          expect(find.text('\$60.00 left'), findsOneWidget);
+          expect(find.text('Est. total: \$40.00'), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'PurchaseListCard counts only purchased items toward budget progress and shows Est. separately',
+        (tester) async {
+          final mockGetSettings = MockGetUserSettingsUsecase();
+          final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
+          when(() => mockGetSettings())
+              .thenAnswer((_) async => Right(UserSettings.defaults()));
+          final settingsService = UserSettingsService(
+            getUserSettingsUsecase: mockGetSettings,
+            updateDefaultCurrencyUsecase: mockUpdateCurrency,
+          );
+          await settingsService.initialize();
+          sl.registerSingleton<UserSettingsService>(settingsService);
+
+          const unpurchasedItem = PurchaseItem(
+            id: 1,
+            listId: 10,
+            customName: 'Olive Oil',
+            quantity: 1,
+            unitPrice: 40.0,
+            isPurchased: false,
+          );
+          const listWithUnpurchased = PurchaseList(
+            id: 10,
+            name: 'Weekly',
+            budget: 100.0,
+            currencySymbol: '\$',
+            isCompleted: false,
+            purchaseItems: [unpurchasedItem],
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const Scaffold(
+                body: PurchaseListCard(purchaseList: listWithUnpurchased),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('0% used'), findsOneWidget);
+          expect(find.text('Est. \$40.00'), findsOneWidget);
+
+          final listWithPurchased = listWithUnpurchased.copyWith(
+            purchaseItems: [unpurchasedItem.copyWith(isPurchased: true)],
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: Scaffold(
+                body: PurchaseListCard(purchaseList: listWithPurchased),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('40% used'), findsOneWidget);
+          expect(find.text('\$40.00'), findsOneWidget);
+          expect(find.text('Est. \$40.00'), findsNothing);
+        },
+      );
+    },
+  );
 }

@@ -40,22 +40,23 @@ class PurchaseListCard extends StatelessWidget {
     final purchasedItems = items.where((item) => item.isPurchased).length;
     final itemProgress = totalItems > 0 ? purchasedItems / totalItems : 0.0;
 
-    final totalEstimatedOrSpent = items
-        .where((item) => item.unitPrice != null)
-        .fold<double>(
-          0.0,
-          (sum, item) => sum + (item.unitPrice! * item.quantity),
-        );
     final purchasedSpent = items
         .where((item) => item.isPurchased && item.unitPrice != null)
         .fold<double>(
           0.0,
           (sum, item) => sum + (item.unitPrice! * item.quantity),
         );
+    final unpurchasedEstimated = items
+        .where((item) => !item.isPurchased && item.unitPrice != null)
+        .fold<double>(
+          0.0,
+          (sum, item) => sum + (item.unitPrice! * item.quantity),
+        );
+    final totalEstimated = purchasedSpent + unpurchasedEstimated;
 
     final budget = purchaseList.budget;
     final hasBudget = budget != null && budget > 0;
-    final budgetRatio = hasBudget ? totalEstimatedOrSpent / budget : 0.0;
+    final budgetRatio = hasBudget ? purchasedSpent / budget : 0.0;
 
     final isCompleted = purchaseList.isCompleted == true;
     final isInProgress = !isCompleted && purchasedItems > 0;
@@ -246,16 +247,20 @@ class PurchaseListCard extends StatelessWidget {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  if (purchasedSpent > 0 || totalEstimatedOrSpent > 0)
+                  if (purchasedSpent > 0)
                     Text(
-                      currencyFormat.format(
-                        purchasedSpent > 0
-                            ? purchasedSpent
-                            : totalEstimatedOrSpent,
-                      ),
+                      currencyFormat.format(purchasedSpent),
                       style: theme.textTheme.labelLarge?.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w700,
+                      ),
+                    )
+                  else if (unpurchasedEstimated > 0)
+                    Text(
+                      'Est. ${currencyFormat.format(totalEstimated)}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: semantic.subtleText,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                 ],
@@ -283,7 +288,7 @@ class PurchaseListCard extends StatelessWidget {
                     ),
                     Text(
                       budgetRatio > 1.0
-                          ? 'Over by ${currencyFormat.format(totalEstimatedOrSpent - budget)}'
+                          ? 'Over by ${currencyFormat.format(purchasedSpent - budget)}'
                           : '${(budgetRatio * 100).toStringAsFixed(0)}% used',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: budgetColor,

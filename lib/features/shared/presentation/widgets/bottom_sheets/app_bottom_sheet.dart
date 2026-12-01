@@ -119,6 +119,7 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
       return Form(
         key: widget.formKey!,
         child: SingleChildScrollView(
+          padding: const EdgeInsets.only(top: 10.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,7 +199,7 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
             children: [
               // Title
               Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 16),
+              SizedBox(height: widget.formFields != null ? 8 : 16),
               // Content - Make it flexible and scrollable
               Flexible(
                 child: ClipRect(
