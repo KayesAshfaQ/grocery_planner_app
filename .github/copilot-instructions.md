@@ -416,7 +416,7 @@ CategoryFormBottomSheet.showEdit(context, category); // Edit mode
 6. **Entity Updates**: Use `copyWith` methods for immutable entity updates instead of creating new instances
 7. **Use Case Consolidation**: For related business operations (single vs bulk, variations of same purpose), use one use case class with multiple methods instead of creating separate use case classes
 8. **Widget Refactoring**: When creating similar form widgets (add/edit operations), use unified widgets with configuration-driven behavior to eliminate code duplication. Follow the Widget Refactoring Patterns above.
-9. **Material Design Imports**: Always import `package:material_ui/material_ui.dart` for Material widgets — never deprecated `package:flutter/material.dart` or `package:flutter/cupertino.dart`.
+9. **Material Design Imports**: Always import `package:material_ui/material_ui.dart` for Material widgets — never deprecated `package:flutter/material.dart` or `package:flutter/cupertino.dart` (sole temporary exception: `lib/features/shared/presentation/widgets/legacy_material_surface.dart`, which bridges unmigrated third-party UI packages such as `table_calendar` until upstream migrates to `material_ui`).
 
 ## Testing Approach
 - Use `bloc_test` for BLoC unit tests

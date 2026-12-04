@@ -54,6 +54,16 @@ class GroceryPlannerApp extends StatelessWidget {
           darkTheme: AppTheme.darkTheme,
           themeMode: themeMode,
           routerConfig: AppRouter.router,
+          builder: (context, child) {
+            // Temporary Flutter 3.50 bridge for unmigrated third-party UI
+            // packages (table_calendar, flutter_iconpicker) that still look up
+            // legacy Theme and MaterialLocalizations from
+            // package:flutter/material.dart.
+            // ignore: deprecated_member_use
+            return MaterialUiCompatibilityBridge(
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
         );
       },
     );

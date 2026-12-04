@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Flutter 3.50 `material_ui` Legacy Package Bridge (`TableCalendar` Crash & `flutter_iconpicker`)**:
+  - Wrapped `MaterialApp.router` children in `MaterialUiCompatibilityBridge` inside `lib/main.dart` so unmigrated third-party UI packages (`table_calendar`, `flutter_iconpicker`) resolve Light/Dark legacy `ThemeData` and `MaterialLocalizations`
+  - Added isolated `LegacyMaterialSurface` (`lib/features/shared/presentation/widgets/legacy_material_surface.dart`) and wrapped `TableCalendar<PurchaseSchedule>` inside `SchedulePage` (`Card` with `Clip.antiAlias`), fixing the `No Material widget found.` crash on `/schedule-list`
+  - Added regression widget tests for `SchedulePage` (`TableCalendar` light/dark rendering, `Week`/`Month` toggle, chevron taps) and `CategoryFormBottomSheet` (`flutter_iconpicker` light/dark dialog opening)
+
 - **UX Phase 1 — High-Impact UX Bugfixes & Item Editing Ergonomics** (`#47`):
   - Overhauled `QuantityUpdateBottomSheet` with dynamic list currency and catalog unit labels, smart unit stepping (`0.5` for weight/volume/dozen units, `1.0` default), editable decimal quantity (`>= 0.25`), clearable unit price and optional item note (`PurchaseItem.copyWith` `clearUnitPrice`/`clearNote`), and theme/semantic colors
   - Upgraded `PurchaseListEditorPage` and `PurchaseListEditorBloc` to allow tapping purchased items for price/quantity/note edits, expand the checkbox tap target to `48×48` with accessibility `Semantics` and haptic feedback, render item notes inline, add a full-load `Retry` button, and keep loaded state intact with toast feedback on inline CRUD errors

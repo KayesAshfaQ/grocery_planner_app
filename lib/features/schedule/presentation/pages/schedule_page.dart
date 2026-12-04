@@ -10,6 +10,7 @@ import 'package:grocery_planner_app/features/shared/domain/entities/purchase_sch
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_empty_state.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/context_menu.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/dialogs/delete_confirmation_dialog.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/legacy_material_surface.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
@@ -152,77 +153,80 @@ class _SchedulePageState extends State<SchedulePage>
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                   child: Card(
+                    clipBehavior: Clip.antiAlias,
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: TableCalendar<PurchaseSchedule>(
-                        firstDay: DateTime.utc(2020, 1, 1),
-                        lastDay: DateTime.utc(2035, 12, 31),
-                        focusedDay: _focusedDay,
-                        calendarFormat: _calendarFormat,
-                        availableCalendarFormats: const {
-                          CalendarFormat.month: 'Month',
-                          CalendarFormat.week: 'Week',
-                        },
-                        selectedDayPredicate: (day) =>
-                            _selectedDay != null &&
-                            isSameDay(_selectedDay, day),
-                        eventLoader: (day) => _eventsForDay(day, allSchedules),
-                        onDaySelected: (selectedDay, focusedDay) {
-                          setState(() {
-                            if (_selectedDay != null &&
-                                isSameDay(_selectedDay, selectedDay)) {
-                              _selectedDay = null;
-                            } else {
-                              _selectedDay = selectedDay;
-                            }
+                      child: LegacyMaterialSurface(
+                        child: TableCalendar<PurchaseSchedule>(
+                          firstDay: DateTime.utc(2020, 1, 1),
+                          lastDay: DateTime.utc(2035, 12, 31),
+                          focusedDay: _focusedDay,
+                          calendarFormat: _calendarFormat,
+                          availableCalendarFormats: const {
+                            CalendarFormat.month: 'Month',
+                            CalendarFormat.week: 'Week',
+                          },
+                          selectedDayPredicate: (day) =>
+                              _selectedDay != null &&
+                              isSameDay(_selectedDay, day),
+                          eventLoader: (day) =>
+                              _eventsForDay(day, allSchedules),
+                          onDaySelected: (selectedDay, focusedDay) {
+                            setState(() {
+                              if (_selectedDay != null &&
+                                  isSameDay(_selectedDay, selectedDay)) {
+                                _selectedDay = null;
+                              } else {
+                                _selectedDay = selectedDay;
+                              }
+                              _focusedDay = focusedDay;
+                            });
+                          },
+                          onFormatChanged: (format) {
+                            setState(() => _calendarFormat = format);
+                          },
+                          onPageChanged: (focusedDay) {
                             _focusedDay = focusedDay;
-                          });
-                        },
-                        onFormatChanged: (format) {
-                          setState(() => _calendarFormat = format);
-                        },
-                        onPageChanged: (focusedDay) {
-                          _focusedDay = focusedDay;
-                        },
-                        headerStyle: HeaderStyle(
-                          titleCentered: false,
-                          formatButtonVisible: true,
-                          formatButtonShowsNext: false,
-                          formatButtonDecoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(12),
+                          },
+                          headerStyle: HeaderStyle(
+                            titleCentered: false,
+                            formatButtonVisible: true,
+                            formatButtonShowsNext: false,
+                            formatButtonDecoration: BoxDecoration(
+                              color: theme.colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            formatButtonTextStyle: theme.textTheme.labelSmall!
+                                .copyWith(
+                                  color: theme.colorScheme.onPrimaryContainer,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                            titleTextStyle: theme.textTheme.titleSmall!
+                                .copyWith(fontWeight: FontWeight.w600),
                           ),
-                          formatButtonTextStyle: theme.textTheme.labelSmall!
-                              .copyWith(
-                                color: theme.colorScheme.onPrimaryContainer,
-                                fontWeight: FontWeight.w600,
-                              ),
-                          titleTextStyle: theme.textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.w600,
+                          calendarStyle: CalendarStyle(
+                            todayDecoration: BoxDecoration(
+                              color: theme.colorScheme.primaryContainer,
+                              shape: BoxShape.circle,
+                            ),
+                            todayTextStyle: TextStyle(
+                              color: theme.colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            selectedDecoration: BoxDecoration(
+                              color: theme.colorScheme.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            selectedTextStyle: TextStyle(
+                              color: theme.colorScheme.onPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            markerDecoration: BoxDecoration(
+                              color: theme.colorScheme.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            markersMaxCount: 3,
                           ),
-                        ),
-                        calendarStyle: CalendarStyle(
-                          todayDecoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
-                            shape: BoxShape.circle,
-                          ),
-                          todayTextStyle: TextStyle(
-                            color: theme.colorScheme.onPrimaryContainer,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          selectedDecoration: BoxDecoration(
-                            color: theme.colorScheme.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          selectedTextStyle: TextStyle(
-                            color: theme.colorScheme.onPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          markerDecoration: BoxDecoration(
-                            color: theme.colorScheme.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          markersMaxCount: 3,
                         ),
                       ),
                     ),
