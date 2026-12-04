@@ -112,9 +112,21 @@ class PurchaseListEditorBloc
       currentState.copyWith(
         purchaseList: updatedPurchaseList,
         justAutoCompleted: justAutoCompleted,
+        clearFeedback: true,
       ),
     );
     _eventBus.fire(busEvent);
+  }
+
+  void _emitInlineError(
+    PurchaseListEditorLoadedState currentState,
+    Emitter<PurchaseListEditorState> emit,
+    String message,
+  ) {
+    emit(currentState.copyWith(clearFeedback: true));
+    emit(
+      currentState.copyWith(feedbackMessage: message, isErrorFeedback: true),
+    );
   }
 
   FutureOr<void> _onLoadInitialData(
@@ -244,7 +256,11 @@ class PurchaseListEditorBloc
 
     if (result.isLeft()) {
       final failure = result.fold((l) => l, (_) => null);
-      emit(PurchaseListEditorErrorState(message: failure.toString()));
+      _emitInlineError(
+        currentState,
+        emit,
+        failure?.message ?? 'Failed to add item',
+      );
       return;
     }
 
@@ -279,7 +295,11 @@ class PurchaseListEditorBloc
 
     if (result.isLeft()) {
       final failure = result.fold((l) => l, (_) => null);
-      emit(PurchaseListEditorErrorState(message: failure.toString()));
+      _emitInlineError(
+        currentState,
+        emit,
+        failure?.message ?? 'Failed to add items',
+      );
       return;
     }
 
@@ -314,7 +334,11 @@ class PurchaseListEditorBloc
 
     if (result.isLeft()) {
       final failure = result.fold((l) => l, (_) => null);
-      emit(PurchaseListEditorErrorState(message: failure.toString()));
+      _emitInlineError(
+        currentState,
+        emit,
+        failure?.message ?? 'Failed to remove item',
+      );
       return;
     }
 
@@ -350,7 +374,11 @@ class PurchaseListEditorBloc
 
     if (result.isLeft()) {
       final failure = result.fold((l) => l, (_) => null);
-      emit(PurchaseListEditorErrorState(message: failure.toString()));
+      _emitInlineError(
+        currentState,
+        emit,
+        failure?.message ?? 'Failed to update item',
+      );
       return;
     }
 
@@ -384,7 +412,11 @@ class PurchaseListEditorBloc
 
     if (result.isLeft()) {
       final failure = result.fold((l) => l, (_) => null);
-      emit(PurchaseListEditorErrorState(message: failure.toString()));
+      _emitInlineError(
+        currentState,
+        emit,
+        failure?.message ?? 'Failed to update list status',
+      );
       return;
     }
 
@@ -394,7 +426,11 @@ class PurchaseListEditorBloc
     );
 
     emit(
-      currentState.copyWith(purchaseList: nextList, justAutoCompleted: false),
+      currentState.copyWith(
+        purchaseList: nextList,
+        justAutoCompleted: false,
+        clearFeedback: true,
+      ),
     );
     _eventBus.fire(event);
   }

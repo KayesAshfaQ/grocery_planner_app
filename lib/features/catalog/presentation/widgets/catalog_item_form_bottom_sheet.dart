@@ -6,6 +6,7 @@ import 'package:grocery_planner_app/features/category/presentation/blocs/categor
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/category.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 
 class CatalogItemFormConfig {
   final String title;
@@ -142,7 +143,26 @@ class _CatalogItemFormBottomSheetState
     } else {
       context.read<CatalogBloc>().add(AddCatalogEvent(catalogItem));
     }
-    context.pop();
+    AppToast.showSuccess(context, widget.config.successMessage);
+    if (GoRouter.maybeOf(context) != null) {
+      context.pop();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Category? _matchSelectedCategory(List<Category> allCategories) {
+    final selected = _selectedCategory;
+    if (selected == null) return null;
+    for (final cat in allCategories) {
+      if (selected.id != null && cat.id == selected.id) {
+        return cat;
+      }
+      if (cat == selected) {
+        return cat;
+      }
+    }
+    return null;
   }
 
   @override
@@ -154,12 +174,15 @@ class _CatalogItemFormBottomSheetState
       formFields: [
         TextFormField(
           controller: _nameController,
+          autofocus: !widget.config.isEditMode,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.next,
           decoration: const InputDecoration(
             labelText: 'Name',
             border: OutlineInputBorder(),
           ),
           validator: (value) {
-            if (value == null || value.isEmpty) {
+            if (value == null || value.trim().isEmpty) {
               return 'Please enter an item name';
             }
             return null;
@@ -167,6 +190,7 @@ class _CatalogItemFormBottomSheetState
         ),
         TextFormField(
           controller: _unitController,
+          textInputAction: TextInputAction.next,
           decoration: const InputDecoration(
             labelText: 'Default Unit (Optional)',
             border: OutlineInputBorder(),
@@ -175,6 +199,7 @@ class _CatalogItemFormBottomSheetState
         ),
         TextFormField(
           controller: _barcodeController,
+          textInputAction: TextInputAction.next,
           decoration: const InputDecoration(
             labelText: 'Barcode (Optional)',
             border: OutlineInputBorder(),
@@ -183,6 +208,7 @@ class _CatalogItemFormBottomSheetState
         ),
         TextFormField(
           controller: _imageUriController,
+          textInputAction: TextInputAction.done,
           decoration: const InputDecoration(
             labelText: 'Image URL (Optional)',
             border: OutlineInputBorder(),
@@ -194,8 +220,10 @@ class _CatalogItemFormBottomSheetState
         BlocBuilder<CategoryBloc, CategoryState>(
           builder: (context, state) {
             if (state is CategoryLoaded) {
-              _categories = state.categories;
+              _categories = state.allCategories;
+              final matchedCategory = _matchSelectedCategory(_categories);
               return DropdownButtonFormField<Category>(
+                key: ValueKey(matchedCategory?.id ?? -1),
                 decoration: const InputDecoration(
                   border: OutlineInputBorder(),
                   contentPadding: EdgeInsets.symmetric(
@@ -204,7 +232,7 @@ class _CatalogItemFormBottomSheetState
                   ),
                 ),
                 hint: const Text('Select a category'),
-                initialValue: _selectedCategory,
+                initialValue: matchedCategory,
                 items: _categories.map((category) {
                   return DropdownMenuItem<Category>(
                     value: category,

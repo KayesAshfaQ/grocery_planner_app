@@ -149,7 +149,10 @@ class _PurchaseListFormBottomSheetState
           : null,
       name: name,
       budget: budget,
-      currencySymbol: _settingsService.defaultCurrency,
+      currencySymbol: widget.config.isEditMode
+          ? (widget.config.initialPurchaseList?.currencySymbol ??
+                _settingsService.defaultCurrency)
+          : _settingsService.defaultCurrency,
       note: note.isEmpty ? null : note,
       createdAt: widget.config.isEditMode
           ? widget.config.initialPurchaseList?.createdAt
@@ -168,7 +171,11 @@ class _PurchaseListFormBottomSheetState
       );
     }
 
-    context.pop();
+    if (GoRouter.maybeOf(context) != null) {
+      context.pop();
+    } else {
+      Navigator.of(context).pop();
+    }
 
     // Show success message
     AppToast.showSuccess(context, widget.config.successMessage);
@@ -187,6 +194,8 @@ class _PurchaseListFormBottomSheetState
             labelText: 'List Name',
             border: OutlineInputBorder(),
           ),
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.next,
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
               return 'Please enter a list name';
@@ -202,9 +211,10 @@ class _PurchaseListFormBottomSheetState
             border: OutlineInputBorder(),
             hintText: 'Enter budget amount',
           ),
-          keyboardType: TextInputType.number,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          textInputAction: TextInputAction.next,
           inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
           ],
         ),
         TextFormField(
@@ -214,6 +224,8 @@ class _PurchaseListFormBottomSheetState
             border: OutlineInputBorder(),
             hintText: 'Enter a note...',
           ),
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.done,
           maxLines: 2,
         ),
       ],

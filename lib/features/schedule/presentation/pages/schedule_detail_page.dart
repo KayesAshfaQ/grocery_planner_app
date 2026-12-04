@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
+import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_editor_page.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_page.dart';
 import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
@@ -510,7 +511,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
             ),
             if (list.budget != null)
               Text(
-                'Budget: ${list.currencySymbol ?? '\$'}${list.budget!.toStringAsFixed(2)}',
+                'Budget: ${list.currencySymbol?.trim().isNotEmpty == true ? list.currencySymbol! : (sl.isRegistered<UserSettingsService>() ? UserSettingsService.instance.defaultCurrency : '\$')}${list.budget!.toStringAsFixed(2)}',
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: colorScheme.primary,

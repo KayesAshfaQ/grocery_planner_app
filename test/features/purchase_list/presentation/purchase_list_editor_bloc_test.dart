@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grocery_planner_app/core/error/exceptions.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
 import 'package:grocery_planner_app/features/catalog/domain/usecases/get_catalog_items_usecase.dart';
 import 'package:grocery_planner_app/features/category/domain/usecases/get_categories_usecase.dart';
@@ -514,6 +515,57 @@ void main() {
       verify: (_) {
         verify(() => mockUpdateList(any())).called(1);
       },
+    );
+
+    blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
+      'inline update failure emits feedbackMessage without leaving loaded state',
+      seed: () => const PurchaseListEditorLoadedState(
+        purchaseList: purchaseList,
+        categories: [Category(id: 1, name: 'Grains')],
+        catalogItems: [CatalogItem(id: 100, name: 'Rice')],
+      ),
+      build: () {
+        when(() => mockUpdateItem(any())).thenAnswer(
+          (_) async => const Left(CacheException(message: 'Disk write error')),
+        );
+        return buildBloc();
+      },
+      act: (bloc) =>
+          bloc.add(UpdatePurchaseItemEvent(item: item1.copyWith(quantity: 3))),
+      expect: () => [
+        const PurchaseListEditorLoadedState(
+          purchaseList: purchaseList,
+          categories: [Category(id: 1, name: 'Grains')],
+          catalogItems: [CatalogItem(id: 100, name: 'Rice')],
+          feedbackMessage: 'Disk write error',
+          isErrorFeedback: true,
+        ),
+      ],
+    );
+
+    blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
+      'inline remove failure emits feedbackMessage without leaving loaded state',
+      seed: () => const PurchaseListEditorLoadedState(
+        purchaseList: purchaseList,
+        categories: [],
+        catalogItems: [],
+      ),
+      build: () {
+        when(() => mockRemoveItem(1)).thenAnswer(
+          (_) async => const Left(CacheException(message: 'Delete blocked')),
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const RemoveItemFromPurchaseListEvent(id: 1)),
+      expect: () => [
+        const PurchaseListEditorLoadedState(
+          purchaseList: purchaseList,
+          categories: [],
+          catalogItems: [],
+          feedbackMessage: 'Delete blocked',
+          isErrorFeedback: true,
+        ),
+      ],
     );
   });
 }

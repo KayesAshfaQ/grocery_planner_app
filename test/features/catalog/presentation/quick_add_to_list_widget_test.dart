@@ -1,0 +1,193 @@
+import 'package:dartz/dartz.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:grocery_planner_app/config/theme/app_theme.dart';
+import 'package:grocery_planner_app/core/di/service_locator.dart';
+import 'package:grocery_planner_app/core/event/app_event_bus.dart';
+import 'package:grocery_planner_app/features/catalog/presentation/widgets/quick_add_to_list_bottom_sheet.dart';
+import 'package:grocery_planner_app/features/purchase_list/domain/usecases/add_purchase_item_usecase.dart';
+import 'package:grocery_planner_app/features/purchase_list/domain/usecases/add_purchase_list_usecase.dart';
+import 'package:grocery_planner_app/features/purchase_list/domain/usecases/get_purchase_list_usecase.dart';
+import 'package:grocery_planner_app/features/purchase_list/domain/usecases/update_purchase_item_usecase.dart';
+import 'package:grocery_planner_app/features/purchase_list/domain/usecases/update_purchase_list_usecase.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+class MockGetPurchaseListUsecase extends Mock
+    implements GetPurchaseListUsecase {}
+
+class MockAddPurchaseItemUsecase extends Mock
+    implements AddPurchaseItemUsecase {}
+
+class MockUpdatePurchaseItemUsecase extends Mock
+    implements UpdatePurchaseItemUsecase {}
+
+class MockAddPurchaseListUsecase extends Mock
+    implements AddPurchaseListUsecase {}
+
+class MockUpdatePurchaseListUsecase extends Mock
+    implements UpdatePurchaseListUsecase {}
+
+class MockAppEventBus extends Mock implements AppEventBus {}
+
+class FakePurchaseItem extends Fake implements PurchaseItem {}
+
+class FakePurchaseList extends Fake implements PurchaseList {}
+
+class FakeAppEvent extends Fake implements AppEvent {}
+
+void main() {
+  setUpAll(() {
+    registerFallbackValue(FakePurchaseItem());
+    registerFallbackValue(FakePurchaseList());
+    registerFallbackValue(FakeAppEvent());
+  });
+
+  tearDown(() async {
+    await sl.reset();
+  });
+
+  testWidgets(
+    'QuickAddToListBottomSheet merges duplicate catalog item instead of creating duplicate row',
+    (tester) async {
+      final mockGetLists = MockGetPurchaseListUsecase();
+      final mockAddItem = MockAddPurchaseItemUsecase();
+      final mockUpdateItem = MockUpdatePurchaseItemUsecase();
+      final mockUpdateList = MockUpdatePurchaseListUsecase();
+      final mockEventBus = MockAppEventBus();
+      when(() => mockEventBus.fire(any())).thenReturn(null);
+
+      sl.registerSingleton<GetPurchaseListUsecase>(mockGetLists);
+      sl.registerSingleton<AddPurchaseItemUsecase>(mockAddItem);
+      sl.registerSingleton<UpdatePurchaseItemUsecase>(mockUpdateItem);
+      sl.registerSingleton<UpdatePurchaseListUsecase>(mockUpdateList);
+      sl.registerSingleton<AppEventBus>(mockEventBus);
+
+      const catalogItem = CatalogItem(id: 7, name: 'Rice', defaultUnit: 'kg');
+      const existingPurchaseItem = PurchaseItem(
+        id: 21,
+        listId: 10,
+        catalogId: 7,
+        customName: 'Rice',
+        quantity: 2.0,
+        unitPrice: 80.0,
+        isPurchased: false,
+      );
+      const list = PurchaseList(
+        id: 10,
+        name: 'Weekly',
+        currencySymbol: '৳',
+        isCompleted: false,
+        purchaseItems: [existingPurchaseItem],
+      );
+
+      when(() => mockGetLists()).thenAnswer((_) async => const Right([list]));
+      when(() => mockUpdateItem(any())).thenAnswer(
+        (inv) async => Right(inv.positionalArguments.first as PurchaseItem),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () =>
+                    QuickAddToListBottomSheet.show(context, catalogItem),
+                child: const Text('Quick Add'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Quick Add'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Already in list (qty: 2 kg) — will increase to 3 kg'),
+        findsOneWidget,
+      );
+      expect(find.text('Update Quantity'), findsOneWidget);
+
+      await tester.tap(find.text('Update Quantity'));
+      await tester.pumpAndSettle();
+
+      final updated =
+          verify(() => mockUpdateItem(captureAny())).captured.single
+              as PurchaseItem;
+      expect(updated.id, 21);
+      expect(updated.quantity, 3.0);
+      verifyNever(() => mockAddItem(any()));
+    },
+  );
+
+  testWidgets(
+    'QuickAddToListBottomSheet shows inline Create List & Add when no lists exist',
+    (tester) async {
+      final mockGetLists = MockGetPurchaseListUsecase();
+      final mockAddList = MockAddPurchaseListUsecase();
+      final mockAddItem = MockAddPurchaseItemUsecase();
+      final mockEventBus = MockAppEventBus();
+      when(() => mockEventBus.fire(any())).thenReturn(null);
+
+      sl.registerSingleton<GetPurchaseListUsecase>(mockGetLists);
+      sl.registerSingleton<AddPurchaseListUsecase>(mockAddList);
+      sl.registerSingleton<AddPurchaseItemUsecase>(mockAddItem);
+      sl.registerSingleton<AppEventBus>(mockEventBus);
+
+      const catalogItem = CatalogItem(id: 9, name: 'Milk', defaultUnit: 'L');
+
+      when(() => mockGetLists()).thenAnswer((_) async => const Right([]));
+      when(() => mockAddList(any())).thenAnswer(
+        (inv) async => Right(
+          (inv.positionalArguments.first as PurchaseList).copyWith(id: 99),
+        ),
+      );
+      when(() => mockAddItem(any())).thenAnswer(
+        (inv) async => Right(
+          (inv.positionalArguments.first as PurchaseItem).copyWith(id: 101),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () =>
+                    QuickAddToListBottomSheet.show(context, catalogItem),
+                child: const Text('Quick Add'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Quick Add'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Create List & Add'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'New List Name'),
+        'Friday Market',
+      );
+      await tester.tap(find.text('Create List & Add'));
+      await tester.pumpAndSettle();
+
+      final createdList =
+          verify(() => mockAddList(captureAny())).captured.single
+              as PurchaseList;
+      expect(createdList.name, 'Friday Market');
+
+      final addedItem =
+          verify(() => mockAddItem(captureAny())).captured.single
+              as PurchaseItem;
+      expect(addedItem.listId, 99);
+      expect(addedItem.catalogId, 9);
+    },
+  );
+}

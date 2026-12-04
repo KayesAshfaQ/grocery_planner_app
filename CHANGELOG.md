@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **UX Phase 1 — High-Impact UX Bugfixes & Item Editing Ergonomics** (`#47`):
+  - Overhauled `QuantityUpdateBottomSheet` with dynamic list currency and catalog unit labels, smart unit stepping (`0.5` for weight/volume/dozen units, `1.0` default), editable decimal quantity (`>= 0.25`), clearable unit price and optional item note (`PurchaseItem.copyWith` `clearUnitPrice`/`clearNote`), and theme/semantic colors
+  - Upgraded `PurchaseListEditorPage` and `PurchaseListEditorBloc` to allow tapping purchased items for price/quantity/note edits, expand the checkbox tap target to `48×48` with accessibility `Semantics` and haptic feedback, render item notes inline, add a full-load `Retry` button, and keep loaded state intact with toast feedback on inline CRUD errors
+  - Fixed `PurchaseListFormBottomSheet` to preserve existing list currency on edit and use a decimal keyboard for Budget
+  - Fixed `CatalogItemFormBottomSheet` to read `state.allCategories` (unaffected by category search), trim name validation, and show save feedback toast
+  - Upgraded `QuickAddToListBottomSheet` to detect and merge duplicate catalog items in the target list, support smart quantity stepping, provide an inline `Create List & Add` flow when no lists exist, and add a `View List` toast action
+  - Updated `ScheduleDetailPage` to use `UserSettingsService` default currency fallback and `SpendingSummaryCards` to render range-aware week/month subtitles
+
 - **Bottom-Sheet Form Clipping, List Detail Status Actions & Purchased-Only Budget** (`#46`):
   - Added top viewport clearance inside `AppBottomSheet.form` so floating labels on the first `OutlineInputBorder` field (e.g., `List Name`) are no longer clipped
   - Added live status badge (`To Buy` / `In Progress` / `Purchased`) and AppBar `Mark Purchased` / `Move to To Buy` menu action to `PurchaseListEditorPage`, synced with `PurchaseListPage` via `AppEventBus`

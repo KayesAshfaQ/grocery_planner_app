@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grocery_planner_app/config/theme/app_theme.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
+import 'package:grocery_planner_app/core/error/exceptions.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/catalog/domain/usecases/get_catalog_items_usecase.dart';
@@ -21,8 +22,11 @@ import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/pu
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_editor_page.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_page.dart';
+import 'package:grocery_planner_app/features/purchase_list/presentation/utils/quantity_step_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/add_item_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/purchase_list_card.dart';
+import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/purchase_list_form_bottom_sheet.dart';
+import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/quantity_update_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/settings/domain/entities/user_settings.dart';
 import 'package:grocery_planner_app/features/settings/domain/usecases/get_user_settings_usecase.dart';
 import 'package:grocery_planner_app/features/settings/domain/usecases/update_default_currency_usecase.dart';
@@ -1022,4 +1026,295 @@ void main() {
       );
     },
   );
+
+  group('Phase 1 UX fixes: QuantityStepUtils, QuantityUpdateBottomSheet, Editor', () {
+    test('PurchaseItem.copyWith clears unitPrice and note when flags set', () {
+      const item = PurchaseItem(
+        id: 1,
+        listId: 10,
+        customName: 'Rice',
+        quantity: 2,
+        unitPrice: 120.0,
+        note: 'Basmati',
+        isPurchased: false,
+      );
+
+      final cleared = item.copyWith(clearUnitPrice: true, clearNote: true);
+      expect(cleared.unitPrice, isNull);
+      expect(cleared.note, isNull);
+    });
+
+    test('QuantityStepUtils steps by 0.5 for weight/volume units and formats cleanly', () {
+      expect(QuantityStepUtils.stepForUnit('kg'), 0.5);
+      expect(QuantityStepUtils.stepForUnit('L'), 0.5);
+      expect(QuantityStepUtils.stepForUnit('pcs'), 1.0);
+      expect(QuantityStepUtils.stepForUnit(null), 1.0);
+
+      expect(QuantityStepUtils.increment(1.0, 'kg'), 1.5);
+      expect(QuantityStepUtils.decrement(1.0, 'kg'), 0.5);
+      expect(QuantityStepUtils.decrement(0.5, 'kg'), 0.25);
+      expect(QuantityStepUtils.decrement(0.25, 'kg'), 0.25);
+
+      expect(QuantityStepUtils.formatQuantity(2.0), '2');
+      expect(QuantityStepUtils.formatQuantity(1.5), '1.5');
+      expect(QuantityStepUtils.formatQuantity(0.25), '0.25');
+    });
+
+    testWidgets(
+      'QuantityUpdateBottomSheet supports dynamic currency, unit stepping, decimal input, notes, and clearing price',
+      (tester) async {
+        PurchaseItem? updated;
+        const item = PurchaseItem(
+          id: 1,
+          listId: 10,
+          customName: 'Basmati Rice',
+          quantity: 1.0,
+          unitPrice: 120.0,
+          note: 'Old note',
+          isPurchased: false,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    QuantityUpdateBottomSheet.show(
+                      context,
+                      item: item,
+                      currencySymbol: '৳',
+                      unit: 'kg',
+                      onUpdate: (next) => updated = next,
+                    );
+                  },
+                  child: const Text('Edit Item'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Edit Item'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Current: 1 kg'), findsOneWidget);
+        expect(find.text('Unit Price (৳ / kg)'), findsOneWidget);
+        expect(find.text('Previous Unit Price: ৳120.00'), findsOneWidget);
+        expect(find.text('Total: ৳120.00'), findsOneWidget);
+
+        // Tap + to step by 0.5 kg -> 1.5
+        await tester.tap(find.byIcon(Icons.add_rounded));
+        await tester.pumpAndSettle();
+        expect(find.text('Total: ৳180.00'), findsOneWidget);
+
+        // Clear unit price and note
+        await tester.tap(find.byTooltip('Clear price'));
+        await tester.tap(find.byTooltip('Clear note'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Update'));
+        await tester.pumpAndSettle();
+
+        expect(updated, isNotNull);
+        expect(updated!.quantity, 1.5);
+        expect(updated!.unitPrice, isNull);
+        expect(updated!.note, isNull);
+      },
+    );
+
+    testWidgets(
+      'PurchaseListEditorPage allows tapping purchased items, renders notes, has 48px checkbox hit area, and shows Retry on load error',
+      (tester) async {
+        final mockGetList = MockGetPurchaseListUsecase();
+        final mockGetCategories = MockGetCategoriesUsecase();
+        final mockGetCatalogs = MockGetCatalogItemsUsecase();
+        final mockAddItem = MockAddPurchaseItemUsecase();
+        final mockUpdateItem = MockUpdatePurchaseItemUsecase();
+        final mockUpdateList = MockUpdatePurchaseListUsecase();
+        final mockRemoveItem = MockRemovePurchaseItemUsecase();
+        final mockEventBus = MockAppEventBus();
+        final controller = StreamController<AppEvent>.broadcast();
+        addTearDown(controller.close);
+        when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
+        when(() => mockEventBus.fire(any())).thenReturn(null);
+
+        final mockGetSettings = MockGetUserSettingsUsecase();
+        final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
+        when(() => mockGetSettings())
+            .thenAnswer((_) async => Right(UserSettings.defaults()));
+        final settingsService = UserSettingsService(
+          getUserSettingsUsecase: mockGetSettings,
+          updateDefaultCurrencyUsecase: mockUpdateCurrency,
+        );
+        await settingsService.initialize();
+        sl.registerSingleton<UserSettingsService>(settingsService);
+
+        const purchasedItem = PurchaseItem(
+          id: 1,
+          listId: 10,
+          catalogId: 50,
+          customName: 'Milk',
+          quantity: 1.5,
+          unitPrice: 90.0,
+          note: 'Full cream',
+          isPurchased: true,
+        );
+        const list = PurchaseList(
+          id: 10,
+          name: 'Daily',
+          currencySymbol: '৳',
+          isCompleted: true,
+          purchaseItems: [purchasedItem],
+        );
+
+        var loadCount = 0;
+        when(() => mockGetList.byId(10)).thenAnswer((_) async {
+          loadCount++;
+          if (loadCount == 1) {
+            return const Left(CacheException(message: 'DB busy'));
+          }
+          return const Right(list);
+        });
+        when(() => mockGetCategories())
+            .thenAnswer((_) async => const Right(<Category>[]));
+        when(() => mockGetCatalogs()).thenAnswer(
+          (_) async => const Right([
+            CatalogItem(id: 50, name: 'Milk', defaultUnit: 'L'),
+          ]),
+        );
+
+        final editorBloc = PurchaseListEditorBloc(
+          getPurchaseListUsecase: mockGetList,
+          getCategoriesUsecase: mockGetCategories,
+          getCatalogItemsUsecase: mockGetCatalogs,
+          addPurchaseItemUsecase: mockAddItem,
+          updatePurchaseItemUsecase: mockUpdateItem,
+          updatePurchaseListUsecase: mockUpdateList,
+          removePurchaseItemUsecase: mockRemoveItem,
+          eventBus: mockEventBus,
+        )..add(const LoadInitialDataEvent(id: 10));
+        addTearDown(editorBloc.close);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: BlocProvider<PurchaseListEditorBloc>.value(
+              value: editorBloc,
+              child: const PurchaseListEditorPage(listId: 10),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Retry button shown on initial load failure
+        expect(find.text('Retry'), findsOneWidget);
+        await tester.tap(find.text('Retry'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Milk'), findsOneWidget);
+        expect(find.text('Full cream'), findsOneWidget);
+        expect(find.text('1.5 L'), findsOneWidget);
+
+        // Verify 48x48 checkbox semantics hit target
+        final checkboxSemantics = find.bySemanticsLabel(
+          'Mark Milk as unpurchased',
+        );
+        expect(checkboxSemantics, findsOneWidget);
+        expect(
+          tester.getSize(checkboxSemantics).width,
+          greaterThanOrEqualTo(48),
+        );
+        expect(
+          tester.getSize(checkboxSemantics).height,
+          greaterThanOrEqualTo(48),
+        );
+
+        // Tapping a purchased item opens QuantityUpdateBottomSheet with list currency & unit
+        await tester.tap(find.text('Milk'));
+        await tester.pumpAndSettle();
+        expect(find.text('Update Item'), findsOneWidget);
+        expect(find.text('Unit Price (৳ / L)'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'PurchaseListFormBottomSheet preserves existing currency symbol on edit',
+      (tester) async {
+        final mockGetList = MockGetPurchaseListUsecase();
+        final mockAddList = MockAddPurchaseListUsecase();
+        final mockRemoveList = MockRemovePurchaseListUsecase();
+        final mockUpdateList = MockUpdatePurchaseListUsecase();
+        final mockEventBus = MockAppEventBus();
+        final controller = StreamController<AppEvent>.broadcast();
+        addTearDown(controller.close);
+        when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
+        when(() => mockEventBus.fire(any())).thenReturn(null);
+
+        final mockGetSettings = MockGetUserSettingsUsecase();
+        final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
+        when(() => mockGetSettings()).thenAnswer(
+          (_) async =>
+              Right(UserSettings.defaults().copyWith(defaultCurrency: '€')),
+        );
+        final settingsService = UserSettingsService(
+          getUserSettingsUsecase: mockGetSettings,
+          updateDefaultCurrencyUsecase: mockUpdateCurrency,
+        );
+        await settingsService.initialize();
+        sl.registerSingleton<UserSettingsService>(settingsService);
+
+        when(() => mockGetList()).thenAnswer((_) async => const Right([]));
+        when(() => mockUpdateList(any())).thenAnswer(
+          (inv) async => Right(inv.positionalArguments.first as PurchaseList),
+        );
+
+        final bloc = PurchaseListBloc(
+          getAllPurchaseListUseCase: mockGetList,
+          addPurchaseListUsecase: mockAddList,
+          removePurchaseListUsecase: mockRemoveList,
+          updatePurchaseListUsecase: mockUpdateList,
+          eventBus: mockEventBus,
+        );
+        addTearDown(bloc.close);
+
+        const existing = PurchaseList(
+          id: 5,
+          name: 'Dhaka Trip',
+          currencySymbol: '৳',
+          budget: 500,
+          isCompleted: false,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: BlocProvider<PurchaseListBloc>.value(
+              value: bloc,
+              child: Scaffold(
+                body: Builder(
+                  builder: (context) => ElevatedButton(
+                    onPressed: () =>
+                        PurchaseListFormBottomSheet.showEdit(context, existing),
+                    child: const Text('Edit List'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Edit List'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('SAVE'));
+        await tester.pumpAndSettle();
+
+        final captured =
+            verify(() => mockUpdateList(captureAny())).captured.single
+                as PurchaseList;
+        expect(captured.currencySymbol, '৳');
+      },
+    );
+  });
 }

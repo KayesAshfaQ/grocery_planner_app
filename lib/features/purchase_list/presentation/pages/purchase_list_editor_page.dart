@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/update_purchase_list_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
+import 'package:grocery_planner_app/features/purchase_list/presentation/utils/quantity_step_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/add_item_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/quantity_update_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
@@ -25,7 +27,9 @@ import 'package:intl/intl.dart';
 /// Page for viewing and editing items in a [PurchaseList] with category
 /// grouping, swipe-to-purchase/delete, and inline quantity steppers.
 class PurchaseListEditorPage extends StatefulWidget {
-  const PurchaseListEditorPage({super.key});
+  final int? listId;
+
+  const PurchaseListEditorPage({super.key, this.listId});
 
   /// Route path for this page (relative to parent)
   static const String routePath = 'editor';
@@ -35,7 +39,7 @@ class PurchaseListEditorPage extends StatefulWidget {
     return BlocProvider(
       create: (_) =>
           sl<PurchaseListEditorBloc>()..add(LoadInitialDataEvent(id: id)),
-      child: const PurchaseListEditorPage(),
+      child: PurchaseListEditorPage(listId: id),
     );
   }
 
@@ -44,14 +48,32 @@ class PurchaseListEditorPage extends StatefulWidget {
 }
 
 class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
+  String _resolveCurrency(PurchaseList? list) {
+    final explicit = list?.currencySymbol?.trim();
+    if (explicit != null && explicit.isNotEmpty) {
+      return explicit;
+    }
+    if (sl.isRegistered<UserSettingsService>()) {
+      return UserSettingsService.instance.defaultCurrency;
+    }
+    return '\$';
+  }
+
   void _showAddItemBottomSheet(BuildContext context, int listId) {
     AddItemBottomSheet.show(context, listId: listId);
   }
 
-  void _showQuantityUpdateBottomSheet(BuildContext context, PurchaseItem item) {
+  void _showQuantityUpdateBottomSheet(
+    BuildContext context,
+    PurchaseItem item, {
+    required String currencySymbol,
+    String? unit,
+  }) {
     QuantityUpdateBottomSheet.show(
       context,
       item: item,
+      currencySymbol: currencySymbol,
+      unit: unit,
       onUpdate: (updatedItem) {
         context.read<PurchaseListEditorBloc>().add(
           UpdatePurchaseItemEvent(item: updatedItem),
@@ -61,6 +83,7 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
   }
 
   void _togglePurchased(BuildContext context, PurchaseItem item) {
+    HapticFeedback.selectionClick();
     final nextPurchased = !item.isPurchased;
     final updatedItem = item.copyWith(
       isPurchased: nextPurchased,
@@ -72,9 +95,17 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
     );
   }
 
-  void _stepQuantity(BuildContext context, PurchaseItem item, double delta) {
-    final nextQuantity = (item.quantity + delta).clamp(0.5, 9999.0);
+  void _stepQuantity(
+    BuildContext context,
+    PurchaseItem item,
+    String? unit,
+    bool isIncrement,
+  ) {
+    final nextQuantity = isIncrement
+        ? QuantityStepUtils.increment(item.quantity, unit)
+        : QuantityStepUtils.decrement(item.quantity, unit);
     if (nextQuantity == item.quantity) return;
+    HapticFeedback.selectionClick();
     context.read<PurchaseListEditorBloc>().add(
       UpdatePurchaseItemEvent(item: item.copyWith(quantity: nextQuantity)),
     );
@@ -146,40 +177,48 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
       listener: (context, state) {
         if (state is PurchaseListEditorErrorState) {
           AppToast.showError(context, state.message);
-        } else if (state is PurchaseListEditorLoadedState &&
-            state.justAutoCompleted) {
-          final editorBloc = context.read<PurchaseListEditorBloc>();
-          final completedList = state.purchaseList;
-          AppToast.showCustom(
-            context,
-            'All items purchased — list marked as Purchased',
-            backgroundColor: context.semanticColors.success,
-            icon: Icons.check_circle_rounded,
-            duration: const Duration(seconds: 4),
-            actionLabel: 'Cancel',
-            onAction: () {
-              if (mounted && !editorBloc.isClosed) {
-                editorBloc.add(
-                  const SetPurchaseListCompletionEvent(isCompleted: false),
-                );
-              } else if (completedList != null &&
-                  sl.isRegistered<UpdatePurchaseListUsecase>()) {
-                unawaited(
-                  sl<UpdatePurchaseListUsecase>()(
-                    completedList.copyWith(isCompleted: false),
-                  ).then((_) {
-                    if (sl.isRegistered<AppEventBus>()) {
-                      sl<AppEventBus>().fire(
-                        const SetPurchaseListCompletionEvent(
-                          isCompleted: false,
-                        ),
-                      );
-                    }
-                  }),
-                );
-              }
-            },
-          );
+        } else if (state is PurchaseListEditorLoadedState) {
+          if (state.feedbackMessage != null) {
+            if (state.isErrorFeedback) {
+              AppToast.showError(context, state.feedbackMessage!);
+            } else {
+              AppToast.showSuccess(context, state.feedbackMessage!);
+            }
+          }
+          if (state.justAutoCompleted) {
+            final editorBloc = context.read<PurchaseListEditorBloc>();
+            final completedList = state.purchaseList;
+            AppToast.showCustom(
+              context,
+              'All items purchased — list marked as Purchased',
+              backgroundColor: context.semanticColors.success,
+              icon: Icons.check_circle_rounded,
+              duration: const Duration(seconds: 4),
+              actionLabel: 'Cancel',
+              onAction: () {
+                if (mounted && !editorBloc.isClosed) {
+                  editorBloc.add(
+                    const SetPurchaseListCompletionEvent(isCompleted: false),
+                  );
+                } else if (completedList != null &&
+                    sl.isRegistered<UpdatePurchaseListUsecase>()) {
+                  unawaited(
+                    sl<UpdatePurchaseListUsecase>()(
+                      completedList.copyWith(isCompleted: false),
+                    ).then((_) {
+                      if (sl.isRegistered<AppEventBus>()) {
+                        sl<AppEventBus>().fire(
+                          const SetPurchaseListCompletionEvent(
+                            isCompleted: false,
+                          ),
+                        );
+                      }
+                    }),
+                  );
+                }
+              },
+            );
+          }
         }
       },
       builder: (context, state) {
@@ -265,8 +304,44 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
       return _buildLoadedBody(context, state, purchaseList);
     }
 
-    return const Center(
-      child: Text('Failed to load shopping list. Please try again.'),
+    final theme = Theme.of(context);
+    final errorMessage = state is PurchaseListEditorErrorState
+        ? state.message
+        : 'Failed to load shopping list. Please try again.';
+    final retryId = widget.listId;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline_rounded,
+              size: 56,
+              color: theme.colorScheme.error,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              errorMessage,
+              style: theme.textTheme.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
+            if (retryId != null) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () {
+                  context.read<PurchaseListEditorBloc>().add(
+                    LoadInitialDataEvent(id: retryId),
+                  );
+                },
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Retry'),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -374,19 +449,23 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final entry = group.items[index];
+                  final resolvedCurrency = _resolveCurrency(purchaseList);
                   return _PurchaseChecklistTile(
                     item: entry.item,
                     unit: entry.unit,
-                    currencySymbol:
-                        purchaseList.currencySymbol?.trim().isNotEmpty == true
-                        ? purchaseList.currencySymbol!
-                        : UserSettingsService.instance.defaultCurrency,
+                    currencySymbol: resolvedCurrency,
                     onTogglePurchased: () =>
                         _togglePurchased(context, entry.item),
-                    onTap: () =>
-                        _showQuantityUpdateBottomSheet(context, entry.item),
-                    onIncrement: () => _stepQuantity(context, entry.item, 1),
-                    onDecrement: () => _stepQuantity(context, entry.item, -1),
+                    onTap: () => _showQuantityUpdateBottomSheet(
+                      context,
+                      entry.item,
+                      currencySymbol: resolvedCurrency,
+                      unit: entry.unit,
+                    ),
+                    onIncrement: () =>
+                        _stepQuantity(context, entry.item, entry.unit, true),
+                    onDecrement: () =>
+                        _stepQuantity(context, entry.item, entry.unit, false),
                     onDelete: () => _removeItemWithUndo(context, entry.item),
                   );
                 },
@@ -648,10 +727,10 @@ class _PurchaseChecklistTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final semantic = context.semanticColors;
-    final formattedQty = item.quantity == item.quantity.roundToDouble()
-        ? item.quantity.toInt().toString()
-        : item.quantity.toStringAsFixed(1);
+    final formattedQty = QuantityStepUtils.formatQuantity(item.quantity);
     final unitSuffix = unit?.trim().isNotEmpty == true ? ' $unit' : '';
+    final canDecrement = item.quantity > QuantityStepUtils.minQuantity;
+    final note = item.note?.trim();
 
     return Dismissible(
       key: ValueKey('purchase_item_${item.id ?? item.hashCode}'),
@@ -715,39 +794,53 @@ class _PurchaseChecklistTile extends StatelessWidget {
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: item.isPurchased ? null : onTap,
+          onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.fromLTRB(4, 6, 12, 6),
             child: Row(
               children: [
-                GestureDetector(
-                  onTap: onTogglePurchased,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: item.isPurchased
-                            ? semantic.success
-                            : theme.colorScheme.outline,
-                        width: 2,
+                Semantics(
+                  label: item.isPurchased
+                      ? 'Mark ${item.customName ?? 'item'} as unpurchased'
+                      : 'Mark ${item.customName ?? 'item'} as purchased',
+                  checked: item.isPurchased,
+                  button: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onTogglePurchased,
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Center(
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: item.isPurchased
+                                  ? semantic.success
+                                  : theme.colorScheme.outline,
+                              width: 2,
+                            ),
+                            color: item.isPurchased
+                                ? semantic.success
+                                : Colors.transparent,
+                          ),
+                          child: item.isPurchased
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  color: semantic.onSuccess,
+                                  size: 16,
+                                )
+                              : null,
+                        ),
                       ),
-                      color: item.isPurchased
-                          ? semantic.success
-                          : Colors.transparent,
                     ),
-                    child: item.isPurchased
-                        ? Icon(
-                            Icons.check_rounded,
-                            color: semantic.onSuccess,
-                            size: 16,
-                          )
-                        : null,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 4),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -774,6 +867,18 @@ class _PurchaseChecklistTile extends StatelessWidget {
                           color: semantic.subtleText,
                         ),
                       ),
+                      if (note != null && note.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          note,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: semantic.subtleText,
+                            fontStyle: FontStyle.italic,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -790,13 +895,13 @@ class _PurchaseChecklistTile extends StatelessWidget {
                       children: [
                         InkWell(
                           borderRadius: BorderRadius.circular(20),
-                          onTap: item.quantity > 1 ? onDecrement : null,
+                          onTap: canDecrement ? onDecrement : null,
                           child: Padding(
                             padding: const EdgeInsets.all(6),
                             child: Icon(
                               Icons.remove_rounded,
                               size: 16,
-                              color: item.quantity > 1
+                              color: canDecrement
                                   ? theme.colorScheme.onSurface
                                   : semantic.subtleText.withValues(alpha: 0.4),
                             ),

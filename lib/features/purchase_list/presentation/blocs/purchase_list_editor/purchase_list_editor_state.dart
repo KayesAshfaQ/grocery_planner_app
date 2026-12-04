@@ -35,6 +35,12 @@ class PurchaseListEditorLoadedState extends PurchaseListEditorState {
   /// One-shot flag set when all items transition to purchased
   final bool justAutoCompleted;
 
+  /// One-shot feedback message for inline operations without leaving loaded state
+  final String? feedbackMessage;
+
+  /// Whether [feedbackMessage] represents an error
+  final bool isErrorFeedback;
+
   /// Creates a new state with loaded editor data
   const PurchaseListEditorLoadedState({
     this.purchaseList,
@@ -43,6 +49,8 @@ class PurchaseListEditorLoadedState extends PurchaseListEditorState {
     this.selectedCategory,
     this.selectedCatalogItem,
     this.justAutoCompleted = false,
+    this.feedbackMessage,
+    this.isErrorFeedback = false,
   });
 
   /// Creates a copy of this state with the given fields replaced
@@ -53,6 +61,9 @@ class PurchaseListEditorLoadedState extends PurchaseListEditorState {
     CatalogItem? selectedCatalogItem,
     PurchaseList? purchaseList,
     bool justAutoCompleted = false,
+    String? feedbackMessage,
+    bool isErrorFeedback = false,
+    bool clearFeedback = false,
   }) {
     return PurchaseListEditorLoadedState(
       purchaseList: purchaseList ?? this.purchaseList,
@@ -61,6 +72,10 @@ class PurchaseListEditorLoadedState extends PurchaseListEditorState {
       selectedCategory: selectedCategory ?? this.selectedCategory,
       selectedCatalogItem: selectedCatalogItem ?? this.selectedCatalogItem,
       justAutoCompleted: justAutoCompleted,
+      feedbackMessage: clearFeedback
+          ? null
+          : (feedbackMessage ?? this.feedbackMessage),
+      isErrorFeedback: clearFeedback ? false : isErrorFeedback,
     );
   }
 
@@ -72,6 +87,8 @@ class PurchaseListEditorLoadedState extends PurchaseListEditorState {
     selectedCategory,
     selectedCatalogItem,
     justAutoCompleted,
+    feedbackMessage,
+    isErrorFeedback,
   ];
 }
 

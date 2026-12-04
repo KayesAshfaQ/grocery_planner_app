@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_kpi_card.dart';
 import 'package:intl/intl.dart';
@@ -34,6 +35,14 @@ class SpendingSummaryCards extends StatelessWidget {
               : 'On track')
         : null;
 
+    final now = DateTime.now();
+    final isCurrentPeriod = report.period == ReportPeriod.weekly
+        ? report.rangeStart == now.startOfWeek
+        : report.rangeStart == now.startOfMonth;
+    final periodSubtitle = report.period == ReportPeriod.weekly
+        ? (isCurrentPeriod ? 'This week' : 'Selected week')
+        : (isCurrentPeriod ? 'This month' : 'Selected month');
+
     return Column(
       children: [
         IntrinsicHeight(
@@ -46,9 +55,7 @@ class SpendingSummaryCards extends StatelessWidget {
                   iconColor: theme.colorScheme.primary,
                   label: 'Total Spent',
                   value: currencyFormat.format(report.totalSpent),
-                  subtitle: report.period == ReportPeriod.weekly
-                      ? 'This week'
-                      : 'This month',
+                  subtitle: periodSubtitle,
                 ),
               ),
               const SizedBox(width: 12),
