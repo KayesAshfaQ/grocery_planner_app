@@ -1046,20 +1046,39 @@ void main() {
       expect(cleared.note, isNull);
     });
 
-    test('QuantityStepUtils steps by 0.5 for weight/volume units and formats cleanly', () {
+    test('QuantityStepUtils steps cleanly for fractional and countable units and parses fractions', () {
+      expect(QuantityStepUtils.isFractionalUnit('kg'), isTrue);
+      expect(QuantityStepUtils.isFractionalUnit('L'), isTrue);
+      expect(QuantityStepUtils.isFractionalUnit('pcs'), isFalse);
+      expect(QuantityStepUtils.stepperMinForUnit('kg'), 0.25);
+      expect(QuantityStepUtils.stepperMinForUnit('pcs'), 1.0);
+
       expect(QuantityStepUtils.stepForUnit('kg'), 0.5);
       expect(QuantityStepUtils.stepForUnit('L'), 0.5);
       expect(QuantityStepUtils.stepForUnit('pcs'), 1.0);
       expect(QuantityStepUtils.stepForUnit(null), 1.0);
 
       expect(QuantityStepUtils.increment(1.0, 'kg'), 1.5);
+      expect(QuantityStepUtils.increment(0.25, 'kg'), 0.5);
       expect(QuantityStepUtils.decrement(1.0, 'kg'), 0.5);
       expect(QuantityStepUtils.decrement(0.5, 'kg'), 0.25);
       expect(QuantityStepUtils.decrement(0.25, 'kg'), 0.25);
+      expect(QuantityStepUtils.decrement(1.0, 'pcs'), 1.0);
 
       expect(QuantityStepUtils.formatQuantity(2.0), '2');
       expect(QuantityStepUtils.formatQuantity(1.5), '1.5');
       expect(QuantityStepUtils.formatQuantity(0.25), '0.25');
+      expect(QuantityStepUtils.formatQuantity(0.125), '0.125');
+
+      expect(QuantityStepUtils.tryParseQuantity('0.1'), 0.1);
+      expect(QuantityStepUtils.tryParseQuantity('0.125'), 0.125);
+      expect(QuantityStepUtils.tryParseQuantity('.5'), 0.5);
+      expect(QuantityStepUtils.tryParseQuantity('1/2'), 0.5);
+      expect(QuantityStepUtils.tryParseQuantity('3/4'), 0.75);
+      expect(QuantityStepUtils.tryParseQuantity('1 1/2'), 1.5);
+      expect(QuantityStepUtils.tryParseQuantity('0'), isNull);
+      expect(QuantityStepUtils.tryParseQuantity('1/0'), isNull);
+      expect(QuantityStepUtils.tryParseQuantity(''), isNull);
     });
 
     testWidgets(
@@ -1104,15 +1123,20 @@ void main() {
         expect(find.text('Current: 1 kg'), findsOneWidget);
         expect(find.text('Unit Price (৳ / kg)'), findsOneWidget);
         expect(find.text('Previous Unit Price: ৳120.00'), findsOneWidget);
-        expect(find.text('Total: ৳120.00'), findsOneWidget);
+        expect(find.text('Total'), findsOneWidget);
+        expect(find.text('৳120.00'), findsOneWidget);
+        expect(find.text('1 kg × ৳120.00 / kg'), findsOneWidget);
 
         // Tap + to step by 0.5 kg -> 1.5
         await tester.tap(find.byIcon(Icons.add_rounded));
         await tester.pumpAndSettle();
-        expect(find.text('Total: ৳180.00'), findsOneWidget);
+        expect(find.text('৳180.00'), findsOneWidget);
+        expect(find.text('1.5 kg × ৳120.00 / kg'), findsOneWidget);
 
-        // Clear unit price and note
+        // Clear price and note
         await tester.tap(find.byTooltip('Clear price'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byTooltip('Clear note'));
         await tester.tap(find.byTooltip('Clear note'));
         await tester.pumpAndSettle();
 
@@ -1241,31 +1265,61 @@ void main() {
       },
     );
 
-    test(
-      'PriceInputUtils derives unit price cleanly and guards invalid inputs',
-      () {
-        expect(PriceInputUtils.unitPriceFromTotal(500, 5), 100.0);
-        expect(PriceInputUtils.unitPriceFromTotal(100, 3), 33.3333);
-        expect(PriceInputUtils.unitPriceFromTotal(0, 5), isNull);
-        expect(PriceInputUtils.unitPriceFromTotal(500, 0), isNull);
-        expect(PriceInputUtils.unitPriceFromTotal(-10, 2), isNull);
-        expect(PriceInputUtils.totalPriceFromUnit(100, 5), 500.0);
-        expect(
-          PriceInputUtils.shouldOfferTotalPriceMode(
-            typedPrice: 500,
-            quantity: 5,
-          ),
-          isTrue,
-        );
-        expect(
-          PriceInputUtils.shouldOfferTotalPriceMode(
-            typedPrice: 500,
-            quantity: 1,
-          ),
-          isFalse,
-        );
-      },
-    );
+    test('PriceInputUtils derives unit price cleanly, parses fractions, rounds totals, and calculates discounts', () {
+      expect(PriceInputUtils.unitPriceFromTotal(500, 5), 100.0);
+      expect(PriceInputUtils.unitPriceFromTotal(100, 3), 33.3333);
+      expect(PriceInputUtils.unitPriceFromTotal(150, 0.5), 300.0);
+      expect(PriceInputUtils.unitPriceFromTotal(50, 0.125), 400.0);
+      expect(PriceInputUtils.unitPriceFromTotal(0, 5), isNull);
+      expect(PriceInputUtils.unitPriceFromTotal(500, 0), isNull);
+      expect(PriceInputUtils.unitPriceFromTotal(-10, 2), isNull);
+      expect(PriceInputUtils.totalPriceFromUnit(100, 5), 500.0);
+      expect(PriceInputUtils.totalPriceFromUnit(33.3333, 3), 100.0);
+      expect(PriceInputUtils.tryParsePrice('12.50'), 12.5);
+      expect(PriceInputUtils.tryParsePrice('100/3'), 33.3333);
+      expect(PriceInputUtils.tryParsePrice('0'), isNull);
+      expect(PriceInputUtils.formatDisplayInput(120.0), '120');
+      expect(PriceInputUtils.formatDisplayInput(12.5), '12.5');
+      expect(PriceInputUtils.formatDisplayInput(33.3333), '33.33');
+
+      final unitHalf = PriceInputUtils.calculateBreakdown(
+        mode: PriceInputMode.unit,
+        inputPrice: 1000,
+        quantity: 0.5,
+        discountType: DiscountType.percent,
+        discountValue: 10,
+      )!;
+      expect(unitHalf.subtotal, 500.0);
+      expect(unitHalf.discountAmount, 50.0);
+      expect(unitHalf.finalTotal, 450.0);
+      expect(unitHalf.effectiveUnitPrice, 900.0);
+
+      final totalHalf = PriceInputUtils.calculateBreakdown(
+        mode: PriceInputMode.total,
+        inputPrice: 500,
+        quantity: 0.5,
+        discountType: DiscountType.flat,
+        discountValue: 50,
+      )!;
+      expect(totalHalf.rawUnitPrice, 1000.0);
+      expect(totalHalf.finalTotal, 450.0);
+      expect(totalHalf.effectiveUnitPrice, 900.0);
+
+      final total1000Half = PriceInputUtils.calculateBreakdown(
+        mode: PriceInputMode.total,
+        inputPrice: 1000,
+        quantity: 0.5,
+      )!;
+      expect(total1000Half.effectiveUnitPrice, 2000.0);
+
+      final repeating = PriceInputUtils.calculateBreakdown(
+        mode: PriceInputMode.unit,
+        inputPrice: 33.3333,
+        quantity: 3,
+      )!;
+      expect(repeating.finalTotal, 100.0);
+      expect(repeating.effectiveUnitPrice, 33.3333);
+    });
 
     testWidgets(
       'PurchaseListEditorPage shows CircularProgressIndicator (not error) on initial state and displays line total + unit rate on tiles',
@@ -1352,14 +1406,14 @@ void main() {
     );
 
     testWidgets(
-      'QuantityUpdateBottomSheet offers Total Price hint when qty != 1, updates live, toggles back, and saves derived unitPrice',
+      'QuantityUpdateBottomSheet supports single-input Unit/Total toggle, fractional inputs, and collapsible discount without fraction chip row',
       (tester) async {
         PurchaseItem? updated;
         const item = PurchaseItem(
           id: 1,
           listId: 10,
           customName: 'Mustard Oil',
-          quantity: 5.0,
+          quantity: 1.0,
           isPurchased: false,
         );
 
@@ -1388,52 +1442,151 @@ void main() {
         await tester.tap(find.text('Edit Oil'));
         await tester.pumpAndSettle();
 
-        // Enter 500 while in Unit Price mode
+        // Fraction chips (¼, ½, ¾) are not shown
+        expect(find.text('¼'), findsNothing);
+        expect(find.text('½'), findsNothing);
+        expect(find.text('¾'), findsNothing);
+
+        // Type fractional quantity 0.5 into Quantity (L)
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Quantity (L)'),
+          '0.5',
+        );
+        await tester.pumpAndSettle();
+
+        // In Unit Price mode, enter 1000 -> Total multiplies to ৳500.00
         await tester.enterText(
           find.widgetWithText(TextFormField, 'Unit Price (৳ / L)'),
-          '500',
+          '1000',
         );
         await tester.pumpAndSettle();
+        expect(find.text('Total'), findsOneWidget);
+        expect(find.text('৳500.00'), findsOneWidget);
+        expect(find.text('0.5 L × ৳1,000.00 / L'), findsOneWidget);
 
+        // Switch to Total Price mode -> converts to 500 and displays Per L ৳1,000.00 / L
+        await tester.tap(find.text('Total Price'));
+        await tester.pumpAndSettle();
+        final totalField = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Total Price (৳)'),
+        );
+        expect(totalField.controller?.text, '500');
+        expect(find.text('Per L'), findsOneWidget);
+        expect(find.text('৳1,000.00 / L'), findsOneWidget);
+
+        // Enter 1000 in Total Price for 0.5 L -> Per L = ৳2,000.00 / L
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Total Price (৳)'),
+          '1000',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('৳2,000.00 / L'), findsOneWidget);
+
+        // Expand discount, switch to %, and enter 10% -> final 900, Per L = ৳1,800.00 / L
+        await tester.tap(find.text('Add Discount'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('%'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Discount (%)'),
+          '10',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('৳1,800.00 / L'), findsOneWidget);
         expect(
-          find.textContaining('Entered ৳500.00 as total?'),
+          find.text('Total: ৳900.00 for 0.5 L (after −৳100.00 off)'),
           findsOneWidget,
         );
-        expect(find.textContaining('৳100.00 / L'), findsOneWidget);
 
-        // Tap hint to switch to Total Price mode
-        await tester.tap(find.textContaining('Entered ৳500.00 as total?'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Total Price (৳)'), findsOneWidget);
-        expect(find.text('Unit Price: ৳100.00 / L'), findsOneWidget);
-
-        // Decrease quantity by 0.5 L -> 4.5 L and verify live recalculation
-        await tester.tap(find.byIcon(Icons.remove_rounded));
-        await tester.pumpAndSettle();
-        expect(find.text('Unit Price: ৳111.11 / L'), findsOneWidget);
-
-        // Increase back to 5 L and test toggling back to Unit Price mode
-        await tester.tap(find.byIcon(Icons.add_rounded));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Use Unit'));
-        await tester.pumpAndSettle();
-        expect(find.text('Unit Price (৳ / L)'), findsOneWidget);
-
-        // Switch back to Total Price mode and save
-        await tester.tap(find.textContaining('Entered ৳500.00 as total?'));
-        await tester.pumpAndSettle();
         await tester.tap(find.text('Update'));
         await tester.pumpAndSettle();
 
         expect(updated, isNotNull);
-        expect(updated!.quantity, 5.0);
-        expect(updated!.unitPrice, 100.0);
+        expect(updated!.quantity, 0.5);
+        expect(updated!.unitPrice, 1800.0);
       },
     );
 
     testWidgets(
-      'PurchaseListCard renders two AppProgressBar tiles and fits 360px viewport without overflow',
+      'QuantityUpdateBottomSheet preserves 4-decimal repeating precision on reopen and supports sub-0.25 & slash-fraction quantities',
+      (tester) async {
+        PurchaseItem? updated;
+        const repeatingItem = PurchaseItem(
+          id: 2,
+          listId: 10,
+          customName: 'Saffron',
+          quantity: 3.0,
+          unitPrice: 33.3333,
+          isPurchased: false,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    QuantityUpdateBottomSheet.show(
+                      context,
+                      item: repeatingItem,
+                      currencySymbol: '৳',
+                      unit: 'pcs',
+                      onUpdate: (next) => updated = next,
+                    );
+                  },
+                  child: const Text('Edit Saffron'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Edit Saffron'));
+        await tester.pumpAndSettle();
+
+        final unitField = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Unit Price (৳ / pcs)'),
+        );
+        expect(unitField.controller?.text, '33.33');
+        expect(find.text('৳100.00'), findsOneWidget);
+
+        // Edit only note and save -> exact 33.3333 unitPrice preserved
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Note (Optional)'),
+          'Premium grade',
+        );
+        await tester.tap(find.text('Update'));
+        await tester.pumpAndSettle();
+
+        expect(updated, isNotNull);
+        expect(updated!.unitPrice, 33.3333);
+        expect(updated!.note, 'Premium grade');
+
+        // Reopen, enter sub-0.25 quantity (0.125), switch to Total Price, enter 50 -> unitPrice 400
+        await tester.tap(find.text('Edit Saffron'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Quantity (pcs)'),
+          '0.125',
+        );
+        await tester.tap(find.text('Total Price'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Total Price (৳)'),
+          '50',
+        );
+        await tester.tap(find.text('Update'));
+        await tester.pumpAndSettle();
+
+        expect(updated!.quantity, 0.125);
+        expect(updated!.unitPrice, 400.0);
+      },
+    );
+
+    testWidgets(
+      'PurchaseListCard uses single-surface layout without nested bordered tiles and fits 360px viewport cleanly',
       (tester) async {
         tester.view.physicalSize = const Size(360, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -1453,7 +1606,7 @@ void main() {
 
         const budgetedList = PurchaseList(
           id: 1,
-          name: 'Monthly Groceries',
+          name: 'dec',
           budget: 5500.0,
           currencySymbol: '৳',
           isCompleted: false,
@@ -1464,7 +1617,7 @@ void main() {
               listId: 1,
               customName: 'Mustard Oil',
               quantity: 5,
-              unitPrice: 100,
+              unitPrice: 530,
               isPurchased: true,
             ),
             PurchaseItem(
@@ -1508,6 +1661,9 @@ void main() {
         expect(tester.takeException(), isNull);
         // 2 bars on budgeted card + 1 items bar on non-budgeted card
         expect(find.byType(AppProgressBar), findsNWidgets(3));
+        expect(find.text('৳2,650.00'), findsOneWidget);
+        expect(find.text('of ৳5,500.00'), findsOneWidget);
+        expect(find.text('48% used'), findsOneWidget);
         expect(find.text('1/2'), findsOneWidget);
         expect(find.text('No budget set'), findsOneWidget);
       },

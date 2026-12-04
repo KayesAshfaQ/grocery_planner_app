@@ -3,15 +3,16 @@ import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
-import 'package:grocery_planner_app/features/purchase_list/presentation/utils/price_input_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/quantity_step_utils.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
-import 'package:grocery_planner_app/features/shared/presentation/widgets/total_price_hint_banner.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/price_calculator_section.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Bottom sheet for updating purchase item quantity, unit price, and note.
+/// Bottom sheet for updating purchase item quantity, unit/total price,
+/// optional discount, and note.
 class QuantityUpdateBottomSheet extends StatefulWidget {
   final PurchaseItem item;
   final Function(PurchaseItem) onUpdate;
@@ -53,9 +54,8 @@ class QuantityUpdateBottomSheet extends StatefulWidget {
 class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
   final _formKey = GlobalKey<FormState>();
   late double _currentQuantity;
-  bool _isTotalPriceMode = false;
   late final TextEditingController _quantityController;
-  late final TextEditingController _priceController;
+  late final PriceCalculatorController _priceController;
   late final TextEditingController _noteController;
 
   String get _resolvedCurrency {
@@ -74,6 +74,16 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
     return (trimmed != null && trimmed.isNotEmpty) ? trimmed : null;
   }
 
+  double get _activeQuantity {
+    final parsed = QuantityStepUtils.tryParseQuantity(_quantityController.text);
+    if (parsed != null &&
+        parsed >= QuantityStepUtils.minQuantity &&
+        parsed <= QuantityStepUtils.maxQuantity) {
+      return parsed;
+    }
+    return _currentQuantity;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -81,67 +91,57 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
     _quantityController = TextEditingController(
       text: QuantityStepUtils.formatQuantity(_currentQuantity),
     );
-    _priceController = TextEditingController(
-      text: widget.item.unitPrice != null && widget.item.unitPrice! > 0
-          ? _formatEditablePrice(widget.item.unitPrice!)
-          : '',
+    _priceController = PriceCalculatorController(
+      initialUnitPrice: widget.item.unitPrice,
     );
     _noteController = TextEditingController(text: widget.item.note ?? '');
-    _priceController.addListener(_onFieldChanged);
-    _quantityController.addListener(_onQuantityTextChanged);
-  }
-
-  String _formatEditablePrice(double price) {
-    if (price == price.roundToDouble()) {
-      return price.toStringAsFixed(2);
-    }
-    return price.toStringAsFixed(2);
-  }
-
-  void _onFieldChanged() {
-    if (mounted) setState(() {});
-  }
-
-  void _onQuantityTextChanged() {
-    final parsed = double.tryParse(_quantityController.text.trim());
-    if (parsed != null &&
-        parsed >= QuantityStepUtils.minQuantity &&
-        parsed <= QuantityStepUtils.maxQuantity &&
-        parsed != _currentQuantity) {
-      setState(() {
-        _currentQuantity = parsed;
-      });
-    } else if (mounted) {
-      setState(() {});
-    }
   }
 
   @override
   void dispose() {
-    _priceController.removeListener(_onFieldChanged);
-    _quantityController.removeListener(_onQuantityTextChanged);
     _quantityController.dispose();
     _priceController.dispose();
     _noteController.dispose();
     super.dispose();
   }
 
-  void _increaseQuantity() {
-    HapticFeedback.selectionClick();
-    final next = QuantityStepUtils.increment(_currentQuantity, _resolvedUnit);
+  void _setQuantityFromControl(double next) {
+    final clamped = next.clamp(
+      QuantityStepUtils.minQuantity,
+      QuantityStepUtils.maxQuantity,
+    );
     setState(() {
-      _currentQuantity = next;
-      _quantityController.text = QuantityStepUtils.formatQuantity(next);
+      _currentQuantity = clamped;
+      _quantityController.text = QuantityStepUtils.formatQuantity(clamped);
     });
   }
 
-  void _decreaseQuantity() {
-    if (_currentQuantity <= QuantityStepUtils.minQuantity) return;
+  void _increaseQuantity() {
     HapticFeedback.selectionClick();
-    final next = QuantityStepUtils.decrement(_currentQuantity, _resolvedUnit);
+    _setQuantityFromControl(
+      QuantityStepUtils.increment(_currentQuantity, _resolvedUnit),
+    );
+  }
+
+  void _decreaseQuantity() {
+    if (_currentQuantity <=
+        QuantityStepUtils.stepperMinForUnit(_resolvedUnit)) {
+      return;
+    }
+    HapticFeedback.selectionClick();
+    _setQuantityFromControl(
+      QuantityStepUtils.decrement(_currentQuantity, _resolvedUnit),
+    );
+  }
+
+  void _onQuantityTextChanged(String text) {
+    final parsed = QuantityStepUtils.tryParseQuantity(text);
     setState(() {
-      _currentQuantity = next;
-      _quantityController.text = QuantityStepUtils.formatQuantity(next);
+      if (parsed != null &&
+          parsed >= QuantityStepUtils.minQuantity &&
+          parsed <= QuantityStepUtils.maxQuantity) {
+        _currentQuantity = parsed;
+      }
     });
   }
 
@@ -150,19 +150,26 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
       return;
     }
 
-    final parsedQuantity =
-        double.tryParse(_quantityController.text.trim()) ?? _currentQuantity;
+    final parsedQuantity = QuantityStepUtils.tryParseQuantity(
+      _quantityController.text,
+    );
+    if (parsedQuantity == null ||
+        parsedQuantity < QuantityStepUtils.minQuantity ||
+        parsedQuantity > QuantityStepUtils.maxQuantity) {
+      AppToast.showWarning(
+        context,
+        'Enter a quantity between ${QuantityStepUtils.minQuantity} and ${QuantityStepUtils.maxQuantity.toInt()}',
+      );
+      return;
+    }
+
     final clampedQuantity = parsedQuantity.clamp(
       QuantityStepUtils.minQuantity,
       QuantityStepUtils.maxQuantity,
     );
-    final trimmedPrice = _priceController.text.trim();
-    final parsedPrice = trimmedPrice.isNotEmpty
-        ? double.tryParse(trimmedPrice)
-        : null;
-    final resolvedUnitPrice = (parsedPrice != null && _isTotalPriceMode)
-        ? PriceInputUtils.unitPriceFromTotal(parsedPrice, clampedQuantity)
-        : parsedPrice;
+    final resolvedUnitPrice = _priceController.resolveUnitPriceForSave(
+      clampedQuantity,
+    );
     final trimmedNote = _noteController.text.trim();
 
     final updatedItem = widget.item.copyWith(
@@ -187,28 +194,15 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
     final currency = _resolvedCurrency;
     final unit = _resolvedUnit;
     final unitSuffix = unit != null ? ' $unit' : '';
+    final unitLabel = unit ?? 'unit';
     final currencyFormat = NumberFormat.currency(
       symbol: currency,
       decimalDigits: 2,
     );
     final step = QuantityStepUtils.stepForUnit(unit);
     final stepLabel = QuantityStepUtils.formatQuantity(step);
-    final canDecrement = _currentQuantity > QuantityStepUtils.minQuantity;
-
-    final typedQuantity =
-        double.tryParse(_quantityController.text.trim()) ?? _currentQuantity;
-    final typedPrice = double.tryParse(_priceController.text.trim());
-    final showTotalPriceHint =
-        _isTotalPriceMode ||
-        PriceInputUtils.shouldOfferTotalPriceMode(
-          typedPrice: typedPrice,
-          quantity: typedQuantity,
-        );
-    final derivedUnitPrice =
-        (typedPrice != null && typedPrice > 0 && typedQuantity > 0)
-        ? PriceInputUtils.unitPriceFromTotal(typedPrice, typedQuantity)
-        : null;
-    final unitLabel = unit ?? 'unit';
+    final activeQty = _activeQuantity;
+    final canDecrement = activeQty > QuantityStepUtils.stepperMinForUnit(unit);
 
     return AppBottomSheet(
       title: 'Update Item',
@@ -235,7 +229,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -254,11 +248,8 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                         decimal: true,
                       ),
                       textInputAction: TextInputAction.next,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d*\.?\d{0,2}'),
-                        ),
-                      ],
+                      inputFormatters: [QuantityInputFormatter()],
+                      onChanged: _onQuantityTextChanged,
                       decoration: InputDecoration(
                         labelText: unit != null
                             ? 'Quantity ($unit)'
@@ -266,7 +257,9 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                         border: const OutlineInputBorder(),
                       ),
                       validator: (value) {
-                        final parsed = double.tryParse(value?.trim() ?? '');
+                        final parsed = QuantityStepUtils.tryParseQuantity(
+                          value ?? '',
+                        );
                         if (parsed == null ||
                             parsed < QuantityStepUtils.minQuantity ||
                             parsed > QuantityStepUtils.maxQuantity) {
@@ -285,70 +278,20 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-              TextFormField(
+              const SizedBox(height: 10),
+              PriceCalculatorSection(
                 controller: _priceController,
-                decoration: InputDecoration(
-                  labelText: _isTotalPriceMode
-                      ? 'Total Price ($currency)'
-                      : (unit != null
-                            ? 'Unit Price ($currency / $unit)'
-                            : 'Unit Price ($currency)'),
-                  border: const OutlineInputBorder(),
-                  prefixText: '$currency ',
-                  hintText: 'Optional',
-                  suffixIcon: _priceController.text.isNotEmpty
-                      ? IconButton(
-                          tooltip: 'Clear price',
-                          icon: const Icon(Icons.close_rounded, size: 18),
-                          onPressed: () {
-                            _priceController.clear();
-                            if (_isTotalPriceMode) {
-                              setState(() => _isTotalPriceMode = false);
-                            }
-                          },
-                        )
-                      : null,
-                ),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textInputAction: TextInputAction.next,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
-                ],
-                validator: (value) {
-                  final trimmed = value?.trim() ?? '';
-                  if (trimmed.isEmpty) return null;
-                  final parsed = double.tryParse(trimmed);
-                  if (parsed == null || parsed <= 0) {
-                    return 'Enter a valid positive price';
-                  }
-                  return null;
-                },
+                quantity: activeQty,
+                currency: currency,
+                unitLabel: unitLabel,
+                unitSuffix: unitSuffix,
+                currencyFormat: currencyFormat,
+                previousUnitPrice: widget.item.unitPrice,
+                priceTextInputAction: TextInputAction.next,
+                discountTextInputAction: TextInputAction.next,
+                onChanged: () => setState(() {}),
               ),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                child: showTotalPriceHint
-                    ? Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: TotalPriceHintBanner(
-                          isTotalPriceMode: _isTotalPriceMode,
-                          typedPrice: typedPrice,
-                          quantity: typedQuantity,
-                          derivedUnitPrice: derivedUnitPrice,
-                          unitLabel: unitLabel,
-                          unitSuffix: unitSuffix,
-                          currencyFormat: currencyFormat,
-                          onModeChanged: (nextMode) {
-                            setState(() => _isTotalPriceMode = nextMode);
-                          },
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               TextFormField(
                 controller: _noteController,
                 decoration: InputDecoration(
@@ -372,59 +315,6 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                 textInputAction: TextInputAction.done,
                 onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: 14),
-              if (widget.item.unitPrice != null && widget.item.unitPrice! > 0)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    'Previous Unit Price: ${currencyFormat.format(widget.item.unitPrice!)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: semantic.subtleText,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              if (typedPrice != null && typedPrice > 0)
-                _isTotalPriceMode && derivedUnitPrice != null
-                    ? Column(
-                        children: [
-                          Text(
-                            'Unit Price: ${currencyFormat.format(derivedUnitPrice)} / $unitLabel',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.primary,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Total: ${currencyFormat.format(typedPrice)}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: semantic.subtleText,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      )
-                    : Text(
-                        'Total: ${currencyFormat.format(typedQuantity * typedPrice)}',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.primary,
-                        ),
-                        textAlign: TextAlign.center,
-                      )
-              else
-                Text(
-                  _isTotalPriceMode
-                      ? 'Enter total price to see unit price'
-                      : 'Enter unit price to see total',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: semantic.subtleText,
-                    fontStyle: FontStyle.italic,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
             ],
           ),
         ),

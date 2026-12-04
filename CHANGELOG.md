@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Single-Input Unit/Total Price Calculator & Discount Support** (`#52`):
+  - Replaced `TotalPriceHintBanner` with shared `PriceCalculatorSection` and `PriceCalculatorController` (`lib/features/shared/presentation/widgets/price_calculator_section.dart`) featuring a `[ Unit Price | Total Price ]` segmented toggle above one full-width price field, collapsible `+ Add Discount` (`৳` flat or `%`), and a clean read-only auto-calculated summary card in both `QuantityUpdateBottomSheet` and `QuickAddToListBottomSheet`
+  - Made quantity directly editable (supporting decimals and slash fractions) in `QuickAddToListBottomSheet`
+
+### Fixed
+
+- **Fractional Quantity/Price Precision & Single-Surface Shopping List Card** (`#52`):
+  - Fixed `QuantityStepUtils` (`minQuantity = 0.01`, `stepperMinForUnit`, smart stepping, `tryParseQuantity` for decimals & slash/mixed fractions like `1/2` / `1 1/2`, 3-decimal `formatQuantity`, and `QuantityInputFormatter`) and `PriceInputUtils` (`tryParsePrice`, `calculateBreakdown`, 2-decimal rounded `totalPriceFromUnit`, `formatDisplayInput`, `PriceInputFormatter`) so fractional inputs calculate accurately and repeating decimals (`100 ÷ 3`) no longer drift on reopen
+  - Redesigned `PurchaseListCard` into a clean single-surface Material 3 outlined card without nested `_MetricTile` sub-cards, giving Budget/Spend full width (eliminating currency truncation) paired with an inline Items progress footer (and balanced full-width Items progress on unbudgeted lists)
+
 - **UX Phase 2 — Redesigned Shopping List Cards, Total Price Input & Search-Highlighted Category Chips**:
   - Added reusable `AppProgressBar` (`AppProgressBar.compact`) widget (`lib/features/shared/presentation/widgets/app_progress_bar.dart`) with Fresh Emerald theme tokens, pill geometry, smooth fill animation, and accessibility `Semantics`, and adopted it across `PurchaseListCard`, `PurchaseListEditorPage`, `ScheduleCard`, `ScheduleDetailPage`, and `SpendingSummaryCards`
   - Redesigned `PurchaseListCard` with a modern 2-column metric tile layout featuring shorter-width `AppProgressBar` indicators for **Items Bought** and **Budget / Spend**

@@ -14,14 +14,13 @@ import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/pu
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_editor_page.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_page.dart';
-import 'package:grocery_planner_app/features/purchase_list/presentation/utils/price_input_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/quantity_step_utils.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/price_calculator_section.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
-import 'package:grocery_planner_app/features/shared/presentation/widgets/total_price_hint_banner.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,12 +44,16 @@ class QuickAddToListBottomSheet extends StatefulWidget {
 }
 
 class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
-  final TextEditingController _priceController = TextEditingController();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _quantityController = TextEditingController(
+    text: '1',
+  );
+  final PriceCalculatorController _priceController =
+      PriceCalculatorController();
   final TextEditingController _newListNameController = TextEditingController();
   List<PurchaseList> _lists = [];
   PurchaseList? _selectedList;
   double _quantity = 1.0;
-  bool _isTotalPriceMode = false;
   bool _isLoading = true;
   bool _isSubmitting = false;
   String? _loadError;
@@ -58,6 +61,21 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
   String get _defaultCurrency => sl.isRegistered<UserSettingsService>()
       ? UserSettingsService.instance.defaultCurrency
       : '\$';
+
+  String? get _resolvedUnit {
+    final trimmed = widget.catalogItem.defaultUnit?.trim();
+    return (trimmed != null && trimmed.isNotEmpty) ? trimmed : null;
+  }
+
+  double get _activeQuantity {
+    final parsed = QuantityStepUtils.tryParseQuantity(_quantityController.text);
+    if (parsed != null &&
+        parsed >= QuantityStepUtils.minQuantity &&
+        parsed <= QuantityStepUtils.maxQuantity) {
+      return parsed;
+    }
+    return _quantity;
+  }
 
   PurchaseItem? get _existingItemInSelectedList {
     final target = _selectedList;
@@ -74,29 +92,37 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
   @override
   void initState() {
     super.initState();
-    _priceController.addListener(_onPriceChanged);
     _loadPurchaseLists();
-  }
-
-  void _onPriceChanged() {
-    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    _priceController.removeListener(_onPriceChanged);
+    _quantityController.dispose();
     _priceController.dispose();
     _newListNameController.dispose();
     super.dispose();
   }
 
-  double? _resolveUnitPrice() {
-    final parsed = double.tryParse(_priceController.text.trim());
-    if (parsed == null || parsed <= 0) return null;
-    if (_isTotalPriceMode) {
-      return PriceInputUtils.unitPriceFromTotal(parsed, _quantity);
-    }
-    return parsed;
+  void _setQuantityFromControl(double next) {
+    final clamped = next.clamp(
+      QuantityStepUtils.minQuantity,
+      QuantityStepUtils.maxQuantity,
+    );
+    setState(() {
+      _quantity = clamped;
+      _quantityController.text = QuantityStepUtils.formatQuantity(clamped);
+    });
+  }
+
+  void _onQuantityTextChanged(String text) {
+    final parsed = QuantityStepUtils.tryParseQuantity(text);
+    setState(() {
+      if (parsed != null &&
+          parsed >= QuantityStepUtils.minQuantity &&
+          parsed <= QuantityStepUtils.maxQuantity) {
+        _quantity = parsed;
+      }
+    });
   }
 
   Future<void> _loadPurchaseLists() async {
@@ -140,12 +166,14 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
 
   Future<void> _createListAndAdd() async {
     if (_isSubmitting) return;
+    if (_formKey.currentState?.validate() != true) return;
     final name = _newListNameController.text.trim();
     if (name.isEmpty) {
       AppToast.showWarning(context, 'Please enter a list name');
       return;
     }
 
+    final qty = _activeQuantity;
     setState(() => _isSubmitting = true);
 
     final newList = PurchaseList(
@@ -176,12 +204,12 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
           );
         }
 
-        final unitPrice = _resolveUnitPrice();
+        final unitPrice = _priceController.resolveUnitPriceForSave(qty);
         final item = PurchaseItem(
           listId: createdId,
           catalogId: widget.catalogItem.id,
           customName: widget.catalogItem.name,
-          quantity: _quantity,
+          quantity: qty,
           unitPrice: unitPrice,
           isPurchased: false,
         );
@@ -215,13 +243,15 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
     final targetList = _selectedList;
     final targetListId = targetList?.id;
     if (targetList == null || targetListId == null || _isSubmitting) return;
+    if (_formKey.currentState?.validate() != true) return;
 
+    final qty = _activeQuantity;
     setState(() => _isSubmitting = true);
-    final unitPrice = _resolveUnitPrice();
+    final unitPrice = _priceController.resolveUnitPriceForSave(qty);
     final existing = _existingItemInSelectedList;
 
     if (existing != null && sl.isRegistered<UpdatePurchaseItemUsecase>()) {
-      final mergedQty = (_quantity + existing.quantity).clamp(
+      final mergedQty = (qty + existing.quantity).clamp(
         QuantityStepUtils.minQuantity,
         QuantityStepUtils.maxQuantity,
       );
@@ -265,7 +295,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
       listId: targetListId,
       catalogId: widget.catalogItem.id,
       customName: widget.catalogItem.name,
-      quantity: _quantity,
+      quantity: qty,
       unitPrice: unitPrice,
       isPurchased: false,
     );
@@ -295,8 +325,8 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final semantic = context.semanticColors;
-    final unit = widget.catalogItem.defaultUnit?.trim();
-    final hasUnit = unit != null && unit.isNotEmpty;
+    final unit = _resolvedUnit;
+    final hasUnit = unit != null;
     final unitSuffix = hasUnit ? ' $unit' : '';
     final unitLabel = hasUnit ? unit : 'unit';
     final currency = _selectedList?.currencySymbol ?? _defaultCurrency;
@@ -305,18 +335,8 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
       decimalDigits: 2,
     );
     final existing = _existingItemInSelectedList;
-    final canDecrement = _quantity > QuantityStepUtils.minQuantity;
-    final typedPrice = double.tryParse(_priceController.text.trim());
-    final showTotalPriceHint =
-        _isTotalPriceMode ||
-        PriceInputUtils.shouldOfferTotalPriceMode(
-          typedPrice: typedPrice,
-          quantity: _quantity,
-        );
-    final derivedUnitPrice =
-        (typedPrice != null && typedPrice > 0 && _quantity > 0)
-        ? PriceInputUtils.unitPriceFromTotal(typedPrice, _quantity)
-        : null;
+    final activeQty = _activeQuantity;
+    final canDecrement = activeQty > QuantityStepUtils.stepperMinForUnit(unit);
 
     return AppBottomSheet(
       title: 'Quick Add: ${widget.catalogItem.name}',
@@ -333,234 +353,196 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                 style: TextStyle(color: theme.colorScheme.error),
               ),
             )
-          : SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_lists.isEmpty) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primaryContainer.withValues(
-                          alpha: 0.4,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.playlist_add_rounded,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'No shopping lists yet — create one right now:',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _newListNameController,
-                      textCapitalization: TextCapitalization.sentences,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'New List Name',
-                        hintText: 'e.g., Weekly Groceries',
-                        prefixIcon: Icon(Icons.shopping_bag_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ] else ...[
-                    DropdownButtonFormField<PurchaseList>(
-                      initialValue: _selectedList,
-                      decoration: const InputDecoration(
-                        labelText: 'Target Shopping List',
-                        prefixIcon: Icon(Icons.shopping_bag_outlined),
-                      ),
-                      items: _lists.map((list) {
-                        final label = list.name?.trim().isNotEmpty == true
-                            ? list.name!
-                            : 'List #${list.id}';
-                        final suffix = list.isCompleted == true
-                            ? ' (Purchased)'
-                            : '';
-                        return DropdownMenuItem<PurchaseList>(
-                          value: list,
-                          child: Text(
-                            '$label$suffix',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        setState(() => _selectedList = value);
-                      },
-                    ),
-                    if (existing != null) ...[
-                      const SizedBox(height: 10),
+          : Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_lists.isEmpty) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
+                        padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: semantic.warningContainer,
-                          borderRadius: BorderRadius.circular(10),
+                          color: theme.colorScheme.primaryContainer.withValues(
+                            alpha: 0.4,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           children: [
                             Icon(
-                              Icons.info_outline_rounded,
-                              size: 18,
-                              color: semantic.warning,
+                              Icons.playlist_add_rounded,
+                              color: theme.colorScheme.primary,
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Already in list (qty: ${QuantityStepUtils.formatQuantity(existing.quantity)}$unitSuffix) — will increase to ${QuantityStepUtils.formatQuantity(existing.quantity + _quantity)}$unitSuffix',
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: semantic.warning,
-                                  fontWeight: FontWeight.w600,
+                                'No shopping lists yet — create one right now:',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ],
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: semantic.mutedSurface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: semantic.cardBorder),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            hasUnit ? 'Quantity ($unit)' : 'Quantity',
-                            style: theme.textTheme.labelLarge,
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _newListNameController,
+                        textCapitalization: TextCapitalization.sentences,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'New List Name',
+                          hintText: 'e.g., Weekly Groceries',
+                          prefixIcon: Icon(Icons.shopping_bag_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ] else ...[
+                      DropdownButtonFormField<PurchaseList>(
+                        initialValue: _selectedList,
+                        decoration: const InputDecoration(
+                          labelText: 'Target Shopping List',
+                          prefixIcon: Icon(Icons.shopping_bag_outlined),
+                        ),
+                        items: _lists.map((list) {
+                          final label = list.name?.trim().isNotEmpty == true
+                              ? list.name!
+                              : 'List #${list.id}';
+                          final suffix = list.isCompleted == true
+                              ? ' (Purchased)'
+                              : '';
+                          return DropdownMenuItem<PurchaseList>(
+                            value: list,
+                            child: Text(
+                              '$label$suffix',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() => _selectedList = value);
+                        },
+                      ),
+                      if (existing != null) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: semantic.warningContainer,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline_rounded,
+                                size: 18,
+                                color: semantic.warning,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Already in list (qty: ${QuantityStepUtils.formatQuantity(existing.quantity)}$unitSuffix) — will increase to ${QuantityStepUtils.formatQuantity(existing.quantity + activeQty)}$unitSuffix',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: semantic.warning,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
+                      ],
+                    ],
+                    const SizedBox(height: 14),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
                         IconButton.filledTonal(
                           tooltip: 'Decrease quantity',
                           onPressed: canDecrement
                               ? () {
                                   HapticFeedback.selectionClick();
-                                  setState(() {
-                                    _quantity = QuantityStepUtils.decrement(
-                                      _quantity,
+                                  _setQuantityFromControl(
+                                    QuantityStepUtils.decrement(
+                                      activeQty,
                                       unit,
-                                    );
-                                  });
+                                    ),
+                                  );
                                 }
                               : null,
                           style: IconButton.styleFrom(
-                            fixedSize: const Size(38, 38),
+                            fixedSize: const Size(44, 44),
                           ),
-                          icon: const Icon(Icons.remove_rounded, size: 18),
+                          icon: const Icon(Icons.remove_rounded, size: 20),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            QuantityStepUtils.formatQuantity(_quantity),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextFormField(
+                            controller: _quantityController,
+                            textAlign: TextAlign.center,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
                             ),
+                            textInputAction: TextInputAction.next,
+                            inputFormatters: [QuantityInputFormatter()],
+                            onChanged: _onQuantityTextChanged,
+                            decoration: InputDecoration(
+                              labelText: hasUnit
+                                  ? 'Quantity ($unit)'
+                                  : 'Quantity',
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 12,
+                              ),
+                            ),
+                            validator: (value) {
+                              final parsed = QuantityStepUtils.tryParseQuantity(
+                                value ?? '',
+                              );
+                              if (parsed == null ||
+                                  parsed < QuantityStepUtils.minQuantity ||
+                                  parsed > QuantityStepUtils.maxQuantity) {
+                                return 'Min ${QuantityStepUtils.minQuantity}';
+                              }
+                              return null;
+                            },
                           ),
                         ),
+                        const SizedBox(width: 10),
                         IconButton.filledTonal(
                           tooltip: 'Increase quantity',
                           onPressed: () {
                             HapticFeedback.selectionClick();
-                            setState(() {
-                              _quantity = QuantityStepUtils.increment(
-                                _quantity,
-                                unit,
-                              );
-                            });
+                            _setQuantityFromControl(
+                              QuantityStepUtils.increment(activeQty, unit),
+                            );
                           },
                           style: IconButton.styleFrom(
-                            fixedSize: const Size(38, 38),
+                            fixedSize: const Size(44, 44),
                           ),
-                          icon: const Icon(Icons.add_rounded, size: 18),
+                          icon: const Icon(Icons.add_rounded, size: 20),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _priceController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                    const SizedBox(height: 12),
+                    PriceCalculatorSection(
+                      controller: _priceController,
+                      quantity: activeQty,
+                      currency: currency,
+                      unitLabel: unitLabel,
+                      unitSuffix: unitSuffix,
+                      currencyFormat: currencyFormat,
+                      isMergeAddition: existing != null,
+                      onChanged: () => setState(() {}),
                     ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                        RegExp(r'^\d*\.?\d{0,2}'),
-                      ),
-                    ],
-                    decoration: InputDecoration(
-                      labelText: _isTotalPriceMode
-                          ? 'Total Price ($currency)'
-                          : (hasUnit
-                                ? 'Unit Price ($currency / $unit)'
-                                : 'Unit Price ($currency)'),
-                      prefixText: '$currency ',
-                      hintText: 'Optional',
-                      suffixIcon: _priceController.text.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Clear price',
-                              icon: const Icon(Icons.close_rounded, size: 18),
-                              onPressed: () {
-                                _priceController.clear();
-                                if (_isTotalPriceMode) {
-                                  setState(() => _isTotalPriceMode = false);
-                                }
-                              },
-                            )
-                          : null,
-                    ),
-                  ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: showTotalPriceHint
-                          ? Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: TotalPriceHintBanner(
-                                isTotalPriceMode: _isTotalPriceMode,
-                                typedPrice: typedPrice,
-                                quantity: _quantity,
-                                derivedUnitPrice: derivedUnitPrice,
-                                unitLabel: unitLabel,
-                                unitSuffix: unitSuffix,
-                                currencyFormat: currencyFormat,
-                                onModeChanged: (nextMode) {
-                                  setState(() => _isTotalPriceMode = nextMode);
-                                },
-                              ),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
+                    const SizedBox(height: 16),
+                  ],
+                ),
               ),
             ),
       actions: _isLoading || _loadError != null

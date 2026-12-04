@@ -192,7 +192,7 @@ void main() {
   );
 
   testWidgets(
-    'QuickAddToListBottomSheet supports Total Price toggle and lays out cleanly on 360px viewport',
+    'QuickAddToListBottomSheet supports editable fractional quantity, Total Price toggle, and discount on 360px viewport',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -246,31 +246,51 @@ void main() {
       await tester.tap(find.text('Quick Add'));
       await tester.pumpAndSettle();
 
-      // Increase qty from 1 L -> 1.5 L -> 2 L
-      await tester.tap(find.byIcon(Icons.add_rounded));
-      await tester.tap(find.byIcon(Icons.add_rounded));
-      await tester.pumpAndSettle();
+      expect(find.text('½'), findsNothing);
 
+      // Type fractional quantity 0.5 into Quantity (L)
       await tester.enterText(
-        find.widgetWithText(TextField, 'Unit Price (৳ / L)'),
-        '500',
+        find.widgetWithText(TextFormField, 'Quantity (L)'),
+        '0.5',
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Entered ৳500.00 as total?'), findsOneWidget);
-      await tester.tap(find.textContaining('Entered ৳500.00 as total?'));
+      // Switch to Total Price mode and enter 150
+      await tester.tap(find.text('Total Price'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Total Price (৳)'),
+        '150',
+      );
       await tester.pumpAndSettle();
 
-      expect(find.text('Total Price (৳)'), findsOneWidget);
+      expect(find.text('Per L'), findsOneWidget);
+      expect(find.text('৳300.00 / L'), findsOneWidget);
+
+      // Expand discount and enter flat ৳15 -> final 135, Per L = ৳270.00 / L
+      await tester.tap(find.text('Add Discount'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Discount (৳)'),
+        '15',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('৳270.00 / L'), findsOneWidget);
+      expect(
+        find.text('Total: ৳135.00 for 0.5 L (after −৳15.00 off)'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Add to List'));
       await tester.pumpAndSettle();
 
+      expect(tester.takeException(), isNull);
       final added =
           verify(() => mockAddItem(captureAny())).captured.single
               as PurchaseItem;
-      expect(added.quantity, 2.0);
-      expect(added.unitPrice, 250.0);
+      expect(added.quantity, 0.5);
+      expect(added.unitPrice, 270.0);
     },
   );
 }

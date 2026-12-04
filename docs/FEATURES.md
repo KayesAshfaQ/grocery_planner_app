@@ -11,9 +11,9 @@ Create and manage multiple purchase lists for different shopping trips.
 
 ### Capabilities
 - Create new purchase lists with name, budget, and currency
-- Inspect list progress and budget utilization on redesigned 2-column shopping list cards
+- Inspect list progress and budget utilization on clean single-surface shopping list cards with full-width budget/spend tracking
 - Add items from catalog (with search-highlighted category chips beside the active filter) or quick-add directly from the catalog
-- Enter either Unit Price or Total Price (auto-divided by quantity via smart inline hint) and view item line totals + unit rates
+- Enter fractional quantities (decimals or `1/2` fractions) and choose Unit Price or Total Price in a single-input calculator with optional flat/`%` discount and live summary breakdown
 - Mark items as purchased with swipe or accessible tap targets
 - Track total cost per list
 - View purchase history

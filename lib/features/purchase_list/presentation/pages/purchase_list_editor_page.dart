@@ -504,10 +504,20 @@ class _SummaryHeaderCard extends StatelessWidget {
     final totalCount = items.length;
     final purchasedSpent = items
         .where((i) => i.isPurchased && i.unitPrice != null)
-        .fold<double>(0.0, (sum, i) => sum + (i.unitPrice! * i.quantity));
+        .fold<double>(
+          0.0,
+          (sum, i) =>
+              sum +
+              PriceInputUtils.totalPriceFromUnit(i.unitPrice!, i.quantity),
+        );
     final unpurchasedEstimated = items
         .where((i) => !i.isPurchased && i.unitPrice != null)
-        .fold<double>(0.0, (sum, i) => sum + (i.unitPrice! * i.quantity));
+        .fold<double>(
+          0.0,
+          (sum, i) =>
+              sum +
+              PriceInputUtils.totalPriceFromUnit(i.unitPrice!, i.quantity),
+        );
     final totalEstimated = purchasedSpent + unpurchasedEstimated;
     final budget = purchaseList.budget;
     final hasBudget = budget != null && budget > 0;
@@ -733,7 +743,8 @@ class _PurchaseChecklistTile extends StatelessWidget {
     final hasUnit = trimmedUnit != null && trimmedUnit.isNotEmpty;
     final unitSuffix = hasUnit ? ' $trimmedUnit' : '';
     final unitLabel = hasUnit ? trimmedUnit : 'unit';
-    final canDecrement = item.quantity > QuantityStepUtils.minQuantity;
+    final canDecrement =
+        item.quantity > QuantityStepUtils.stepperMinForUnit(trimmedUnit);
     final note = item.note?.trim();
     final hasPrice = item.unitPrice != null && item.unitPrice! > 0;
     final currencyFormat = NumberFormat.currency(
