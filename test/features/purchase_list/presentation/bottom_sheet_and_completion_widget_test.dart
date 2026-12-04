@@ -22,6 +22,7 @@ import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/pu
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_editor_page.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/pages/purchase_list_page.dart';
+import 'package:grocery_planner_app/features/purchase_list/presentation/utils/price_input_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/quantity_step_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/add_item_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/purchase_list_card.dart';
@@ -34,6 +35,7 @@ import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item
 import 'package:grocery_planner_app/features/shared/domain/entities/category.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_progress_bar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/context_menu.dart';
 import 'package:mocktail/mocktail.dart';
@@ -1236,6 +1238,395 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Update Item'), findsOneWidget);
         expect(find.text('Unit Price (৳ / L)'), findsOneWidget);
+      },
+    );
+
+    test(
+      'PriceInputUtils derives unit price cleanly and guards invalid inputs',
+      () {
+        expect(PriceInputUtils.unitPriceFromTotal(500, 5), 100.0);
+        expect(PriceInputUtils.unitPriceFromTotal(100, 3), 33.3333);
+        expect(PriceInputUtils.unitPriceFromTotal(0, 5), isNull);
+        expect(PriceInputUtils.unitPriceFromTotal(500, 0), isNull);
+        expect(PriceInputUtils.unitPriceFromTotal(-10, 2), isNull);
+        expect(PriceInputUtils.totalPriceFromUnit(100, 5), 500.0);
+        expect(
+          PriceInputUtils.shouldOfferTotalPriceMode(
+            typedPrice: 500,
+            quantity: 5,
+          ),
+          isTrue,
+        );
+        expect(
+          PriceInputUtils.shouldOfferTotalPriceMode(
+            typedPrice: 500,
+            quantity: 1,
+          ),
+          isFalse,
+        );
+      },
+    );
+
+    testWidgets(
+      'PurchaseListEditorPage shows CircularProgressIndicator (not error) on initial state and displays line total + unit rate on tiles',
+      (tester) async {
+        final mockGetList = MockGetPurchaseListUsecase();
+        final mockGetCategories = MockGetCategoriesUsecase();
+        final mockGetCatalogs = MockGetCatalogItemsUsecase();
+        final mockAddItem = MockAddPurchaseItemUsecase();
+        final mockUpdateItem = MockUpdatePurchaseItemUsecase();
+        final mockUpdateList = MockUpdatePurchaseListUsecase();
+        final mockRemoveItem = MockRemovePurchaseItemUsecase();
+        final mockEventBus = MockAppEventBus();
+        final controller = StreamController<AppEvent>.broadcast();
+        addTearDown(controller.close);
+        when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
+        when(() => mockEventBus.fire(any())).thenReturn(null);
+
+        final editorBloc = PurchaseListEditorBloc(
+          getPurchaseListUsecase: mockGetList,
+          getCategoriesUsecase: mockGetCategories,
+          getCatalogItemsUsecase: mockGetCatalogs,
+          addPurchaseItemUsecase: mockAddItem,
+          updatePurchaseItemUsecase: mockUpdateItem,
+          updatePurchaseListUsecase: mockUpdateList,
+          removePurchaseItemUsecase: mockRemoveItem,
+          eventBus: mockEventBus,
+        );
+        addTearDown(editorBloc.close);
+
+        // Initial state before LoadInitialDataEvent must show loader, NOT error.
+        expect(editorBloc.state, isA<PurchaseListEditorInitialState>());
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: BlocProvider<PurchaseListEditorBloc>.value(
+              value: editorBloc,
+              child: const PurchaseListEditorPage(listId: 10),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byIcon(Icons.error_outline_rounded), findsNothing);
+        expect(
+          find.text('Failed to load shopping list. Please try again.'),
+          findsNothing,
+        );
+
+        // Now load a multi-qty priced item and verify line total + unit rate render.
+        const item = PurchaseItem(
+          id: 1,
+          listId: 10,
+          catalogId: 50,
+          customName: 'Mustard Oil',
+          quantity: 5,
+          unitPrice: 100.0,
+          isPurchased: false,
+        );
+        const list = PurchaseList(
+          id: 10,
+          name: 'Dec',
+          currencySymbol: '৳',
+          isCompleted: false,
+          purchaseItems: [item],
+        );
+
+        when(() => mockGetList.byId(10))
+            .thenAnswer((_) async => const Right(list));
+        when(() => mockGetCategories())
+            .thenAnswer((_) async => const Right(<Category>[]));
+        when(() => mockGetCatalogs()).thenAnswer(
+          (_) async => const Right([
+            CatalogItem(id: 50, name: 'Mustard Oil', defaultUnit: 'L'),
+          ]),
+        );
+
+        editorBloc.add(const LoadInitialDataEvent(id: 10));
+        await tester.pumpAndSettle();
+
+        expect(find.text('৳500.00'), findsOneWidget);
+        expect(find.text('• ৳100.00 / L'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'QuantityUpdateBottomSheet offers Total Price hint when qty != 1, updates live, toggles back, and saves derived unitPrice',
+      (tester) async {
+        PurchaseItem? updated;
+        const item = PurchaseItem(
+          id: 1,
+          listId: 10,
+          customName: 'Mustard Oil',
+          quantity: 5.0,
+          isPurchased: false,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    QuantityUpdateBottomSheet.show(
+                      context,
+                      item: item,
+                      currencySymbol: '৳',
+                      unit: 'L',
+                      onUpdate: (next) => updated = next,
+                    );
+                  },
+                  child: const Text('Edit Oil'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Edit Oil'));
+        await tester.pumpAndSettle();
+
+        // Enter 500 while in Unit Price mode
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Unit Price (৳ / L)'),
+          '500',
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('Entered ৳500.00 as total?'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('৳100.00 / L'), findsOneWidget);
+
+        // Tap hint to switch to Total Price mode
+        await tester.tap(find.textContaining('Entered ৳500.00 as total?'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Total Price (৳)'), findsOneWidget);
+        expect(find.text('Unit Price: ৳100.00 / L'), findsOneWidget);
+
+        // Decrease quantity by 0.5 L -> 4.5 L and verify live recalculation
+        await tester.tap(find.byIcon(Icons.remove_rounded));
+        await tester.pumpAndSettle();
+        expect(find.text('Unit Price: ৳111.11 / L'), findsOneWidget);
+
+        // Increase back to 5 L and test toggling back to Unit Price mode
+        await tester.tap(find.byIcon(Icons.add_rounded));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Use Unit'));
+        await tester.pumpAndSettle();
+        expect(find.text('Unit Price (৳ / L)'), findsOneWidget);
+
+        // Switch back to Total Price mode and save
+        await tester.tap(find.textContaining('Entered ৳500.00 as total?'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Update'));
+        await tester.pumpAndSettle();
+
+        expect(updated, isNotNull);
+        expect(updated!.quantity, 5.0);
+        expect(updated!.unitPrice, 100.0);
+      },
+    );
+
+    testWidgets(
+      'PurchaseListCard renders two AppProgressBar tiles and fits 360px viewport without overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final mockGetSettings = MockGetUserSettingsUsecase();
+        final mockUpdateCurrency = MockUpdateDefaultCurrencyUsecase();
+        when(() => mockGetSettings())
+            .thenAnswer((_) async => Right(UserSettings.defaults()));
+        final settingsService = UserSettingsService(
+          getUserSettingsUsecase: mockGetSettings,
+          updateDefaultCurrencyUsecase: mockUpdateCurrency,
+        );
+        await settingsService.initialize();
+        sl.registerSingleton<UserSettingsService>(settingsService);
+
+        const budgetedList = PurchaseList(
+          id: 1,
+          name: 'Monthly Groceries',
+          budget: 5500.0,
+          currencySymbol: '৳',
+          isCompleted: false,
+          note: 'Buy fresh mustard oil and lentils',
+          purchaseItems: [
+            PurchaseItem(
+              id: 1,
+              listId: 1,
+              customName: 'Mustard Oil',
+              quantity: 5,
+              unitPrice: 100,
+              isPurchased: true,
+            ),
+            PurchaseItem(
+              id: 2,
+              listId: 1,
+              customName: 'Lentils',
+              quantity: 2,
+              unitPrice: 150,
+              isPurchased: false,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const Scaffold(
+              body: Padding(
+                padding: EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    PurchaseListCard(purchaseList: budgetedList),
+                    SizedBox(height: 12),
+                    PurchaseListCard(
+                      purchaseList: PurchaseList(
+                        id: 2,
+                        name: 'Quick Run',
+                        currencySymbol: '৳',
+                        isCompleted: false,
+                        purchaseItems: [],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        // 2 bars on budgeted card + 1 items bar on non-budgeted card
+        expect(find.byType(AppProgressBar), findsNWidgets(3));
+        expect(find.text('1/2'), findsOneWidget);
+        expect(find.text('No budget set'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'AddItemBottomSheet highlights search-matched category beside selected chip without auto-selecting it',
+      (tester) async {
+        final mockGetList = MockGetPurchaseListUsecase();
+        final mockGetCategories = MockGetCategoriesUsecase();
+        final mockGetCatalogs = MockGetCatalogItemsUsecase();
+        final mockAddItem = MockAddPurchaseItemUsecase();
+        final mockUpdateItem = MockUpdatePurchaseItemUsecase();
+        final mockUpdateList = MockUpdatePurchaseListUsecase();
+        final mockRemoveItem = MockRemovePurchaseItemUsecase();
+        final mockEventBus = MockAppEventBus();
+        final controller = StreamController<AppEvent>.broadcast();
+        addTearDown(controller.close);
+        when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
+
+        const list = PurchaseList(id: 1, name: 'Dec', purchaseItems: []);
+        const dairy = Category(id: 1, name: 'Dairy');
+        const bakery = Category(id: 2, name: 'Bakery');
+        const oils = Category(id: 3, name: 'Lentils & Oil');
+        const catalogs = [
+          CatalogItem(id: 10, name: 'Milk', defaultUnit: 'L', category: dairy),
+          CatalogItem(
+            id: 11,
+            name: 'Bread',
+            defaultUnit: 'loaf',
+            category: bakery,
+          ),
+          CatalogItem(
+            id: 12,
+            name: 'Mustard Oil',
+            defaultUnit: 'L',
+            category: oils,
+          ),
+        ];
+
+        when(() => mockGetList.byId(1))
+            .thenAnswer((_) async => const Right(list));
+        when(() => mockGetCategories())
+            .thenAnswer((_) async => const Right([dairy, bakery, oils]));
+        when(() => mockGetCatalogs())
+            .thenAnswer((_) async => const Right(catalogs));
+
+        final editorBloc = PurchaseListEditorBloc(
+          getPurchaseListUsecase: mockGetList,
+          getCategoriesUsecase: mockGetCategories,
+          getCatalogItemsUsecase: mockGetCatalogs,
+          addPurchaseItemUsecase: mockAddItem,
+          updatePurchaseItemUsecase: mockUpdateItem,
+          updatePurchaseListUsecase: mockUpdateList,
+          removePurchaseItemUsecase: mockRemoveItem,
+          eventBus: mockEventBus,
+        )..add(const LoadInitialDataEvent(id: 1));
+        addTearDown(editorBloc.close);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: BlocProvider<PurchaseListEditorBloc>.value(
+              value: editorBloc,
+              child: Scaffold(
+                body: Builder(
+                  builder: (context) => ElevatedButton(
+                    onPressed: () =>
+                        AddItemBottomSheet.show(context, listId: 1),
+                    child: const Text('Add Items'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Add Items'));
+        await tester.pumpAndSettle();
+
+        // Select 'Dairy' first
+        await tester.tap(find.widgetWithText(FilterChip, 'Dairy'));
+        await tester.pumpAndSettle();
+
+        // Now search for 'mustard' — 'Dairy' must stay selected, 'Lentils & Oil' must be highlighted right beside it
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(AddItemBottomSheet),
+            matching: find.byType(TextField),
+          ),
+          'mustard',
+        );
+        await tester.pumpAndSettle();
+
+        final chips = tester
+            .widgetList<FilterChip>(
+              find.descendant(
+                of: find.byType(AddItemBottomSheet),
+                matching: find.byType(FilterChip),
+              ),
+            )
+            .toList();
+        expect((chips[0].label as Text).data, 'All');
+        expect((chips[1].label as Text).data, 'Dairy');
+        expect(chips[1].selected, isTrue);
+        expect((chips[2].label as Text).data, 'Lentils & Oil');
+        expect(chips[2].selected, isFalse);
+        expect(chips[2].side?.width, 1.75);
+
+        // User sees empty guidance because Dairy has no mustard, then taps highlighted Lentils & Oil
+        expect(
+          find.textContaining('Tap a highlighted category above or All'),
+          findsOneWidget,
+        );
+        await tester.tap(find.widgetWithText(FilterChip, 'Lentils & Oil'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Mustard Oil'), findsOneWidget);
       },
     );
 

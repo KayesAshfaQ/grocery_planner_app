@@ -6,6 +6,7 @@ import 'package:grocery_planner_app/features/category/presentation/utils/categor
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
+import 'package:grocery_planner_app/features/shared/presentation/utils/catalog_search_utils.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_empty_state.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_filter_chip_bar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_search_bar.dart';
@@ -134,6 +135,15 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
           }
 
           final filteredItems = _filterCatalogItems(state.catalogItems);
+          final highlightedCategoryIds =
+              CatalogSearchUtils.findMatchingCategoryIds(
+                query: _searchQuery,
+                categories: state.categories,
+                catalogItems: state.catalogItems,
+              );
+          final hasAlternativeMatchCategories =
+              _selectedCategoryId != null &&
+              highlightedCategoryIds.any((id) => id != _selectedCategoryId);
           final existingCatalogIds =
               state.purchaseList?.purchaseItems
                   .map((p) => p.catalogId)
@@ -182,6 +192,7 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                       padding: EdgeInsets.zero,
                       items: chipItems,
                       selectedValue: _selectedCategoryId,
+                      highlightedValues: highlightedCategoryIds,
                       onSelected: (catId) {
                         setState(() => _selectedCategoryId = catId);
                       },
@@ -190,12 +201,14 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                   const SizedBox(height: 12),
                   Expanded(
                     child: filteredItems.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: SingleChildScrollView(
                               child: AppEmptyState(
                                 icon: Icons.search_off_rounded,
                                 title: 'No matching items',
-                                description: 'Try another keyword or clear your category filter.',
+                                description: hasAlternativeMatchCategories
+                                    ? 'No matching items in this category. Tap a highlighted category above or All to view matches.'
+                                    : 'Try another keyword or clear your category filter.',
                               ),
                             ),
                           )

@@ -10,9 +10,11 @@ The Grocery Planner App provides comprehensive grocery shopping management with 
 Create and manage multiple purchase lists for different shopping trips.
 
 ### Capabilities
-- Create new purchase lists with name and date
-- Add items to lists with quantity and price
-- Mark items as purchased
+- Create new purchase lists with name, budget, and currency
+- Inspect list progress and budget utilization on redesigned 2-column shopping list cards
+- Add items from catalog (with search-highlighted category chips beside the active filter) or quick-add directly from the catalog
+- Enter either Unit Price or Total Price (auto-divided by quantity via smart inline hint) and view item line totals + unit rates
+- Mark items as purchased with swipe or accessible tap targets
 - Track total cost per list
 - View purchase history
 
@@ -31,7 +33,7 @@ Maintain a master catalog of frequently purchased grocery items and organize the
 ### Capabilities
 - Pre-populate common grocery items and default categories on first launch
 - Add custom items with name, category, unit, and optional barcode/image
-- Search and filter catalog items using horizontal category chips
+- Search and filter catalog items using horizontal category chips (highlighting matching categories beside the selected chip without changing selection)
 - Quick-add catalog items directly into an active purchase list
 - Create, edit, and delete custom categories with tree-shake-safe icons
 

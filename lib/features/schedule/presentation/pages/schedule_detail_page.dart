@@ -9,6 +9,7 @@ import 'package:grocery_planner_app/features/purchase_list/presentation/pages/pu
 import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:grocery_planner_app/features/schedule/presentation/widgets/schedule_form_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_progress_bar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/dialogs/delete_confirmation_dialog.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 
@@ -521,13 +522,11 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
         ),
         if (total > 0) ...[
           const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: purchased / total,
-              minHeight: 8,
-              backgroundColor: colorScheme.surfaceContainerHighest,
-            ),
+          AppProgressBar(
+            value: purchased / total,
+            height: 8,
+            trackColor: colorScheme.surfaceContainerHighest,
+            semanticsLabel: 'List progress',
           ),
         ],
       ],

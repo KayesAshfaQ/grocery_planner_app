@@ -10,6 +10,7 @@ import 'package:grocery_planner_app/features/category/presentation/utils/categor
 import 'package:grocery_planner_app/features/category/presentation/widgets/categories_tab_view.dart';
 import 'package:grocery_planner_app/features/category/presentation/widgets/category_form_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
+import 'package:grocery_planner_app/features/shared/presentation/utils/catalog_search_utils.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_empty_state.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_filter_chip_bar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_search_bar.dart';
@@ -170,6 +171,14 @@ class _CatalogPageState extends State<CatalogPage> {
                 final selectedCatId = catalogState is CatalogLoaded
                     ? catalogState.selectedCategoryId
                     : null;
+                final highlightedCategoryIds = catalogState is CatalogLoaded
+                    ? CatalogSearchUtils.findMatchingCategoryIds(
+                        query: catalogState.searchQuery,
+                        categories: categoryState.allCategories,
+                        catalogItems: catalogState.allCatalogs,
+                        includeUnitMatch: true,
+                      )
+                    : const <int>[];
 
                 final items = <AppFilterChipItem<int?>>[
                   const AppFilterChipItem<int?>(
@@ -195,6 +204,7 @@ class _CatalogPageState extends State<CatalogPage> {
                   child: AppFilterChipBar<int?>(
                     items: items,
                     selectedValue: selectedCatId,
+                    highlightedValues: highlightedCategoryIds,
                     onSelected: (categoryId) {
                       context.read<CatalogBloc>().add(
                         FilterCatalogsByCategoryEvent(categoryId),

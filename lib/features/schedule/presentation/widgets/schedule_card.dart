@@ -3,6 +3,7 @@ import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_progress_bar.dart';
 
 /// Material 3 card displaying a scheduled shopping trip summary, countdown badge,
 /// and optional recurrence cadence indicator.
@@ -361,16 +362,11 @@ class _ItemProgressSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 6,
-            backgroundColor: semantic.mutedSurface,
-            valueColor: AlwaysStoppedAnimation<Color>(
-              isCompleted ? semantic.success : colorScheme.primary,
-            ),
-          ),
+        AppProgressBar.compact(
+          value: progress,
+          color: isCompleted ? semantic.success : colorScheme.primary,
+          useTintedTrack: false,
+          semanticsLabel: 'List progress',
         ),
       ],
     );

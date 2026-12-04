@@ -3,6 +3,7 @@ import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_progress_bar.dart';
 import 'package:intl/intl.dart';
 
 /// Modern Material 3 card displaying a [PurchaseList] with item progress,
@@ -235,96 +236,280 @@ class PurchaseListCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    totalItems == 0
-                        ? 'No items added yet'
-                        : '$purchasedItems of $totalItems ${totalItems == 1 ? 'item' : 'items'} bought',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: semantic.subtleText,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  if (purchasedSpent > 0)
-                    Text(
-                      currencyFormat.format(purchasedSpent),
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    )
-                  else if (unpurchasedEstimated > 0)
-                    Text(
-                      'Est. ${currencyFormat.format(totalEstimated)}',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: semantic.subtleText,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: itemProgress,
-                  minHeight: 6,
-                  backgroundColor: semantic.mutedSurface,
-                  valueColor: AlwaysStoppedAnimation<Color>(statusColor),
-                ),
-              ),
-              if (hasBudget) ...[
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Budget: ${currencyFormat.format(budget)}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: semantic.subtleText,
+                    Expanded(
+                      child: _MetricTile(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.checklist_rounded,
+                                      size: 14,
+                                      color: statusColor,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'Items',
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: semantic.subtleText,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  '$purchasedItems/$totalItems',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: statusColor,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            AppProgressBar.compact(
+                              value: itemProgress,
+                              color: statusColor,
+                              useTintedTrack: true,
+                              semanticsLabel: 'Items bought progress',
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              totalItems == 0
+                                  ? 'No items added yet'
+                                  : '$purchasedItems of $totalItems ${totalItems == 1 ? 'item' : 'items'} bought',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: semantic.subtleText,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    Text(
-                      budgetRatio > 1.0
-                          ? 'Over by ${currencyFormat.format(purchasedSpent - budget)}'
-                          : '${(budgetRatio * 100).toStringAsFixed(0)}% used',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: budgetColor,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _MetricTile(
+                        child: hasBudget
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons
+                                                .account_balance_wallet_outlined,
+                                            size: 14,
+                                            color: budgetColor,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            'Budget',
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                                  color: semantic.subtleText,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          budgetRatio > 1.0
+                                              ? 'Over by ${currencyFormat.format(purchasedSpent - budget)}'
+                                              : '${(budgetRatio * 100).toStringAsFixed(0)}% used',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                color: budgetColor,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  AppProgressBar.compact(
+                                    value: budgetRatio,
+                                    color: budgetColor,
+                                    useTintedTrack: true,
+                                    semanticsLabel: 'Budget used progress',
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          purchasedSpent > 0
+                                              ? currencyFormat.format(
+                                                  purchasedSpent,
+                                                )
+                                              : (unpurchasedEstimated > 0
+                                                    ? 'Est. ${currencyFormat.format(totalEstimated)}'
+                                                    : currencyFormat.format(0)),
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                color: purchasedSpent > 0
+                                                    ? theme.colorScheme.primary
+                                                    : semantic.subtleText,
+                                                fontWeight: purchasedSpent > 0
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                              ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          'of ${currencyFormat.format(budget)}',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                color: semantic.subtleText,
+                                              ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.account_balance_wallet_outlined,
+                                        size: 14,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Spend',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: semantic.subtleText,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    purchasedSpent > 0
+                                        ? currencyFormat.format(purchasedSpent)
+                                        : (unpurchasedEstimated > 0
+                                              ? 'Est. ${currencyFormat.format(totalEstimated)}'
+                                              : 'No prices yet'),
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      color: purchasedSpent > 0
+                                          ? theme.colorScheme.primary
+                                          : semantic.subtleText,
+                                      fontWeight: purchasedSpent > 0
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'No budget set',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: semantic.subtleText,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: budgetRatio.clamp(0.0, 1.0),
-                    minHeight: 5,
-                    backgroundColor: budgetColor.withValues(alpha: 0.14),
-                    valueColor: AlwaysStoppedAnimation<Color>(budgetColor),
-                  ),
-                ),
-              ],
+              ),
               if (purchaseList.note != null &&
                   purchaseList.note!.trim().isNotEmpty) ...[
                 const SizedBox(height: 10),
-                Text(
-                  purchaseList.note!.trim(),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: semantic.subtleText,
-                    fontStyle: FontStyle.italic,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.notes_rounded,
+                        size: 14,
+                        color: semantic.subtleText,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        purchaseList.note!.trim(),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: semantic.subtleText,
+                          fontStyle: FontStyle.italic,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _MetricTile extends StatelessWidget {
+  final Widget child;
+
+  const _MetricTile({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: semantic.mutedSurface.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: semantic.cardBorder),
+      ),
+      child: child,
     );
   }
 }

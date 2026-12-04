@@ -7,7 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **UX Phase 2 — Redesigned Shopping List Cards, Total Price Input & Search-Highlighted Category Chips**:
+  - Added reusable `AppProgressBar` (`AppProgressBar.compact`) widget (`lib/features/shared/presentation/widgets/app_progress_bar.dart`) with Fresh Emerald theme tokens, pill geometry, smooth fill animation, and accessibility `Semantics`, and adopted it across `PurchaseListCard`, `PurchaseListEditorPage`, `ScheduleCard`, `ScheduleDetailPage`, and `SpendingSummaryCards`
+  - Redesigned `PurchaseListCard` with a modern 2-column metric tile layout featuring shorter-width `AppProgressBar` indicators for **Items Bought** and **Budget / Spend**
+  - Added Total Price → Unit Price smart inline hint (`TotalPriceHintBanner` + `PriceInputUtils`) to `QuantityUpdateBottomSheet` and `QuickAddToListBottomSheet`: entering a price when `quantity != 1` reveals a 1-tap hint to treat it as Total Price and dynamically divide by quantity
+
 ### Fixed
+
+- **List Detail Initial Loader, Quantity/Price Alignment & Search-Highlighted Category Chips**:
+  - Fixed `PurchaseListEditorPage` briefly flashing an error screen before `LoadInitialDataEvent` emits `PurchaseListEditorLoadingState` by treating `PurchaseListEditorInitialState` as loading
+  - Aligned quantity steppers and price inputs in `QuantityUpdateBottomSheet` and `QuickAddToListBottomSheet`, made `QuickAddToListBottomSheet` footer actions wrap cleanly on narrow viewports, and updated `_PurchaseChecklistTile` to display line totals alongside unit rates
+  - Enhanced `AppFilterChipBar` (`CatalogSearchUtils.findMatchingCategoryIds`) in `AddItemBottomSheet` and `CatalogPage` to highlight search-matched category chips with an accent border positioned immediately to the right of the active selection without auto-switching the selected category
 
 - **Flutter 3.50 `material_ui` Legacy Package Bridge (`TableCalendar` Crash & `flutter_iconpicker`)**:
   - Wrapped `MaterialApp.router` children in `MaterialUiCompatibilityBridge` inside `lib/main.dart` so unmigrated third-party UI packages (`table_calendar`, `flutter_iconpicker`) resolve Light/Dark legacy `ThemeData` and `MaterialLocalizations`

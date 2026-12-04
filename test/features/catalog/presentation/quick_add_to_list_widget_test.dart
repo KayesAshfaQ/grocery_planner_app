@@ -190,4 +190,87 @@ void main() {
       expect(addedItem.catalogId, 9);
     },
   );
+
+  testWidgets(
+    'QuickAddToListBottomSheet supports Total Price toggle and lays out cleanly on 360px viewport',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final mockGetLists = MockGetPurchaseListUsecase();
+      final mockAddItem = MockAddPurchaseItemUsecase();
+      final mockEventBus = MockAppEventBus();
+      when(() => mockEventBus.fire(any())).thenReturn(null);
+
+      sl.registerSingleton<GetPurchaseListUsecase>(mockGetLists);
+      sl.registerSingleton<AddPurchaseItemUsecase>(mockAddItem);
+      sl.registerSingleton<AppEventBus>(mockEventBus);
+
+      const catalogItem = CatalogItem(
+        id: 15,
+        name: 'Mustard Oil',
+        defaultUnit: 'L',
+      );
+      const list = PurchaseList(
+        id: 10,
+        name: 'Weekly',
+        currencySymbol: '৳',
+        isCompleted: false,
+        purchaseItems: [],
+      );
+
+      when(() => mockGetLists()).thenAnswer((_) async => const Right([list]));
+      when(() => mockAddItem(any())).thenAnswer(
+        (inv) async => Right(
+          (inv.positionalArguments.first as PurchaseItem).copyWith(id: 55),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () =>
+                    QuickAddToListBottomSheet.show(context, catalogItem),
+                child: const Text('Quick Add'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Quick Add'));
+      await tester.pumpAndSettle();
+
+      // Increase qty from 1 L -> 1.5 L -> 2 L
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Unit Price (৳ / L)'),
+        '500',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Entered ৳500.00 as total?'), findsOneWidget);
+      await tester.tap(find.textContaining('Entered ৳500.00 as total?'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Total Price (৳)'), findsOneWidget);
+
+      await tester.tap(find.text('Add to List'));
+      await tester.pumpAndSettle();
+
+      final added =
+          verify(() => mockAddItem(captureAny())).captured.single
+              as PurchaseItem;
+      expect(added.quantity, 2.0);
+      expect(added.unitPrice, 250.0);
+    },
+  );
 }

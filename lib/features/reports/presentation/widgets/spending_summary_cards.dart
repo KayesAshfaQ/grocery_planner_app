@@ -3,6 +3,7 @@ import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_kpi_card.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_progress_bar.dart';
 import 'package:intl/intl.dart';
 
 /// Responsive 2x2 Tocly-style KPI summary cards for the active [SpendingReport].
@@ -78,18 +79,11 @@ class SpendingSummaryCards extends StatelessWidget {
                   footer: report.hasBudget
                       ? Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: (utilization / 100.0).clamp(0.0, 1.0),
-                              minHeight: 6,
-                              backgroundColor: budgetColor.withValues(
-                                alpha: 0.16,
-                              ),
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                budgetColor,
-                              ),
-                            ),
+                          child: AppProgressBar.compact(
+                            value: utilization / 100.0,
+                            color: budgetColor,
+                            useTintedTrack: true,
+                            semanticsLabel: 'Budget used',
                           ),
                         )
                       : null,

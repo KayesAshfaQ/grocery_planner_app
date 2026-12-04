@@ -12,6 +12,7 @@ import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/update_purchase_list_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
+import 'package:grocery_planner_app/features/purchase_list/presentation/utils/price_input_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/quantity_step_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/add_item_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/quantity_update_bottom_sheet.dart';
@@ -20,6 +21,7 @@ import 'package:grocery_planner_app/features/shared/domain/entities/category.dar
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_empty_state.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_progress_bar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_section_header.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 import 'package:intl/intl.dart';
@@ -296,7 +298,8 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
     PurchaseListEditorState state,
     PurchaseList? purchaseList,
   ) {
-    if (state is PurchaseListEditorLoadingState) {
+    if (state is PurchaseListEditorInitialState ||
+        state is PurchaseListEditorLoadingState) {
       return const Center(child: CircularProgressIndicator());
     }
 
@@ -666,14 +669,12 @@ class _SummaryHeaderCard extends StatelessWidget {
             ],
             if (hasBudget) ...[
               const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: progress.clamp(0.0, 1.0),
-                  minHeight: 8,
-                  backgroundColor: progressColor.withValues(alpha: 0.14),
-                  valueColor: AlwaysStoppedAnimation<Color>(progressColor),
-                ),
+              AppProgressBar(
+                value: progress,
+                height: 8,
+                color: progressColor,
+                useTintedTrack: true,
+                semanticsLabel: 'Budget used',
               ),
               const SizedBox(height: 4),
               Row(
@@ -728,9 +729,20 @@ class _PurchaseChecklistTile extends StatelessWidget {
     final theme = Theme.of(context);
     final semantic = context.semanticColors;
     final formattedQty = QuantityStepUtils.formatQuantity(item.quantity);
-    final unitSuffix = unit?.trim().isNotEmpty == true ? ' $unit' : '';
+    final trimmedUnit = unit?.trim();
+    final hasUnit = trimmedUnit != null && trimmedUnit.isNotEmpty;
+    final unitSuffix = hasUnit ? ' $trimmedUnit' : '';
+    final unitLabel = hasUnit ? trimmedUnit : 'unit';
     final canDecrement = item.quantity > QuantityStepUtils.minQuantity;
     final note = item.note?.trim();
+    final hasPrice = item.unitPrice != null && item.unitPrice! > 0;
+    final currencyFormat = NumberFormat.currency(
+      symbol: currencySymbol,
+      decimalDigits: 2,
+    );
+    final lineTotal = hasPrice
+        ? PriceInputUtils.totalPriceFromUnit(item.unitPrice!, item.quantity)
+        : null;
 
     return Dismissible(
       key: ValueKey('purchase_item_${item.id ?? item.hashCode}'),
@@ -796,8 +808,9 @@ class _PurchaseChecklistTile extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 12, 6),
+            padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Semantics(
                   label: item.isPurchased
@@ -858,15 +871,51 @@ class _PurchaseChecklistTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item.unitPrice != null && item.unitPrice! > 0
-                            ? '$currencySymbol${item.unitPrice!.toStringAsFixed(2)} / ${unit?.trim().isNotEmpty == true ? unit : 'unit'}'
-                            : 'Tap to set price',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: semantic.subtleText,
+                      const SizedBox(height: 3),
+                      if (hasPrice && lineTotal != null)
+                        item.quantity != 1.0
+                            ? Wrap(
+                                spacing: 6,
+                                runSpacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    currencyFormat.format(lineTotal),
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: item.isPurchased
+                                              ? semantic.subtleText
+                                              : theme.colorScheme.primary,
+                                          decoration: item.isPurchased
+                                              ? TextDecoration.lineThrough
+                                              : null,
+                                        ),
+                                  ),
+                                  Text(
+                                    '• ${currencyFormat.format(item.unitPrice!)} / $unitLabel',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: semantic.subtleText,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                '${currencyFormat.format(item.unitPrice!)} / $unitLabel',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: item.isPurchased
+                                      ? semantic.subtleText
+                                      : theme.colorScheme.primary,
+                                ),
+                              )
+                      else
+                        Text(
+                          'Tap to set price',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: semantic.subtleText,
+                          ),
                         ),
-                      ),
                       if (note != null && note.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(
@@ -885,6 +934,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                 const SizedBox(width: 8),
                 if (!item.isPurchased)
                   Container(
+                    constraints: const BoxConstraints(minHeight: 34),
                     decoration: BoxDecoration(
                       color: semantic.mutedSurface,
                       borderRadius: BorderRadius.circular(20),
@@ -897,7 +947,10 @@ class _PurchaseChecklistTile extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                           onTap: canDecrement ? onDecrement : null,
                           child: Padding(
-                            padding: const EdgeInsets.all(6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 7,
+                            ),
                             child: Icon(
                               Icons.remove_rounded,
                               size: 16,
@@ -908,7 +961,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                           ),
                         ),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: Text(
                             '$formattedQty$unitSuffix',
                             style: theme.textTheme.labelMedium?.copyWith(
@@ -920,7 +973,10 @@ class _PurchaseChecklistTile extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                           onTap: onIncrement,
                           child: const Padding(
-                            padding: EdgeInsets.all(6),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 7,
+                            ),
                             child: Icon(Icons.add_rounded, size: 16),
                           ),
                         ),
@@ -929,19 +985,23 @@ class _PurchaseChecklistTile extends StatelessWidget {
                   )
                 else
                   Container(
+                    constraints: const BoxConstraints(minHeight: 34),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 4,
+                      vertical: 6,
                     ),
                     decoration: BoxDecoration(
                       color: semantic.successContainer,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Text(
-                      '$formattedQty$unitSuffix',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: semantic.success,
-                        fontWeight: FontWeight.w600,
+                    child: Center(
+                      widthFactor: 1.0,
+                      child: Text(
+                        '$formattedQty$unitSuffix',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: semantic.success,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
