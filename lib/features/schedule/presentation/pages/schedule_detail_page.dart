@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
@@ -213,10 +214,12 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
           Card(
             elevation: 0,
             color: schedule.isCompleted
-                ? Colors.green.withValues(alpha: 0.12)
+                ? context.semanticColors.successContainer.withValues(alpha: 0.6)
                 : isOverdue
-                ? colorScheme.errorContainer.withValues(alpha: 0.5)
-                : colorScheme.primaryContainer.withValues(alpha: 0.55),
+                ? context.semanticColors.overBudgetContainer.withValues(
+                    alpha: 0.6,
+                  )
+                : colorScheme.secondaryContainer.withValues(alpha: 0.65),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
@@ -547,7 +550,7 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final semantic = context.semanticColors;
 
     late final String label;
     late final IconData icon;
@@ -557,23 +560,23 @@ class _StatusChip extends StatelessWidget {
     if (isCompleted) {
       label = 'Completed';
       icon = Icons.check_circle_outline;
-      backgroundColor = Colors.green.withValues(alpha: 0.2);
-      foregroundColor = Colors.green.shade800;
+      backgroundColor = semantic.successContainer;
+      foregroundColor = semantic.onSuccessContainer;
     } else if (isOverdue) {
       label = 'Overdue';
       icon = Icons.schedule;
-      backgroundColor = colorScheme.errorContainer;
-      foregroundColor = colorScheme.onErrorContainer;
+      backgroundColor = semantic.overBudgetContainer;
+      foregroundColor = semantic.onOverBudgetContainer;
     } else if (isToday) {
       label = 'Today';
       icon = Icons.today_outlined;
-      backgroundColor = colorScheme.tertiaryContainer;
-      foregroundColor = colorScheme.onTertiaryContainer;
+      backgroundColor = semantic.warningContainer;
+      foregroundColor = semantic.onWarningContainer;
     } else {
       label = 'Upcoming';
       icon = Icons.event_outlined;
-      backgroundColor = colorScheme.primaryContainer;
-      foregroundColor = colorScheme.onPrimaryContainer;
+      backgroundColor = semantic.infoContainer;
+      foregroundColor = semantic.onInfoContainer;
     }
 
     return Container(

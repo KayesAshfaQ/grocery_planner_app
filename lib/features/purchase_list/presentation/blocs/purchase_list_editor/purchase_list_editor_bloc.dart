@@ -15,6 +15,7 @@ import 'package:grocery_planner_app/features/purchase_list/domain/usecases/add_p
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/update_purchase_item_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/update_purchase_list_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/remove_purchase_item_usecase.dart';
+import 'package:grocery_planner_app/features/purchase_list/domain/usecases/remove_purchase_list_usecase.dart';
 
 part 'purchase_list_editor_event.dart';
 part 'purchase_list_editor_state.dart';
@@ -29,6 +30,7 @@ class PurchaseListEditorBloc
   final UpdatePurchaseItemUsecase updatePurchaseItemUsecase;
   final UpdatePurchaseListUsecase updatePurchaseListUsecase;
   final RemovePurchaseItemUsecase removePurchaseItemUsecase;
+  final RemovePurchaseListUsecase? removePurchaseListUsecase;
   final AppEventBus _eventBus;
   late final StreamSubscription _eventSubscription;
   bool _isClosing = false;
@@ -45,6 +47,7 @@ class PurchaseListEditorBloc
     required this.updatePurchaseItemUsecase,
     required this.updatePurchaseListUsecase,
     required this.removePurchaseItemUsecase,
+    this.removePurchaseListUsecase,
     required AppEventBus eventBus,
   }) : _eventBus = eventBus,
        super(PurchaseListEditorInitialState()) {
@@ -58,6 +61,8 @@ class PurchaseListEditorBloc
     on<UpdatePurchaseItemEvent>(_onUpdatePurchaseItem);
     on<RemoveItemFromPurchaseListEvent>(_onRemoveItemFromPurchaseList);
     on<SetPurchaseListCompletionEvent>(_onSetPurchaseListCompletion);
+    on<UpdatePurchaseListMetadataEvent>(_onUpdatePurchaseListMetadata);
+    on<DeletePurchaseListFromEditorEvent>(_onDeletePurchaseList);
 
     // Subscribe to events from the event bus
     _eventSubscription = _eventBus.stream.listen((event) {
@@ -433,6 +438,87 @@ class PurchaseListEditorBloc
       ),
     );
     _eventBus.fire(event);
+  }
+
+  FutureOr<void> _onUpdatePurchaseListMetadata(
+    UpdatePurchaseListMetadataEvent event,
+    Emitter<PurchaseListEditorState> emit,
+  ) async {
+    if (state is! PurchaseListEditorLoadedState) return;
+
+    final currentState = state as PurchaseListEditorLoadedState;
+    final existingItems = currentState.purchaseList?.purchaseItems ?? const [];
+    final listToPersist = event.list.copyWith(purchaseItems: existingItems);
+
+    final result = await updatePurchaseListUsecase(listToPersist);
+    if (result.isLeft()) {
+      final failure = result.fold((l) => l, (_) => null);
+      _emitInlineError(
+        currentState,
+        emit,
+        failure?.message ?? 'Failed to update list details',
+      );
+      return;
+    }
+
+    final persistedList = result.getOrElse(() => listToPersist);
+    final nextList = PurchaseList(
+      id: persistedList.id ?? listToPersist.id,
+      name: persistedList.name ?? listToPersist.name,
+      budget: listToPersist.budget == null
+          ? null
+          : (persistedList.budget ?? listToPersist.budget),
+      currencySymbol:
+          persistedList.currencySymbol ?? listToPersist.currencySymbol,
+      note: listToPersist.note == null
+          ? null
+          : (persistedList.note ?? listToPersist.note),
+      createdAt: persistedList.createdAt ?? listToPersist.createdAt,
+      isCompleted: persistedList.isCompleted ?? listToPersist.isCompleted,
+      purchaseItems: existingItems,
+    );
+
+    emit(
+      currentState.copyWith(
+        purchaseList: nextList,
+        justAutoCompleted: false,
+        clearFeedback: true,
+      ),
+    );
+    _eventBus.fire(UpdatePurchaseListMetadataEvent(list: nextList));
+  }
+
+  FutureOr<void> _onDeletePurchaseList(
+    DeletePurchaseListFromEditorEvent event,
+    Emitter<PurchaseListEditorState> emit,
+  ) async {
+    final usecase = removePurchaseListUsecase;
+    if (usecase == null) {
+      if (state is PurchaseListEditorLoadedState) {
+        _emitInlineError(
+          state as PurchaseListEditorLoadedState,
+          emit,
+          'Delete action is not configured',
+        );
+      }
+      return;
+    }
+
+    final result = await usecase(event.id);
+    if (result.isLeft()) {
+      final failure = result.fold((l) => l, (_) => null);
+      if (state is PurchaseListEditorLoadedState) {
+        _emitInlineError(
+          state as PurchaseListEditorLoadedState,
+          emit,
+          failure?.message ?? 'Failed to delete shopping list',
+        );
+      }
+      return;
+    }
+
+    _eventBus.fire(event);
+    emit(PurchaseListDeletedState());
   }
 
   @override

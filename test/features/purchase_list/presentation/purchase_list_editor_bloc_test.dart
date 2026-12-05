@@ -10,6 +10,7 @@ import 'package:grocery_planner_app/features/category/domain/usecases/get_catego
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/add_purchase_item_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/get_purchase_list_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/remove_purchase_item_usecase.dart';
+import 'package:grocery_planner_app/features/purchase_list/domain/usecases/remove_purchase_list_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/update_purchase_item_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/update_purchase_list_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
@@ -39,6 +40,9 @@ class MockUpdatePurchaseListUsecase extends Mock
 class MockRemovePurchaseItemUsecase extends Mock
     implements RemovePurchaseItemUsecase {}
 
+class MockRemovePurchaseListUsecase extends Mock
+    implements RemovePurchaseListUsecase {}
+
 class MockAppEventBus extends Mock implements AppEventBus {}
 
 class FakePurchaseItem extends Fake implements PurchaseItem {}
@@ -55,6 +59,7 @@ void main() {
   late MockUpdatePurchaseItemUsecase mockUpdateItem;
   late MockUpdatePurchaseListUsecase mockUpdateList;
   late MockRemovePurchaseItemUsecase mockRemoveItem;
+  late MockRemovePurchaseListUsecase mockRemoveList;
   late MockAppEventBus mockEventBus;
   late StreamController<AppEvent> streamController;
 
@@ -88,6 +93,9 @@ void main() {
       ),
     );
     registerFallbackValue(const AddMultipleItemsToPurchaseListEvent(items: []));
+    registerFallbackValue(
+      const UpdatePurchaseListMetadataEvent(list: PurchaseList()),
+    );
   });
 
   setUp(() {
@@ -98,6 +106,7 @@ void main() {
     mockUpdateItem = MockUpdatePurchaseItemUsecase();
     mockUpdateList = MockUpdatePurchaseListUsecase();
     mockRemoveItem = MockRemovePurchaseItemUsecase();
+    mockRemoveList = MockRemovePurchaseListUsecase();
     mockEventBus = MockAppEventBus();
     streamController = StreamController<AppEvent>.broadcast();
 
@@ -117,6 +126,7 @@ void main() {
     updatePurchaseItemUsecase: mockUpdateItem,
     updatePurchaseListUsecase: mockUpdateList,
     removePurchaseItemUsecase: mockRemoveItem,
+    removePurchaseListUsecase: mockRemoveList,
     eventBus: mockEventBus,
   );
 
@@ -566,6 +576,82 @@ void main() {
           isErrorFeedback: true,
         ),
       ],
+    );
+
+    blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
+      'UpdatePurchaseListMetadataEvent preserves items and updates metadata',
+      seed: () => const PurchaseListEditorLoadedState(
+        purchaseList: purchaseList,
+        categories: [],
+        catalogItems: [],
+      ),
+      build: () {
+        const updatedMetadata = PurchaseList(
+          id: 10,
+          name: 'Weekend Groceries',
+          budget: 150.0,
+          note: 'Party prep',
+          isCompleted: false,
+        );
+        when(() => mockUpdateList(any())).thenAnswer(
+          (_) async => Right(updatedMetadata.copyWith(purchaseItems: [item1])),
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(
+        const UpdatePurchaseListMetadataEvent(
+          list: PurchaseList(
+            id: 10,
+            name: 'Weekend Groceries',
+            budget: 150.0,
+            note: 'Party prep',
+            isCompleted: false,
+          ),
+        ),
+      ),
+      expect: () => [
+        const PurchaseListEditorLoadedState(
+          purchaseList: PurchaseList(
+            id: 10,
+            name: 'Weekend Groceries',
+            budget: 150.0,
+            note: 'Party prep',
+            isCompleted: false,
+            purchaseItems: [item1],
+          ),
+          categories: [],
+          catalogItems: [],
+        ),
+      ],
+      verify: (_) {
+        verify(() => mockUpdateList(any())).called(1);
+        verify(() => mockEventBus.fire(any<UpdatePurchaseListMetadataEvent>()))
+            .called(1);
+      },
+    );
+
+    blocTest<PurchaseListEditorBloc, PurchaseListEditorState>(
+      'DeletePurchaseListFromEditorEvent emits PurchaseListDeletedState and fires event',
+      seed: () => const PurchaseListEditorLoadedState(
+        purchaseList: purchaseList,
+        categories: [],
+        catalogItems: [],
+      ),
+      build: () {
+        when(() => mockRemoveList(10))
+            .thenAnswer((_) async => const Right<AppException, void>(null));
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const DeletePurchaseListFromEditorEvent(id: 10)),
+      expect: () => [PurchaseListDeletedState()],
+      verify: (_) {
+        verify(() => mockRemoveList(10)).called(1);
+        verify(
+          () => mockEventBus.fire(
+            const DeletePurchaseListFromEditorEvent(id: 10),
+          ),
+        ).called(1);
+      },
     );
   });
 }

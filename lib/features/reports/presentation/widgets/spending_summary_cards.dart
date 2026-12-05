@@ -35,6 +35,7 @@ class SpendingSummaryCards extends StatelessWidget {
               ? 'Near'
               : 'On track')
         : null;
+    final budgetBadgeColors = _budgetBadgeColors(utilization, semantic);
 
     final now = DateTime.now();
     final isCurrentPeriod = report.period == ReportPeriod.weekly
@@ -72,7 +73,8 @@ class SpendingSummaryCards extends StatelessWidget {
                       ? budgetColor
                       : semantic.subtleText,
                   badgeText: budgetBadge,
-                  badgeColor: budgetColor,
+                  badgeColor: budgetBadgeColors.$1,
+                  badgeBackgroundColor: budgetBadgeColors.$2,
                   subtitle: report.hasBudget
                       ? 'of ${currencyFormat.format(report.totalBudget)}'
                       : 'Set a list budget',
@@ -112,7 +114,7 @@ class SpendingSummaryCards extends StatelessWidget {
               Expanded(
                 child: AppKpiCard(
                   icon: Icons.check_circle_outline,
-                  iconColor: const Color(0xFF6366F1),
+                  iconColor: theme.colorScheme.tertiary,
                   label: 'Completed Lists',
                   value: '${report.completedListCount}',
                   subtitle: report.completedListCount == 1
@@ -137,6 +139,19 @@ class SpendingSummaryCards extends StatelessWidget {
     if (utilization >= 75.0) {
       return semantic.warning;
     }
-    return semantic.success;
+    return semantic.info;
+  }
+
+  (Color, Color) _budgetBadgeColors(
+    double utilization,
+    AppSemanticColors semantic,
+  ) {
+    if (utilization > 100.0) {
+      return (semantic.onOverBudgetContainer, semantic.overBudgetContainer);
+    }
+    if (utilization >= 75.0) {
+      return (semantic.onWarningContainer, semantic.warningContainer);
+    }
+    return (semantic.onInfoContainer, semantic.infoContainer);
   }
 }

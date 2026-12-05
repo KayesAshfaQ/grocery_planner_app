@@ -193,12 +193,12 @@ class _SchedulePageState extends State<SchedulePage>
                             formatButtonVisible: true,
                             formatButtonShowsNext: false,
                             formatButtonDecoration: BoxDecoration(
-                              color: theme.colorScheme.primaryContainer,
+                              color: theme.colorScheme.secondaryContainer,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             formatButtonTextStyle: theme.textTheme.labelSmall!
                                 .copyWith(
-                                  color: theme.colorScheme.onPrimaryContainer,
+                                  color: theme.colorScheme.onSecondaryContainer,
                                   fontWeight: FontWeight.w600,
                                 ),
                             titleTextStyle: theme.textTheme.titleSmall!
@@ -206,11 +206,11 @@ class _SchedulePageState extends State<SchedulePage>
                           ),
                           calendarStyle: CalendarStyle(
                             todayDecoration: BoxDecoration(
-                              color: theme.colorScheme.primaryContainer,
+                              color: theme.colorScheme.secondaryContainer,
                               shape: BoxShape.circle,
                             ),
                             todayTextStyle: TextStyle(
-                              color: theme.colorScheme.onPrimaryContainer,
+                              color: theme.colorScheme.onSecondaryContainer,
                               fontWeight: FontWeight.w700,
                             ),
                             selectedDecoration: BoxDecoration(
@@ -222,7 +222,7 @@ class _SchedulePageState extends State<SchedulePage>
                               fontWeight: FontWeight.w700,
                             ),
                             markerDecoration: BoxDecoration(
-                              color: theme.colorScheme.primary,
+                              color: theme.colorScheme.secondary,
                               shape: BoxShape.circle,
                             ),
                             markersMaxCount: 3,
@@ -241,15 +241,15 @@ class _SchedulePageState extends State<SchedulePage>
                         avatar: Icon(
                           Icons.filter_alt_outlined,
                           size: 16,
-                          color: theme.colorScheme.onPrimaryContainer,
+                          color: theme.colorScheme.onSecondaryContainer,
                         ),
                         label: Text(
                           'Showing ${DateFormat('MMM d, yyyy').format(_selectedDay!)}',
                         ),
                         onDeleted: () => setState(() => _selectedDay = null),
-                        backgroundColor: theme.colorScheme.primaryContainer,
+                        backgroundColor: theme.colorScheme.secondaryContainer,
                         labelStyle: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onPrimaryContainer,
+                          color: theme.colorScheme.onSecondaryContainer,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

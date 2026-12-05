@@ -1,5 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:grocery_planner_app/config/theme/app_color_palette.dart';
+import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
 import 'package:intl/intl.dart';
 
@@ -21,23 +23,6 @@ class CategoryBreakdownChart extends StatefulWidget {
 }
 
 class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
-  static const List<Color> _palette = [
-    Color(0xFF4CAF50), // Green
-    Color(0xFF2196F3), // Blue
-    Color(0xFFFF9800), // Orange
-    Color(0xFF9C27B0), // Purple
-    Color(0xFF009688), // Teal
-    Color(0xFFE91E63), // Pink
-    Color(0xFF3F51B5), // Indigo
-    Color(0xFFFF5722), // Deep Orange
-    Color(0xFF00BCD4), // Cyan
-    Color(0xFF795548), // Brown
-    Color(0xFF607D8B), // Blue Grey
-    Color(0xFF8BC34A), // Light Green
-  ];
-
-  static const Color _uncategorizedColor = Color(0xFF9E9E9E);
-
   int _touchedIndex = -1;
 
   @override
@@ -48,12 +33,12 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
     }
   }
 
-  Color _colorForCategory(CategorySpending category, int index) {
-    if (category.categoryId == null &&
-        category.categoryName == 'Uncategorized') {
-      return _uncategorizedColor;
-    }
-    return _palette[index % _palette.length];
+  Color _colorForCategory(Brightness brightness, CategorySpending category) {
+    return AppColorPalette.forCategory(
+      brightness,
+      categoryId: category.categoryId,
+      categoryName: category.categoryName,
+    );
   }
 
   @override
@@ -86,9 +71,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                             ? 'Category distribution'
                             : '${widget.breakdown.length} ${widget.breakdown.length == 1 ? 'category' : 'categories'}',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.6,
-                          ),
+                          color: context.semanticColors.subtleText,
                         ),
                       ),
                     ],
@@ -96,19 +79,19 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                 ),
                 Icon(
                   Icons.pie_chart_outline_rounded,
-                  color: theme.colorScheme.primary,
+                  color: theme.colorScheme.secondary,
                 ),
               ],
             ),
             const SizedBox(height: 16),
             if (widget.breakdown.isEmpty || widget.totalSpent <= 0)
-              _buildEmptyState(theme)
+              _buildEmptyState(theme, context.semanticColors)
             else ...[
-              _buildDonutChart(theme),
+              _buildDonutChart(theme, context.semanticColors),
               const SizedBox(height: 16),
               const Divider(height: 1),
               const SizedBox(height: 8),
-              _buildLegend(theme),
+              _buildLegend(theme, context.semanticColors),
             ],
           ],
         ),
@@ -116,8 +99,8 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
     );
   }
 
-  Widget _buildEmptyState(ThemeData theme) {
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.55);
+  Widget _buildEmptyState(ThemeData theme, AppSemanticColors semantic) {
+    final muted = semantic.subtleText;
     return SizedBox(
       height: 160,
       width: double.infinity,
@@ -149,7 +132,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
     );
   }
 
-  Widget _buildDonutChart(ThemeData theme) {
+  Widget _buildDonutChart(ThemeData theme, AppSemanticColors semantic) {
     final currencyFormat = NumberFormat.currency(
       symbol: widget.currencySymbol,
       decimalDigits: 2,
@@ -192,7 +175,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                 (index) {
                   final item = widget.breakdown[index];
                   final isTouched = index == _touchedIndex;
-                  final color = _colorForCategory(item, index);
+                  final color = _colorForCategory(theme.brightness, item);
                   final showTitle = item.percentage >= 8.0 || isTouched;
 
                   return PieChartSectionData(
@@ -205,10 +188,19 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                     titleStyle: TextStyle(
                       fontSize: isTouched ? 13 : 11,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      shadows: const [
-                        Shadow(color: Colors.black38, blurRadius: 2),
-                      ],
+                      color: theme.brightness == Brightness.dark
+                          ? theme.colorScheme.surface
+                          : theme.colorScheme.onPrimary,
+                      shadows: theme.brightness == Brightness.dark
+                          ? null
+                          : [
+                              Shadow(
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.35,
+                                ),
+                                blurRadius: 2,
+                              ),
+                            ],
                     ),
                   );
                 },
@@ -225,7 +217,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                 Text(
                   selected?.categoryName ?? 'Total',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                    color: semantic.subtleText,
                     fontWeight: FontWeight.w600,
                   ),
                   maxLines: 1,
@@ -249,7 +241,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                   Text(
                     '${selected.percentage.toStringAsFixed(1)}%',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.primary,
+                      color: theme.colorScheme.secondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -262,17 +254,17 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
     );
   }
 
-  Widget _buildLegend(ThemeData theme) {
+  Widget _buildLegend(ThemeData theme, AppSemanticColors semantic) {
     final currencyFormat = NumberFormat.currency(
       symbol: widget.currencySymbol,
       decimalDigits: 2,
     );
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final muted = semantic.subtleText;
 
     return Column(
       children: List<Widget>.generate(widget.breakdown.length, (index) {
         final item = widget.breakdown[index];
-        final color = _colorForCategory(item, index);
+        final color = _colorForCategory(theme.brightness, item);
         final isSelected = index == _touchedIndex;
 
         return InkWell(

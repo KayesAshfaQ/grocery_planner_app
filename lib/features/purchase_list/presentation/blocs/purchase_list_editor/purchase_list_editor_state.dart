@@ -104,6 +104,9 @@ class PurchaseListUpdatedState extends PurchaseListEditorState {
   List<Object> get props => [value];
 }
 
+/// State when the current purchase list has been deleted from the editor
+class PurchaseListDeletedState extends PurchaseListEditorState {}
+
 /// State when an error occurs
 class PurchaseListEditorErrorState extends PurchaseListEditorState {
   /// The error message

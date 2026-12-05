@@ -26,6 +26,11 @@ This application follows **Clean Architecture** principles, separating the codeb
 - **BLoCs**: State management using flutter_bloc
 - **Pages**: Screen widgets with routing
 - **Widgets**: Reusable UI components
+- **Material 3 Color & Theme Tokens (`lib/config/theme/`)**:
+  - `AppTheme`: Defines `ColorScheme.light` and `ColorScheme.dark` with WCAG 2.1 AA-compliant (`>=4.5:1`) **Refined Emerald Primary** (`#047857` / `#34D399`), **Slate-Ocean Secondary** (`#0369A1` / `#38BDF8`), **Warm Amber Tertiary** (`#B45309` / `#FBBF24`), and `inverseSurface` snackbar defaults alongside complete M3 component themes (`SnackBarThemeData`, `DialogThemeData`, `PopupMenuThemeData`, `SwitchThemeData`, `SegmentedButtonThemeData`).
+  - `AppSemanticColors`: `ThemeExtension` providing `success`, `warning`, `info`, `overBudget`, paired `on*` and `on*Container` tokens, neutral surface/border tokens, and `snackBar*Accent` tokens.
+  - `AppColorPalette`: Centralized, brightness-aware 10-hue categorical palette (`forCategory` and `uncategorized`) shared deterministically across `CategoriesTabView`, `CatalogItemCard`, `PurchaseListEditorPage` section headers, and `CategoryBreakdownChart`.
+  - **Rule**: Feature and core code must reference `Theme.of(context).colorScheme`, `context.semanticColors`, or `AppColorPalette` instead of hardcoded `Colors.*` or `Color(0x...)` values, and must use `AppToast` (`inverseSurface` floating bars) for snackbar feedback.
 
 ## Directory Structure
 

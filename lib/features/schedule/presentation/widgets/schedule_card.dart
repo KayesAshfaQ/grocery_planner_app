@@ -56,7 +56,7 @@ class ScheduleCard extends StatelessWidget {
                           ? semantic.successContainer
                           : _isOverdue
                           ? semantic.overBudgetContainer
-                          : colorScheme.primaryContainer,
+                          : colorScheme.secondaryContainer,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
@@ -64,10 +64,10 @@ class ScheduleCard extends StatelessWidget {
                           ? Icons.check_circle_outline
                           : Icons.shopping_bag_outlined,
                       color: schedule.isCompleted
-                          ? semantic.success
+                          ? semantic.onSuccessContainer
                           : _isOverdue
-                          ? semantic.overBudget
-                          : colorScheme.onPrimaryContainer,
+                          ? semantic.onOverBudgetContainer
+                          : colorScheme.onSecondaryContainer,
                       size: 22,
                     ),
                   ),
@@ -134,8 +134,8 @@ class ScheduleCard extends StatelessWidget {
                       _InfoChip(
                         icon: Icons.repeat_rounded,
                         label: schedule.recurrence.label,
-                        backgroundColor: colorScheme.primaryContainer,
-                        foregroundColor: colorScheme.onPrimaryContainer,
+                        backgroundColor: colorScheme.secondaryContainer,
+                        foregroundColor: colorScheme.onSecondaryContainer,
                       ),
                     if (address != null && address.isNotEmpty)
                       _InfoChip(
@@ -152,10 +152,10 @@ class ScheduleCard extends StatelessWidget {
                         label: _formatReminderLabel(schedule.notifyAt!),
                         backgroundColor: schedule.isCompleted
                             ? semantic.mutedSurface
-                            : colorScheme.secondaryContainer,
+                            : colorScheme.tertiaryContainer,
                         foregroundColor: schedule.isCompleted
                             ? semantic.subtleText
-                            : colorScheme.onSecondaryContainer,
+                            : colorScheme.onTertiaryContainer,
                       ),
                   ],
                 ),
@@ -218,7 +218,6 @@ class ScheduleCard extends StatelessWidget {
   }
 
   Widget _buildStatusBadge(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final semantic = context.semanticColors;
 
     late final String label;
@@ -228,19 +227,19 @@ class ScheduleCard extends StatelessWidget {
     if (schedule.isCompleted) {
       label = 'Completed';
       backgroundColor = semantic.successContainer;
-      textColor = semantic.success;
+      textColor = semantic.onSuccessContainer;
     } else if (_isOverdue) {
       label = 'Overdue';
       backgroundColor = semantic.overBudgetContainer;
-      textColor = semantic.overBudget;
+      textColor = semantic.onOverBudgetContainer;
     } else if (schedule.marketDate.isToday) {
       label = 'Today';
       backgroundColor = semantic.warningContainer;
-      textColor = semantic.warning;
+      textColor = semantic.onWarningContainer;
     } else {
       label = _countdownLabel();
-      backgroundColor = colorScheme.primaryContainer;
-      textColor = colorScheme.onPrimaryContainer;
+      backgroundColor = semantic.infoContainer;
+      textColor = semantic.onInfoContainer;
     }
 
     return Container(
@@ -356,7 +355,7 @@ class _ItemProgressSection extends StatelessWidget {
               '$purchasedCount / $totalCount $itemWord',
               style: theme.textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: isCompleted ? semantic.success : colorScheme.primary,
+                color: isCompleted ? semantic.success : colorScheme.onSurface,
               ),
             ),
           ],
@@ -365,7 +364,7 @@ class _ItemProgressSection extends StatelessWidget {
         AppProgressBar.compact(
           value: progress,
           color: isCompleted ? semantic.success : colorScheme.primary,
-          useTintedTrack: false,
+          useTintedTrack: true,
           semanticsLabel: 'List progress',
         ),
       ],

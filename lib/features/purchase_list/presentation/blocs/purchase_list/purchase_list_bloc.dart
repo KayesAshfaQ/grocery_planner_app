@@ -47,6 +47,8 @@ class PurchaseListBloc extends Bloc<PurchaseListEvent, PurchaseListState> {
           event is UpdatePurchaseItemEvent ||
           event is AddMultipleItemsToPurchaseListEvent ||
           event is SetPurchaseListCompletionEvent ||
+          event is UpdatePurchaseListMetadataEvent ||
+          event is DeletePurchaseListFromEditorEvent ||
           event is ScheduleChangedAppEvent) {
         add(GetAllPurchaseItemsEvent());
       }

@@ -232,14 +232,14 @@ class PriceTrendChartCard extends StatelessWidget {
           LineChartBarData(
             spots: spots,
             isCurved: points.length > 2,
-            color: theme.colorScheme.primary,
+            color: theme.colorScheme.secondary,
             barWidth: 3,
             isStrokeCapRound: true,
             dotData: FlDotData(
               show: true,
               getDotPainter: (_, __, ___, ____) => FlDotCirclePainter(
                 radius: 4,
-                color: theme.colorScheme.primary,
+                color: theme.colorScheme.secondary,
                 strokeWidth: 2,
                 strokeColor: theme.colorScheme.surfaceContainerLowest,
               ),
@@ -250,8 +250,8 @@ class PriceTrendChartCard extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  theme.colorScheme.primary.withValues(alpha: 0.24),
-                  theme.colorScheme.primary.withValues(alpha: 0.0),
+                  theme.colorScheme.secondary.withValues(alpha: 0.24),
+                  theme.colorScheme.secondary.withValues(alpha: 0.0),
                 ],
               ),
             ),

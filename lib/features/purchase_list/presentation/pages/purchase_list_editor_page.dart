@@ -4,25 +4,28 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:grocery_planner_app/config/theme/app_color_palette.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
-import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
+import 'package:grocery_planner_app/features/purchase_list/domain/usecases/remove_purchase_list_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/update_purchase_list_usecase.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/price_input_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/quantity_step_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/add_item_bottom_sheet.dart';
+import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/purchase_list_card.dart';
+import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/purchase_list_form_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/widgets/quantity_update_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/category.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_empty_state.dart';
-import 'package:grocery_planner_app/features/shared/presentation/widgets/app_progress_bar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_section_header.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/dialogs/delete_confirmation_dialog.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 import 'package:intl/intl.dart';
 
@@ -30,18 +33,19 @@ import 'package:intl/intl.dart';
 /// grouping, swipe-to-purchase/delete, and inline quantity steppers.
 class PurchaseListEditorPage extends StatefulWidget {
   final int? listId;
+  final PurchaseList? initialList;
 
-  const PurchaseListEditorPage({super.key, this.listId});
+  const PurchaseListEditorPage({super.key, this.listId, this.initialList});
 
   /// Route path for this page (relative to parent)
   static const String routePath = 'editor';
 
   /// Factory method that creates the page wrapped with necessary BlocProviders
-  static Widget create({required int id}) {
+  static Widget create({required int id, PurchaseList? initialList}) {
     return BlocProvider(
       create: (_) =>
           sl<PurchaseListEditorBloc>()..add(LoadInitialDataEvent(id: id)),
-      child: PurchaseListEditorPage(listId: id),
+      child: PurchaseListEditorPage(listId: id, initialList: initialList),
     );
   }
 
@@ -113,17 +117,67 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
     );
   }
 
+  Future<void> _confirmDeleteList(
+    BuildContext context,
+    PurchaseList purchaseList,
+  ) async {
+    final listId = purchaseList.id;
+    if (listId == null) return;
+
+    final bloc = context.read<PurchaseListEditorBloc>();
+    int linkedScheduleCount = 0;
+
+    if (sl.isRegistered<RemovePurchaseListUsecase>()) {
+      final countResult = await sl<RemovePurchaseListUsecase>()
+          .getLinkedScheduleCount(listId);
+      countResult.fold((_) {}, (count) => linkedScheduleCount = count);
+    }
+
+    if (!context.mounted) return;
+
+    final listName = purchaseList.name?.trim().isNotEmpty == true
+        ? '"${purchaseList.name}"'
+        : 'this shopping list';
+    final warningSuffix = linkedScheduleCount > 0
+        ? '\n\nThis will also remove $linkedScheduleCount linked shopping ${linkedScheduleCount == 1 ? 'trip' : 'trips'} and cancel ${linkedScheduleCount == 1 ? 'its' : 'their'} reminders.'
+        : '\n\nAll items inside this list will be permanently deleted.';
+
+    final shouldDelete = await DeleteConfirmationDialog.show(
+      context,
+      title: 'Delete Shopping List',
+      content: 'Are you sure you want to delete $listName?$warningSuffix',
+    );
+
+    if (shouldDelete == true && !bloc.isClosed) {
+      bloc.add(DeletePurchaseListFromEditorEvent(id: listId));
+    }
+  }
+
+  void _showEditListBottomSheet(
+    BuildContext context,
+    PurchaseList purchaseList,
+  ) {
+    final bloc = context.read<PurchaseListEditorBloc>();
+    PurchaseListFormBottomSheet.showEdit(
+      context,
+      purchaseList,
+      onSubmit: (updatedList) {
+        if (!bloc.isClosed) {
+          bloc.add(UpdatePurchaseListMetadataEvent(list: updatedList));
+        }
+      },
+    );
+  }
+
   void _toggleListCompletion(BuildContext context, PurchaseList purchaseList) {
     final bloc = context.read<PurchaseListEditorBloc>();
     final nextCompleted = !(purchaseList.isCompleted ?? false);
     bloc.add(SetPurchaseListCompletionEvent(isCompleted: nextCompleted));
 
     if (nextCompleted && purchaseList.purchaseItems.isEmpty) {
-      AppToast.showCustom(
+      AppToast.showWarning(
         context,
         'Marked as purchased (no items added yet)',
-        backgroundColor: Colors.orange,
-        icon: Icons.info_outline_rounded,
         actionLabel: 'Undo',
         onAction: () {
           if (!bloc.isClosed) {
@@ -178,7 +232,14 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
   Widget build(BuildContext context) {
     return BlocConsumer<PurchaseListEditorBloc, PurchaseListEditorState>(
       listener: (context, state) {
-        if (state is PurchaseListEditorErrorState) {
+        if (state is PurchaseListDeletedState) {
+          AppToast.showSuccess(context, 'Shopping list deleted');
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            Navigator.of(context).maybePop();
+          }
+        } else if (state is PurchaseListEditorErrorState) {
           AppToast.showError(context, state.message);
         } else if (state is PurchaseListEditorLoadedState) {
           if (state.feedbackMessage != null) {
@@ -191,11 +252,9 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
           if (state.justAutoCompleted) {
             final editorBloc = context.read<PurchaseListEditorBloc>();
             final completedList = state.purchaseList;
-            AppToast.showCustom(
+            AppToast.showSuccess(
               context,
               'All items purchased — list marked as Purchased',
-              backgroundColor: context.semanticColors.success,
-              icon: Icons.check_circle_rounded,
               duration: const Duration(seconds: 4),
               actionLabel: 'Cancel',
               onAction: () {
@@ -225,7 +284,7 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
         }
       },
       builder: (context, state) {
-        PurchaseList? purchaseList;
+        PurchaseList? purchaseList = widget.initialList;
         if (state is PurchaseListEditorLoadedState) {
           purchaseList = state.purchaseList;
         }
@@ -240,6 +299,7 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
           appBar: AppBar(
             title: Text(title),
             leading: IconButton(
+              tooltip: 'Back',
               icon: const Icon(Icons.arrow_back_rounded),
               onPressed: () => context.pop(),
             ),
@@ -249,11 +309,25 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
                   tooltip: 'List actions',
                   icon: const Icon(Icons.more_vert_rounded),
                   onSelected: (value) {
-                    if (value == 'toggle_completion') {
+                    if (value == 'edit') {
+                      _showEditListBottomSheet(context, purchaseList!);
+                    } else if (value == 'toggle_completion') {
                       _toggleListCompletion(context, purchaseList!);
+                    } else if (value == 'delete') {
+                      _confirmDeleteList(context, purchaseList!);
                     }
                   },
                   itemBuilder: (context) => [
+                    const PopupMenuItem<String>(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          Icon(Icons.edit_outlined, size: 18),
+                          SizedBox(width: 10),
+                          Text('Edit List'),
+                        ],
+                      ),
+                    ),
                     PopupMenuItem<String>(
                       value: 'toggle_completion',
                       child: Row(
@@ -267,6 +341,25 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
                           const SizedBox(width: 10),
                           Text(
                             isCompleted ? 'Move to To Buy' : 'Mark Purchased',
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Delete List',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
                           ),
                         ],
                       ),
@@ -301,6 +394,26 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
   ) {
     if (state is PurchaseListEditorInitialState ||
         state is PurchaseListEditorLoadingState) {
+      if (widget.initialList != null) {
+        return CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: PurchaseListCard(
+                  purchaseList: widget.initialList!,
+                  showOverflowMenu: false,
+                  enableHero: true,
+                ),
+              ),
+            ),
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ],
+        );
+      }
       return const Center(child: CircularProgressIndicator());
     }
 
@@ -381,6 +494,7 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
       grouped.putIfAbsent(
         categoryName,
         () => _CategoryGroup(
+          categoryId: category?.id,
           name: categoryName,
           icon:
               CategoryIconUtils.parseIconFromUri(category?.imageUri) ??
@@ -417,7 +531,11 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: _SummaryHeaderCard(purchaseList: purchaseList),
+            child: PurchaseListCard(
+              purchaseList: purchaseList,
+              showOverflowMenu: false,
+              enableHero: true,
+            ),
           ),
         ),
         if (items.isEmpty)
@@ -444,6 +562,13 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
                 child: AppSectionHeader(
                   title: group.name,
                   leadingIcon: group.icon,
+                  iconColor: group.name == 'Uncategorized'
+                      ? null
+                      : AppColorPalette.forCategory(
+                          Theme.of(context).brightness,
+                          categoryId: group.categoryId,
+                          categoryName: group.name,
+                        ),
                   subtitle:
                       '${group.items.where((i) => i.item.isPurchased).length}/${group.items.length} bought',
                 ),
@@ -482,237 +607,6 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
           const SliverToBoxAdapter(child: SizedBox(height: 96)),
         ],
       ],
-    );
-  }
-}
-
-class _SummaryHeaderCard extends StatelessWidget {
-  final PurchaseList purchaseList;
-
-  const _SummaryHeaderCard({required this.purchaseList});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final semantic = context.semanticColors;
-    final symbol = purchaseList.currencySymbol?.trim().isNotEmpty == true
-        ? purchaseList.currencySymbol!
-        : UserSettingsService.instance.defaultCurrency;
-    final currencyFormat = NumberFormat.currency(
-      symbol: symbol,
-      decimalDigits: 2,
-    );
-
-    final items = purchaseList.purchaseItems;
-    final completedCount = items.where((i) => i.isPurchased).length;
-    final totalCount = items.length;
-    final purchasedSpent = items
-        .where((i) => i.isPurchased && i.unitPrice != null)
-        .fold<double>(
-          0.0,
-          (sum, i) =>
-              sum +
-              PriceInputUtils.totalPriceFromUnit(i.unitPrice!, i.quantity),
-        );
-    final unpurchasedEstimated = items
-        .where((i) => !i.isPurchased && i.unitPrice != null)
-        .fold<double>(
-          0.0,
-          (sum, i) =>
-              sum +
-              PriceInputUtils.totalPriceFromUnit(i.unitPrice!, i.quantity),
-        );
-    final totalEstimated = purchasedSpent + unpurchasedEstimated;
-    final budget = purchaseList.budget;
-    final hasBudget = budget != null && budget > 0;
-    final progress = hasBudget ? purchasedSpent / budget : 0.0;
-    final remaining = hasBudget ? budget - purchasedSpent : 0.0;
-
-    final isCompleted = purchaseList.isCompleted == true;
-    final isInProgress = !isCompleted && completedCount > 0;
-
-    final Color statusColor;
-    final Color statusBg;
-    final String statusLabel;
-    if (isCompleted) {
-      statusColor = semantic.success;
-      statusBg = semantic.successContainer;
-      statusLabel = 'Purchased';
-    } else if (isInProgress) {
-      statusColor = semantic.warning;
-      statusBg = semantic.warningContainer;
-      statusLabel = 'In Progress';
-    } else {
-      statusColor = theme.colorScheme.primary;
-      statusBg = theme.colorScheme.primaryContainer;
-      statusLabel = 'To Buy';
-    }
-
-    Color progressColor = semantic.success;
-    if (progress > 1.0) {
-      progressColor = semantic.overBudget;
-    } else if (progress >= 0.8) {
-      progressColor = semantic.warning;
-    }
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (purchaseList.note?.trim().isNotEmpty == true)
-                        Text(
-                          purchaseList.note!.trim(),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: semantic.subtleText,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      if (purchaseList.createdAt != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          'Created ${purchaseList.createdAt!.relativeTime}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: semantic.subtleText,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusBg,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: statusColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: (completedCount == totalCount && totalCount > 0)
-                            ? semantic.successContainer
-                            : theme.colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        '$completedCount / $totalCount bought',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color:
-                              (completedCount == totalCount && totalCount > 0)
-                              ? semantic.success
-                              : theme.colorScheme.onPrimaryContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Spent: ${currencyFormat.format(purchasedSpent)}',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: hasBudget
-                        ? progressColor
-                        : theme.colorScheme.primary,
-                  ),
-                ),
-                if (hasBudget)
-                  Text(
-                    remaining >= 0
-                        ? '${currencyFormat.format(remaining)} left'
-                        : '${currencyFormat.format(remaining.abs())} over',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: remaining >= 0
-                          ? semantic.success
-                          : semantic.overBudget,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  )
-                else
-                  Text(
-                    'No budget set',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: semantic.subtleText,
-                    ),
-                  ),
-              ],
-            ),
-            if (unpurchasedEstimated > 0) ...[
-              const SizedBox(height: 2),
-              Text(
-                'Est. total: ${currencyFormat.format(totalEstimated)}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: semantic.subtleText,
-                ),
-              ),
-            ],
-            if (hasBudget) ...[
-              const SizedBox(height: 8),
-              AppProgressBar(
-                value: progress,
-                height: 8,
-                color: progressColor,
-                useTintedTrack: true,
-                semanticsLabel: 'Budget used',
-              ),
-              const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Budget: ${currencyFormat.format(budget)}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: semantic.subtleText,
-                    ),
-                  ),
-                  Text(
-                    '${(progress * 100).toStringAsFixed(0)}% used',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: progressColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }
@@ -759,11 +653,14 @@ class _PurchaseChecklistTile extends StatelessWidget {
         ? PriceInputUtils.totalPriceFromUnit(item.unitPrice!, item.quantity)
         : null;
 
+    final swipeBg = item.isPurchased ? semantic.warning : semantic.success;
+    final swipeFg = item.isPurchased ? semantic.onWarning : semantic.onSuccess;
+
     return Dismissible(
       key: ValueKey('purchase_item_${item.id ?? item.hashCode}'),
       background: Container(
         decoration: BoxDecoration(
-          color: semantic.success,
+          color: swipeBg,
           borderRadius: BorderRadius.circular(16),
         ),
         alignment: Alignment.centerLeft,
@@ -772,15 +669,12 @@ class _PurchaseChecklistTile extends StatelessWidget {
           children: [
             Icon(
               item.isPurchased ? Icons.undo_rounded : Icons.check_rounded,
-              color: semantic.onSuccess,
+              color: swipeFg,
             ),
             const SizedBox(width: 8),
             Text(
               item.isPurchased ? 'Mark Unpurchased' : 'Mark Purchased',
-              style: TextStyle(
-                color: semantic.onSuccess,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: swipeFg, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -849,7 +743,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                             border: Border.all(
                               color: item.isPurchased
                                   ? semantic.success
-                                  : theme.colorScheme.outline,
+                                  : semantic.subtleText,
                               width: 2,
                             ),
                             color: item.isPurchased
@@ -901,7 +795,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                                           fontWeight: FontWeight.w700,
                                           color: item.isPurchased
                                               ? semantic.subtleText
-                                              : theme.colorScheme.primary,
+                                              : theme.colorScheme.onSurface,
                                           decoration: item.isPurchased
                                               ? TextDecoration.lineThrough
                                               : null,
@@ -921,7 +815,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                                   fontWeight: FontWeight.w600,
                                   color: item.isPurchased
                                       ? semantic.subtleText
-                                      : theme.colorScheme.primary,
+                                      : theme.colorScheme.onSurface,
                                 ),
                               )
                       else
@@ -958,20 +852,28 @@ class _PurchaseChecklistTile extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: canDecrement ? onDecrement : null,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 7,
-                            ),
-                            child: Icon(
-                              Icons.remove_rounded,
-                              size: 16,
-                              color: canDecrement
-                                  ? theme.colorScheme.onSurface
-                                  : semantic.subtleText.withValues(alpha: 0.4),
+                        Semantics(
+                          button: true,
+                          enabled: canDecrement,
+                          label:
+                              'Decrease quantity for ${item.customName ?? 'item'}',
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: canDecrement ? onDecrement : null,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 7,
+                              ),
+                              child: Icon(
+                                Icons.remove_rounded,
+                                size: 16,
+                                color: canDecrement
+                                    ? theme.colorScheme.onSurface
+                                    : semantic.subtleText.withValues(
+                                        alpha: 0.4,
+                                      ),
+                              ),
                             ),
                           ),
                         ),
@@ -984,15 +886,21 @@ class _PurchaseChecklistTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: onIncrement,
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 7,
+                        Semantics(
+                          button: true,
+                          enabled: true,
+                          label:
+                              'Increase quantity for ${item.customName ?? 'item'}',
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: onIncrement,
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 7,
+                              ),
+                              child: Icon(Icons.add_rounded, size: 16),
                             ),
-                            child: Icon(Icons.add_rounded, size: 16),
                           ),
                         ),
                       ],
@@ -1014,7 +922,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                       child: Text(
                         '$formattedQty$unitSuffix',
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: semantic.success,
+                          color: semantic.onSuccessContainer,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1030,11 +938,17 @@ class _PurchaseChecklistTile extends StatelessWidget {
 }
 
 class _CategoryGroup {
+  final int? categoryId;
   final String name;
   final IconData icon;
   final List<_ItemWithMeta> items;
 
-  _CategoryGroup({required this.name, required this.icon, required this.items});
+  _CategoryGroup({
+    this.categoryId,
+    required this.name,
+    required this.icon,
+    required this.items,
+  });
 }
 
 class _ItemWithMeta {

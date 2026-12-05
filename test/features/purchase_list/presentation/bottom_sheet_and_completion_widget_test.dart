@@ -949,19 +949,20 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.text('Spent: \$0.00'), findsOneWidget);
+          expect(find.text('Est. \$40.00'), findsOneWidget);
+          expect(find.text('of \$100.00'), findsOneWidget);
           expect(find.text('0% used'), findsOneWidget);
-          expect(find.text('\$100.00 left'), findsOneWidget);
-          expect(find.text('Est. total: \$40.00'), findsOneWidget);
+          expect(find.text('0 of 1 item bought'), findsOneWidget);
 
           // Mark item as purchased and verify Spent & budget progress update.
           await tester.drag(find.text('Olive Oil'), const Offset(400, 0));
           await tester.pumpAndSettle();
 
-          expect(find.text('Spent: \$40.00'), findsOneWidget);
+          expect(find.text('\$40.00'), findsOneWidget);
+          expect(find.text('of \$100.00'), findsOneWidget);
           expect(find.text('40% used'), findsOneWidget);
-          expect(find.text('\$60.00 left'), findsOneWidget);
-          expect(find.text('Est. total: \$40.00'), findsNothing);
+          expect(find.text('Est. \$40.00'), findsNothing);
+          expect(find.text('1 of 1 item bought'), findsOneWidget);
         },
       );
 

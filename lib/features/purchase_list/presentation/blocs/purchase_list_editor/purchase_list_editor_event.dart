@@ -145,3 +145,29 @@ class SetPurchaseListCompletionEvent extends PurchaseListEditorEvent
   @override
   List<Object?> get props => [isCompleted];
 }
+
+/// Event to update list metadata (name, budget, note) from the editor
+class UpdatePurchaseListMetadataEvent extends PurchaseListEditorEvent
+    implements AppEvent {
+  /// Updated purchase list metadata
+  final PurchaseList list;
+
+  /// Creates an event to update list metadata
+  const UpdatePurchaseListMetadataEvent({required this.list});
+
+  @override
+  List<Object?> get props => [list];
+}
+
+/// Event to delete the current purchase list from the editor
+class DeletePurchaseListFromEditorEvent extends PurchaseListEditorEvent
+    implements AppEvent {
+  /// ID of the purchase list to delete
+  final int id;
+
+  /// Creates an event to delete the purchase list
+  const DeletePurchaseListFromEditorEvent({required this.id});
+
+  @override
+  List<Object?> get props => [id];
+}

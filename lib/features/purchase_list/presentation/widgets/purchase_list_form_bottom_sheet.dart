@@ -46,9 +46,13 @@ class PurchaseListFormConfig {
 /// Unified purchase list form widget supporting both add and edit modes
 class PurchaseListFormBottomSheet extends StatefulWidget {
   final PurchaseListFormConfig config;
+  final ValueChanged<PurchaseList>? onSubmit;
 
-  const PurchaseListFormBottomSheet._({Key? key, required this.config})
-    : super(key: key);
+  const PurchaseListFormBottomSheet._({
+    Key? key,
+    required this.config,
+    this.onSubmit,
+  }) : super(key: key);
 
   @override
   State<PurchaseListFormBottomSheet> createState() =>
@@ -62,9 +66,13 @@ class PurchaseListFormBottomSheet extends StatefulWidget {
   }
 
   /// Factory constructor for edit mode
-  factory PurchaseListFormBottomSheet.forEdit(PurchaseList purchaseList) {
+  factory PurchaseListFormBottomSheet.forEdit(
+    PurchaseList purchaseList, {
+    ValueChanged<PurchaseList>? onSubmit,
+  }) {
     return PurchaseListFormBottomSheet._(
       config: PurchaseListFormConfig.forEdit(purchaseList),
+      onSubmit: onSubmit,
     );
   }
 
@@ -82,8 +90,18 @@ class PurchaseListFormBottomSheet extends StatefulWidget {
   /// Show edit purchase list bottom sheet
   static Future<void> showEdit(
     BuildContext context,
-    PurchaseList purchaseList,
-  ) {
+    PurchaseList purchaseList, {
+    ValueChanged<PurchaseList>? onSubmit,
+  }) {
+    if (onSubmit != null) {
+      return AppBottomSheet.show(
+        context: context,
+        child: PurchaseListFormBottomSheet.forEdit(
+          purchaseList,
+          onSubmit: onSubmit,
+        ),
+      );
+    }
     return AppBottomSheet.show(
       context: context,
       child: BlocProvider.value(
@@ -160,8 +178,10 @@ class _PurchaseListFormBottomSheetState
       isCompleted: widget.config.initialPurchaseList?.isCompleted ?? false,
     );
 
-    // Emit appropriate BLoC event based on mode
-    if (widget.config.isEditMode) {
+    // Emit appropriate BLoC event or custom callback based on mode
+    if (widget.onSubmit != null) {
+      widget.onSubmit!(purchaseList);
+    } else if (widget.config.isEditMode) {
       context.read<PurchaseListBloc>().add(
         UpdatePurchaseListEvent(item: purchaseList),
       );

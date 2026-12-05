@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:grocery_planner_app/config/theme/app_color_palette.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/features/category/presentation/blocs/category_bloc.dart';
 import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
@@ -22,17 +23,6 @@ class CategoriesTabView extends StatefulWidget {
 
 class _CategoriesTabViewState extends State<CategoriesTabView> {
   final TextEditingController _searchController = TextEditingController();
-
-  static const List<Color> _cardPalette = [
-    Color(0xFF00C97B),
-    Color(0xFF0EA5E9),
-    Color(0xFFF59E0B),
-    Color(0xFF8B5CF6),
-    Color(0xFFEC4899),
-    Color(0xFF14B8A6),
-    Color(0xFFF97316),
-    Color(0xFF6366F1),
-  ];
 
   @override
   void dispose() {
@@ -119,9 +109,11 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                   itemCount: categories.length,
                   itemBuilder: (context, index) {
                     final category = categories[index];
-                    final tint =
-                        _cardPalette[(category.id ?? index).abs() %
-                            _cardPalette.length];
+                    final tint = AppColorPalette.forCategory(
+                      theme.brightness,
+                      categoryId: category.id,
+                      categoryName: category.name,
+                    );
                     final icon =
                         CategoryIconUtils.parseIconFromUri(category.imageUri) ??
                         Icons.category_outlined;

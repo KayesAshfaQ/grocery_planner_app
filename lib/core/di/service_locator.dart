@@ -214,6 +214,7 @@ Future<void> initServiceLocator(AppDatabase database) async {
       updatePurchaseItemUsecase: sl(),
       updatePurchaseListUsecase: sl(),
       removePurchaseItemUsecase: sl(),
+      removePurchaseListUsecase: sl(),
       eventBus: sl(),
     ),
   );

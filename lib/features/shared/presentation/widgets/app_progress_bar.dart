@@ -50,12 +50,14 @@ class AppProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clamped = value.isNaN ? 0.0 : value.clamp(0.0, 1.0);
-    final resolvedColor = color ?? Theme.of(context).colorScheme.primary;
+    final theme = Theme.of(context);
+    final resolvedColor = color ?? theme.colorScheme.primary;
     final semantic = context.semanticColors;
+    final tintedAlpha = theme.brightness == Brightness.dark ? 0.22 : 0.16;
     final resolvedTrack =
         trackColor ??
         (useTintedTrack
-            ? resolvedColor.withValues(alpha: 0.14)
+            ? resolvedColor.withValues(alpha: tintedAlpha)
             : semantic.mutedSurface);
     final resolvedRadius = borderRadius ?? BorderRadius.circular(height / 2);
 

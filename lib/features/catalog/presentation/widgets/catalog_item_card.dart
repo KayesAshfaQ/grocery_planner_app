@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:grocery_planner_app/config/theme/app_color_palette.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
@@ -21,20 +22,12 @@ class CatalogItemCard extends StatelessWidget {
     required this.onDelete,
   });
 
-  static const List<Color> _badgePalette = [
-    Color(0xFF00C97B),
-    Color(0xFF0EA5E9),
-    Color(0xFFF59E0B),
-    Color(0xFF8B5CF6),
-    Color(0xFFEC4899),
-    Color(0xFF14B8A6),
-    Color(0xFFF97316),
-    Color(0xFF6366F1),
-  ];
-
   Color _badgeColor(ThemeData theme) {
-    final seed = item.category?.id ?? item.name.hashCode;
-    return _badgePalette[seed.abs() % _badgePalette.length];
+    return AppColorPalette.forCategory(
+      theme.brightness,
+      categoryId: item.category?.id,
+      categoryName: item.category?.name ?? item.name,
+    );
   }
 
   Widget _buildLeadingAvatar(ThemeData theme, Color tintColor) {

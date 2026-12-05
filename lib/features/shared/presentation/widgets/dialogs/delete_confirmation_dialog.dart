@@ -8,22 +8,24 @@ class DeleteConfirmationDialog {
     required String content,
     String cancelText = 'Cancel',
     String deleteText = 'Delete',
-    Color deleteColor = Colors.red,
+    Color? deleteColor,
   }) {
     return showDialog<bool>(
       context: context,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
+        final resolvedDeleteColor =
+            deleteColor ?? Theme.of(dialogContext).colorScheme.error;
         return AlertDialog(
           title: Text(title),
           content: Text(content),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(cancelText),
             ),
             TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              style: TextButton.styleFrom(foregroundColor: deleteColor),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: TextButton.styleFrom(foregroundColor: resolvedDeleteColor),
               child: Text(deleteText),
             ),
           ],

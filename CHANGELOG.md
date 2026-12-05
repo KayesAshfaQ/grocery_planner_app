@@ -7,7 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **App-Wide Material 3 Color System & UX Overhaul** (`#54`):
+  - Replaced the green-heavy palette (`#00C97B` / `#0F766E` / `#00A866`) with WCAG 2.1 AA-verified (`>=4.5:1`) Material 3 60-30-10 tokens in `AppTheme` and `AppSemanticColors`: Refined Emerald Primary (`#047857` light / `#34D399` dark), Slate-Ocean Secondary (`#0369A1` / `#38BDF8`), Warm Amber Tertiary (`#B45309` / `#FBBF24`), and expanded semantic `info`, `on*Container`, and `snackBar*Accent` tokens plus complete M3 component themes
+  - Added centralized brightness-aware `AppColorPalette` (`lib/config/theme/app_color_palette.dart`) so category accents match across `CategoriesTabView`, `CatalogItemCard`, `PurchaseListEditorPage` section headers, and `CategoryBreakdownChart`
+  - Overhauled `PurchaseListCard` and `PurchaseListEditorPage` UX: warm amber-orange (`semantic.warning` / `semantic.onWarning`) `"Mark Unpurchased"` swipe action vs. emerald `"Mark Purchased"`, neutral `onSurface` healthy spent/item prices, distinct Budget Used (`info` -> `warning` -> `overBudget`) vs. Items Bought (`primary` -> `success`) progress bars, and `To Buy` (`infoContainer`) / `In Progress` (`warningContainer`) / `Purchased` (`successContainer`) status pills
+  - Migrated `AppToast` to floating Material 3 `inverseSurface` snackbars with semantic accent icons/actions (preventing green-on-green FAB clashes), and eliminated all remaining hardcoded `Colors.*` and hex literals across `lib/features/` and `lib/core/`
+
 ### Added
+
+- **PurchaseList Detail UI Alignment & Hero Navigation**:
+  - Unified `PurchaseListEditorPage` summary header with `PurchaseListCard` (`showOverflowMenu: false`, `enableHero: true`), replacing the bespoke `_SummaryHeaderCard` so list cards and detail summaries share identical layout, progress bars, status badges, and notes
+  - Added whole-card `Hero` navigation (`purchase_list_card_<id>`) between `PurchaseListPage` and `PurchaseListEditorPage` with `GoRouter` `extra` support for frame-1 summary rendering while items load
+  - Added `Edit List` and `Delete List` actions to `PurchaseListEditorPage`'s AppBar menu backed by `UpdatePurchaseListMetadataEvent`, `DeletePurchaseListFromEditorEvent`, and `AppEventBus` synchronization
 
 - **One-Tap Unit Conversion in Quantity Update & Quick-Add Sheets** (`#53`):
   - Added pure domain `UnitConversionUtils` (`lib/features/shared/domain/utils/unit_conversion_utils.dart`) supporting Weight (`kg`, `g`, `lb`, `oz`), Volume (`L`, `ml`), and Count (`dozen`, `pcs`) conversions with case-insensitive alias canonicalization

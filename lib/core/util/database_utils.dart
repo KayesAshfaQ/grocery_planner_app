@@ -54,7 +54,10 @@ class DatabaseUtils {
                 const SnackBar(content: Text('Database reset successfully')),
               );
             },
-            child: const Text('Reset', style: TextStyle(color: Colors.red)),
+            child: Text(
+              'Reset',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ),
         ],
       ),

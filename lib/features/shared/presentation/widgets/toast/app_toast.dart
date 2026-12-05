@@ -1,73 +1,108 @@
+import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Utility class for showing consistent toast messages throughout the app
+/// Utility class for showing consistent Material 3 toast messages throughout the app.
 class AppToast {
-  /// Shows a success message with green background
+  /// Shows a success message on M3 inverseSurface with a semantic emerald accent icon.
   static void showSuccess(
     BuildContext context,
     String message, {
     Duration duration = const Duration(seconds: 3),
+    bool showAction = true,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
+    final semantic = context.semanticColors;
     showCustom(
       context,
       message,
-      backgroundColor: Colors.green,
-      icon: Icons.check_circle,
+      icon: Icons.check_circle_rounded,
+      iconColor: semantic.snackBarSuccessAccent,
+      actionTextColor: semantic.snackBarSuccessAccent,
       duration: duration,
+      showAction: showAction,
+      actionLabel: actionLabel,
+      onAction: onAction,
     );
   }
 
-  /// Shows an error message with red background
+  /// Shows an error message on M3 inverseSurface with a semantic error accent icon.
   static void showError(
     BuildContext context,
     String message, {
     Duration duration = const Duration(seconds: 4),
+    bool showAction = true,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
+    final semantic = context.semanticColors;
     showCustom(
       context,
       message,
-      backgroundColor: Colors.red,
-      icon: Icons.error,
+      icon: Icons.error_rounded,
+      iconColor: semantic.snackBarErrorAccent,
+      actionTextColor: semantic.snackBarErrorAccent,
       duration: duration,
+      showAction: showAction,
+      actionLabel: actionLabel,
+      onAction: onAction,
     );
   }
 
-  /// Shows an info message with blue background
+  /// Shows an info message on M3 inverseSurface with a semantic info accent icon.
   static void showInfo(
     BuildContext context,
     String message, {
     Duration duration = const Duration(seconds: 3),
+    bool showAction = true,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
+    final semantic = context.semanticColors;
     showCustom(
       context,
       message,
-      backgroundColor: Colors.blue,
-      icon: Icons.info,
+      icon: Icons.info_rounded,
+      iconColor: semantic.snackBarInfoAccent,
+      actionTextColor: semantic.snackBarInfoAccent,
       duration: duration,
+      showAction: showAction,
+      actionLabel: actionLabel,
+      onAction: onAction,
     );
   }
 
-  /// Shows a warning message with orange background
+  /// Shows a warning message on M3 inverseSurface with a semantic warning accent icon.
   static void showWarning(
     BuildContext context,
     String message, {
     Duration duration = const Duration(seconds: 3),
+    bool showAction = true,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
+    final semantic = context.semanticColors;
     showCustom(
       context,
       message,
-      backgroundColor: Colors.orange,
-      icon: Icons.warning,
+      icon: Icons.warning_rounded,
+      iconColor: semantic.snackBarWarningAccent,
+      actionTextColor: semantic.snackBarWarningAccent,
       duration: duration,
+      showAction: showAction,
+      actionLabel: actionLabel,
+      onAction: onAction,
     );
   }
 
-  /// Shows a custom snackbar with specified colors, icon, and optional action
+  /// Shows a custom snackbar with specified theme-aware colors, icon, and optional action.
   static void showCustom(
     BuildContext context,
     String message, {
     Color? backgroundColor,
     Color? textColor,
+    Color? iconColor,
+    Color? actionTextColor,
     IconData? icon,
     Duration duration = const Duration(seconds: 3),
     bool showAction = true,
@@ -76,18 +111,25 @@ class AppToast {
   }) {
     if (!context.mounted) return;
 
+    final colorScheme = Theme.of(context).colorScheme;
+    final resolvedBackground = backgroundColor ?? colorScheme.inverseSurface;
+    final resolvedText = textColor ?? colorScheme.onInverseSurface;
+    final resolvedIconColor = iconColor ?? resolvedText;
+    final resolvedActionColor =
+        actionTextColor ?? textColor ?? colorScheme.inversePrimary;
+
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final SnackBarAction? action;
     if (actionLabel != null && onAction != null) {
       action = SnackBarAction(
         label: actionLabel,
-        textColor: textColor ?? Colors.white,
+        textColor: resolvedActionColor,
         onPressed: onAction,
       );
     } else if (showAction) {
       action = SnackBarAction(
         label: 'Dismiss',
-        textColor: textColor ?? Colors.white,
+        textColor: resolvedActionColor,
         onPressed: () {
           // Use the cached ScaffoldMessenger to avoid context lookup
           scaffoldMessenger.hideCurrentSnackBar();
@@ -103,22 +145,19 @@ class AppToast {
         content: Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, color: textColor ?? Colors.white),
-              const SizedBox(width: 8),
+              Icon(icon, color: resolvedIconColor, size: 20),
+              const SizedBox(width: 10),
             ],
             Expanded(
-              child: Text(
-                message,
-                style: TextStyle(color: textColor ?? Colors.white),
-              ),
+              child: Text(message, style: TextStyle(color: resolvedText)),
             ),
           ],
         ),
-        backgroundColor: backgroundColor ?? Colors.grey[800],
+        backgroundColor: resolvedBackground,
         duration: duration,
         persist: false,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         action: action,
       ),
     );

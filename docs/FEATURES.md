@@ -11,10 +11,10 @@ Create and manage multiple purchase lists for different shopping trips.
 
 ### Capabilities
 - Create new purchase lists with name, budget, and currency
-- Inspect list progress and budget utilization on clean single-surface shopping list cards with full-width budget/spend tracking
+- Inspect list progress and budget utilization on clean single-surface shopping list cards with color-coded status pills (`To Buy` slate-blue, `In Progress` amber, `Purchased` emerald), neutral financial figures, and distinct Budget Used vs. Items Bought progress bars, and open the detail editor via a matching Hero card transition with AppBar edit/delete/completion actions
 - Add items from catalog (with search-highlighted category chips beside the active filter) or quick-add directly from the catalog
 - Enter fractional quantities (decimals or `1/2` fractions), switch compatible units one-tap (`kg` ↔ `g` ↔ `lb` ↔ `oz`, `L` ↔ `ml`, `dozen` ↔ `pcs`) with automatic quantity & line-total-preserving price conversion, and choose Unit Price or Total Price in a single-input calculator with optional flat/`%` discount and live summary breakdown
-- Mark items as purchased with swipe or accessible tap targets
+- Mark items as purchased (emerald swipe) or unpurchased (warm amber-orange swipe) with accessible tap targets and non-intrusive Material 3 snackbar feedback
 - Track total cost per list
 - View purchase history
 

@@ -16,6 +16,9 @@ class PurchaseListCard extends StatelessWidget {
   final VoidCallback? onMarkPurchased;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final bool enableHero;
+  final String? heroTag;
+  final bool showOverflowMenu;
 
   const PurchaseListCard({
     super.key,
@@ -24,6 +27,9 @@ class PurchaseListCard extends StatelessWidget {
     this.onMarkPurchased,
     this.onEdit,
     this.onDelete,
+    this.enableHero = true,
+    this.heroTag,
+    this.showOverflowMenu = true,
   });
 
   @override
@@ -78,31 +84,52 @@ class PurchaseListCard extends StatelessWidget {
     final Color statusBg;
     final String statusLabel;
     if (isCompleted) {
-      statusColor = semantic.success;
+      statusColor = semantic.onSuccessContainer;
       statusBg = semantic.successContainer;
       statusLabel = 'Purchased';
     } else if (isInProgress) {
-      statusColor = semantic.warning;
+      statusColor = semantic.onWarningContainer;
       statusBg = semantic.warningContainer;
       statusLabel = 'In Progress';
     } else {
-      statusColor = theme.colorScheme.primary;
-      statusBg = theme.colorScheme.primaryContainer;
+      statusColor = semantic.onInfoContainer;
+      statusBg = semantic.infoContainer;
       statusLabel = 'To Buy';
     }
 
-    Color budgetColor = semantic.success;
+    final Color budgetBarColor;
+    final Color budgetTextColor;
+    final Color budgetPercentColor;
     if (budgetRatio > 1.0) {
-      budgetColor = semantic.overBudget;
+      budgetBarColor = semantic.overBudget;
+      budgetTextColor = semantic.overBudget;
+      budgetPercentColor = semantic.overBudget;
     } else if (budgetRatio >= 0.8) {
-      budgetColor = semantic.warning;
+      budgetBarColor = semantic.warning;
+      budgetTextColor = semantic.warning;
+      budgetPercentColor = semantic.warning;
+    } else {
+      budgetBarColor = semantic.info;
+      budgetTextColor = theme.colorScheme.onSurface;
+      budgetPercentColor = semantic.subtleText;
     }
+
+    final allItemsBought = totalItems > 0 && purchasedItems == totalItems;
+    final itemProgressColor = (isCompleted || allItemsBought)
+        ? semantic.success
+        : theme.colorScheme.primary;
+    final itemIconColor = allItemsBought
+        ? semantic.success
+        : semantic.subtleText;
+    final itemCountColor = allItemsBought
+        ? semantic.success
+        : theme.colorScheme.onSurface;
 
     final itemsSummaryLabel = totalItems == 0
         ? 'No items added yet'
         : '$purchasedItems of $totalItems ${totalItems == 1 ? 'item' : 'items'} bought';
 
-    return Card(
+    final card = Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
@@ -177,15 +204,16 @@ class PurchaseListCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (onEdit != null ||
-                      onDelete != null ||
-                      onMarkPurchased != null)
+                  if (showOverflowMenu &&
+                      (onEdit != null ||
+                          onDelete != null ||
+                          onMarkPurchased != null))
                     PopupMenuButton<String>(
                       tooltip: 'List actions',
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
+                        minWidth: 48,
+                        minHeight: 48,
                       ),
                       icon: Icon(
                         Icons.more_vert_rounded,
@@ -281,7 +309,7 @@ class PurchaseListCard extends StatelessWidget {
                                       : currencyFormat.format(0)),
                             style: theme.textTheme.titleSmall?.copyWith(
                               color: purchasedSpent > 0
-                                  ? budgetColor
+                                  ? budgetTextColor
                                   : semantic.subtleText,
                               fontWeight: FontWeight.w700,
                             ),
@@ -301,7 +329,7 @@ class PurchaseListCard extends StatelessWidget {
                           ? 'Over by ${currencyFormat.format(purchasedSpent - budget)}'
                           : '${(budgetRatio * 100).toStringAsFixed(0)}% used',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: budgetColor,
+                        color: budgetPercentColor,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -311,7 +339,7 @@ class PurchaseListCard extends StatelessWidget {
                 AppProgressBar(
                   value: budgetRatio,
                   height: 6,
-                  color: budgetColor,
+                  color: budgetBarColor,
                   useTintedTrack: true,
                   semanticsLabel: 'Budget used progress',
                 ),
@@ -324,7 +352,7 @@ class PurchaseListCard extends StatelessWidget {
                           Icon(
                             Icons.checklist_rounded,
                             size: 15,
-                            color: statusColor,
+                            color: itemIconColor,
                           ),
                           const SizedBox(width: 6),
                           Flexible(
@@ -345,7 +373,7 @@ class PurchaseListCard extends StatelessWidget {
                       width: 68,
                       height: 6,
                       value: itemProgress,
-                      color: statusColor,
+                      color: itemProgressColor,
                       useTintedTrack: true,
                       semanticsLabel: 'Items bought progress',
                     ),
@@ -353,7 +381,7 @@ class PurchaseListCard extends StatelessWidget {
                     Text(
                       '$purchasedItems/$totalItems',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: statusColor,
+                        color: itemCountColor,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -368,9 +396,7 @@ class PurchaseListCard extends StatelessWidget {
                           Icon(
                             Icons.account_balance_wallet_outlined,
                             size: 15,
-                            color: purchasedSpent > 0
-                                ? theme.colorScheme.primary
-                                : semantic.subtleText,
+                            color: semantic.subtleText,
                           ),
                           const SizedBox(width: 6),
                           Flexible(
@@ -382,7 +408,7 @@ class PurchaseListCard extends StatelessWidget {
                                         : 'No prices yet'),
                               style: theme.textTheme.titleSmall?.copyWith(
                                 color: purchasedSpent > 0
-                                    ? theme.colorScheme.primary
+                                    ? theme.colorScheme.onSurface
                                     : semantic.subtleText,
                                 fontWeight: purchasedSpent > 0
                                     ? FontWeight.w700
@@ -413,7 +439,7 @@ class PurchaseListCard extends StatelessWidget {
                           Icon(
                             Icons.checklist_rounded,
                             size: 15,
-                            color: statusColor,
+                            color: itemIconColor,
                           ),
                           const SizedBox(width: 6),
                           Flexible(
@@ -433,7 +459,7 @@ class PurchaseListCard extends StatelessWidget {
                     Text(
                       '$purchasedItems/$totalItems',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: statusColor,
+                        color: itemCountColor,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -443,7 +469,7 @@ class PurchaseListCard extends StatelessWidget {
                 AppProgressBar(
                   value: itemProgress,
                   height: 6,
-                  color: statusColor,
+                  color: itemProgressColor,
                   useTintedTrack: true,
                   semanticsLabel: 'Items bought progress',
                 ),
@@ -481,6 +507,21 @@ class PurchaseListCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+
+    final resolvedHeroTag =
+        heroTag ??
+        (purchaseList.id != null
+            ? 'purchase_list_card_${purchaseList.id}'
+            : null);
+
+    if (!enableHero || resolvedHeroTag == null) {
+      return card;
+    }
+
+    return Hero(
+      tag: resolvedHeroTag,
+      child: Material(type: MaterialType.transparency, child: card),
     );
   }
 }

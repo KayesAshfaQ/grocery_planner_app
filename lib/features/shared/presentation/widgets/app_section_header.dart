@@ -34,15 +34,15 @@ class AppSectionHeader extends StatelessWidget {
               width: 30,
               height: 30,
               decoration: BoxDecoration(
-                color: (iconColor ?? theme.colorScheme.primary).withValues(
-                  alpha: 0.12,
-                ),
+                color: iconColor != null
+                    ? iconColor!.withValues(alpha: 0.14)
+                    : semantic.mutedSurface,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
                 leadingIcon,
                 size: 17,
-                color: iconColor ?? theme.colorScheme.primary,
+                color: iconColor ?? semantic.subtleText,
               ),
             ),
             const SizedBox(width: 10),

@@ -253,9 +253,9 @@ class SettingsView extends StatelessWidget {
         : currentCurrency;
 
     return ListTile(
-      leading: const _TintedIconBadge(
+      leading: _TintedIconBadge(
         icon: Icons.payments_outlined,
-        color: Color(0xFF0EA5E9),
+        color: context.semanticColors.info,
       ),
       title: const Text('Default Currency'),
       subtitle: Text(label),
@@ -280,9 +280,9 @@ class SettingsView extends StatelessWidget {
 
   Widget _buildNotificationTile(BuildContext context, bool isEnabled) {
     return SwitchListTile(
-      secondary: const _TintedIconBadge(
+      secondary: _TintedIconBadge(
         icon: Icons.notifications_active_outlined,
-        color: Color(0xFFF59E0B),
+        color: context.semanticColors.warning,
       ),
       title: const Text('Shopping Reminders'),
       subtitle: Text(

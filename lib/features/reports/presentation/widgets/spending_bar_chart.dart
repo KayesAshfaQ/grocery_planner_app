@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
 import 'package:intl/intl.dart';
 
@@ -20,6 +21,7 @@ class SpendingBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final semantic = context.semanticColors;
     final isWeekly = report.period == ReportPeriod.weekly;
     final title = isWeekly ? 'Weekly Spending' : 'Monthly Spending';
     final subtitle = isWeekly ? 'Daily breakdown' : 'Weekly breakdown';
@@ -48,30 +50,31 @@ class SpendingBarChart extends StatelessWidget {
                       Text(
                         subtitle,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.6,
-                          ),
+                          color: semantic.subtleText,
                         ),
                       ),
                     ],
                   ),
                 ),
-                Icon(Icons.bar_chart_rounded, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.bar_chart_rounded,
+                  color: theme.colorScheme.secondary,
+                ),
               ],
             ),
             const SizedBox(height: 16),
             if (!report.hasSpending)
-              _buildEmptyState(theme)
+              _buildEmptyState(theme, semantic)
             else
-              _buildBarChart(context, theme),
+              _buildBarChart(context, theme, semantic),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildEmptyState(ThemeData theme) {
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.55);
+  Widget _buildEmptyState(ThemeData theme, AppSemanticColors semantic) {
+    final muted = semantic.subtleText;
     return SizedBox(
       height: 180,
       width: double.infinity,
@@ -103,7 +106,11 @@ class SpendingBarChart extends StatelessWidget {
     );
   }
 
-  Widget _buildBarChart(BuildContext context, ThemeData theme) {
+  Widget _buildBarChart(
+    BuildContext context,
+    ThemeData theme,
+    AppSemanticColors semantic,
+  ) {
     final points = report.timelinePoints;
     final maxAmount = points.fold<double>(
       0.0,
@@ -116,7 +123,7 @@ class SpendingBarChart extends StatelessWidget {
       decimalDigits: 2,
     );
     final barWidth = report.period == ReportPeriod.weekly ? 22.0 : 28.0;
-    final mutedTextColor = theme.colorScheme.onSurface.withValues(alpha: 0.65);
+    final mutedTextColor = semantic.subtleText;
 
     return SizedBox(
       height: 220,
@@ -207,7 +214,7 @@ class SpendingBarChart extends StatelessWidget {
             drawVerticalLine: false,
             horizontalInterval: interval,
             getDrawingHorizontalLine: (value) => FlLine(
-              color: theme.dividerColor.withValues(alpha: 0.3),
+              color: semantic.cardBorder,
               strokeWidth: 1,
               dashArray: [4, 4],
             ),
@@ -221,14 +228,14 @@ class SpendingBarChart extends StatelessWidget {
                 BarChartRodData(
                   toY: point.amount,
                   width: barWidth,
-                  color: theme.colorScheme.primary,
+                  color: theme.colorScheme.secondary,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(6),
                   ),
                   backDrawRodData: BackgroundBarChartRodData(
                     show: true,
                     toY: maxY,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                    color: theme.colorScheme.secondary.withValues(alpha: 0.08),
                   ),
                 ),
               ],

@@ -11,6 +11,7 @@ import 'package:grocery_planner_app/features/reports/presentation/pages/reports_
 import 'package:grocery_planner_app/features/schedule/presentation/pages/schedule_detail_page.dart';
 import 'package:grocery_planner_app/features/schedule/presentation/pages/schedule_page.dart';
 import 'package:grocery_planner_app/features/settings/presentation/pages/settings_page.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 
 // Create keys for `root` & `section` navigator avoiding unnecessary rebuilds
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -65,7 +66,14 @@ class AppRouter {
                       // log the purchaseListId for debugging
                       log('Purchase List ID: $purchaseListId');
 
-                      return PurchaseListEditorPage.create(id: purchaseListId);
+                      final initialList = state.extra is PurchaseList
+                          ? state.extra as PurchaseList
+                          : null;
+
+                      return PurchaseListEditorPage.create(
+                        id: purchaseListId,
+                        initialList: initialList,
+                      );
                     },
                   ),
                 ],

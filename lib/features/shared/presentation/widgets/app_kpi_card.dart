@@ -12,6 +12,7 @@ class AppKpiCard extends StatelessWidget {
   final String? subtitle;
   final String? badgeText;
   final Color? badgeColor;
+  final Color? badgeBackgroundColor;
   final Widget? footer;
   final VoidCallback? onTap;
 
@@ -25,6 +26,7 @@ class AppKpiCard extends StatelessWidget {
     this.subtitle,
     this.badgeText,
     this.badgeColor,
+    this.badgeBackgroundColor,
     this.footer,
     this.onTap,
   });
@@ -75,9 +77,9 @@ class AppKpiCard extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: (badgeColor ?? iconColor).withValues(
-                          alpha: 0.14,
-                        ),
+                        color:
+                            badgeBackgroundColor ??
+                            (badgeColor ?? iconColor).withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(

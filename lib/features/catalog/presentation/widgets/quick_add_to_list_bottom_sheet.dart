@@ -284,11 +284,9 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
 
   void _showSuccessToast(String message, int listId) {
     final router = GoRouter.maybeOf(context);
-    AppToast.showCustom(
+    AppToast.showSuccess(
       context,
       message,
-      backgroundColor: Colors.green,
-      icon: Icons.check_circle,
       actionLabel: router != null ? 'View List' : null,
       onAction: router != null
           ? () => router.go(
@@ -597,7 +595,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                                   Icon(
                                     Icons.info_outline_rounded,
                                     size: 18,
-                                    color: semantic.warning,
+                                    color: semantic.onWarningContainer,
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -605,7 +603,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                                       'Already in list (qty: ${QuantityStepUtils.formatQuantity(existing.quantity)}$existingUnitText) — will increase to ${QuantityStepUtils.formatQuantity(preview.mergedQty)}$targetUnitText',
                                       style: theme.textTheme.labelMedium
                                           ?.copyWith(
-                                            color: semantic.warning,
+                                            color: semantic.onWarningContainer,
                                             fontWeight: FontWeight.w600,
                                           ),
                                     ),

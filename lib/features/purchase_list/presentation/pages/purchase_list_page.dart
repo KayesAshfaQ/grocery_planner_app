@@ -163,11 +163,9 @@ class _PurchaseListContent extends StatelessWidget {
     bloc.add(UpdatePurchaseListEvent(item: updatedList));
 
     if (nextCompleted && list.purchaseItems.isEmpty) {
-      AppToast.showCustom(
+      AppToast.showWarning(
         context,
         'Marked as purchased (no items added yet)',
-        backgroundColor: Colors.orange,
-        icon: Icons.info_outline_rounded,
         actionLabel: 'Undo',
         onAction: () {
           if (!bloc.isClosed) {
@@ -243,6 +241,7 @@ class _PurchaseListContent extends StatelessWidget {
                   onPressed: () {
                     context.go(
                       '${PurchaseListPage.routePath}/${PurchaseListEditorPage.routePath}/${listItem.id}',
+                      extra: listItem,
                     );
                   },
                   onEdit: () => _showEditBottomSheet(context, listItem),
