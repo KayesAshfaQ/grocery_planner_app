@@ -347,5 +347,54 @@ void main() {
         verifyNever(() => mockPurchaseDao.updateList(any()));
       },
     );
+
+    test('updatePurchaseItem normalizes catalog PriceHistory back to catalog defaultUnit when item unit differs', () async {
+      when(() => mockPurchaseDao.updateItem(any())).thenAnswer((_) async {});
+      when(() => mockPriceHistoryDao.getLatestPurchaseHistoryForItem(8))
+          .thenAnswer((_) async => null);
+      when(() => mockPriceHistoryDao.insertPurchasePriceHistory(any()))
+          .thenAnswer((_) async => 1);
+      when(() => mockCatalogItemDao.getItemById(9)).thenAnswer(
+        (_) async => CatalogItemModel(
+          id: 9,
+          name: 'Rice',
+          defaultUnit: 'kg',
+          categoryId: 1,
+        ),
+      );
+      when(() => mockPriceHistoryDao.getLatestForCatalogItem(9))
+          .thenAnswer((_) async => null);
+      when(() => mockPriceHistoryDao.insertPriceHistory(any()))
+          .thenAnswer((_) async => 1);
+
+      await dataSource.updatePurchaseItem(
+        const PurchaseItem(
+          id: 8,
+          listId: 1,
+          catalogId: 9,
+          customName: 'Rice',
+          quantity: 500,
+          unit: 'g',
+          unitPrice: 0.12,
+          isPurchased: true,
+        ),
+      );
+
+      final capturedItemHistory =
+          verify(
+                () => mockPriceHistoryDao.insertPurchasePriceHistory(
+                  captureAny(),
+                ),
+              ).captured.single
+              as PurchasePriceHistoryModel;
+      expect(capturedItemHistory.price, 0.12);
+
+      final capturedCatalogHistory =
+          verify(() => mockPriceHistoryDao.insertPriceHistory(captureAny()))
+                  .captured
+                  .single
+              as PriceHistory;
+      expect(capturedCatalogHistory.price, 120.0);
+    });
   });
 }

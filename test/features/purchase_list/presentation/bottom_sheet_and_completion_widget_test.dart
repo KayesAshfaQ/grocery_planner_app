@@ -38,6 +38,8 @@ import 'package:grocery_planner_app/features/shared/domain/entities/purchase_lis
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_progress_bar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/context_menu.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/unit_selector_chips.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:mocktail/mocktail.dart';
 
 class MockGetPurchaseListUsecase extends Mock
@@ -1861,6 +1863,371 @@ void main() {
             verify(() => mockUpdateList(captureAny())).captured.single
                 as PurchaseList;
         expect(captured.currencySymbol, '৳');
+      },
+    );
+  });
+
+  group('Unit conversion in QuantityUpdateBottomSheet & Editor', () {
+    test('PurchaseItem.copyWith sets and clears unit flag cleanly', () {
+      const item = PurchaseItem(
+        id: 1,
+        listId: 10,
+        customName: 'Sugar',
+        quantity: 500,
+        unit: 'g',
+        isPurchased: false,
+      );
+      final updated = item.copyWith(unit: 'kg');
+      expect(updated.unit, 'kg');
+      final cleared = updated.copyWith(clearUnit: true);
+      expect(cleared.unit, isNull);
+    });
+
+    test('QuantityStepUtils handles g/ml 100-stepping, oz 1-stepping, and 0.001..999999 bounds', () {
+      expect(QuantityStepUtils.minQuantity, 0.001);
+      expect(QuantityStepUtils.maxQuantity, 999999.0);
+      expect(QuantityStepUtils.isSmallBulkUnit('g'), isTrue);
+      expect(QuantityStepUtils.isSmallBulkUnit('ml'), isTrue);
+      expect(QuantityStepUtils.isSmallBulkUnit('gram'), isTrue);
+      expect(QuantityStepUtils.isSmallBulkUnit('kg'), isFalse);
+
+      expect(QuantityStepUtils.stepForUnit('g'), 100.0);
+      expect(QuantityStepUtils.stepperMinForUnit('g'), 50.0);
+      expect(QuantityStepUtils.increment(50, 'g'), 100.0);
+      expect(QuantityStepUtils.increment(100, 'g'), 200.0);
+      expect(QuantityStepUtils.decrement(200, 'g'), 100.0);
+      expect(QuantityStepUtils.decrement(100, 'g'), 50.0);
+      expect(QuantityStepUtils.decrement(50, 'g'), 50.0);
+
+      expect(QuantityStepUtils.stepForUnit('oz'), 1.0);
+      expect(QuantityStepUtils.stepperMinForUnit('oz'), 1.0);
+      expect(QuantityStepUtils.increment(2, 'oz'), 3.0);
+    });
+
+    test('PriceInputUtils preserves 6-decimal sub-cent precision and formats cleanly', () {
+      expect(PriceInputUtils.unitPriceFromTotal(5, 1000), 0.005);
+      expect(PriceInputUtils.formatDisplayInput(0.005), '0.005');
+      expect(PriceInputUtils.formatDisplayInput(0.12), '0.12');
+
+      final fmt = NumberFormat.currency(symbol: '৳', decimalDigits: 2);
+      expect(PriceInputUtils.formatUnitPrice(0.005, '৳', fmt), '৳0.005');
+      expect(PriceInputUtils.formatUnitPrice(120.0, '৳', fmt), '৳120.00');
+    });
+
+    testWidgets(
+      'QuantityUpdateBottomSheet converts 1 kg @ 120/kg -> 1000 g @ 0.12/g and saves unit',
+      (tester) async {
+        PurchaseItem? updated;
+        const item = PurchaseItem(
+          id: 1,
+          listId: 10,
+          catalogId: 4,
+          customName: 'Miniket Rice',
+          quantity: 1.0,
+          unitPrice: 120.0,
+          isPurchased: false,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    QuantityUpdateBottomSheet.show(
+                      context,
+                      item: item,
+                      currencySymbol: '৳',
+                      unit: 'kg',
+                      onUpdate: (next) => updated = next,
+                    );
+                  },
+                  child: const Text('Open Sheet'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open Sheet'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(UnitSelectorChips), findsOneWidget);
+        expect(find.widgetWithText(ChoiceChip, 'kg'), findsOneWidget);
+        expect(find.widgetWithText(ChoiceChip, 'g'), findsOneWidget);
+        expect(find.widgetWithText(ChoiceChip, 'lb'), findsOneWidget);
+        expect(find.widgetWithText(ChoiceChip, 'oz'), findsOneWidget);
+
+        // Tap 'g' chip
+        await tester.tap(find.widgetWithText(ChoiceChip, 'g'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.widgetWithText(TextFormField, 'Quantity (g)'),
+          findsOneWidget,
+        );
+        final qtyField = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Quantity (g)'),
+        );
+        expect(qtyField.controller?.text, '1000');
+
+        final priceField = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Unit Price (৳ / g)'),
+        );
+        expect(priceField.controller?.text, '0.12');
+        expect(find.text('Converted from 1 kg'), findsOneWidget);
+        expect(find.text('৳120.00'), findsOneWidget);
+        expect(find.text('Previous Unit Price: ৳0.12'), findsOneWidget);
+
+        // Stepper + increments by 100 g -> 1100 g
+        await tester.tap(find.byTooltip('Increase by 100 g'));
+        await tester.pumpAndSettle();
+        expect(qtyField.controller?.text, '1100');
+
+        await tester.tap(find.text('Update'));
+        await tester.pumpAndSettle();
+
+        expect(updated, isNotNull);
+        expect(updated!.quantity, 1100.0);
+        expect(updated!.unit, 'g');
+        expect(updated!.unitPrice, 0.12);
+      },
+    );
+
+    testWidgets(
+      'QuantityUpdateBottomSheet keeps total fixed in Total Price mode and preserves exact values on kg -> lb -> kg round-trip',
+      (tester) async {
+        PurchaseItem? updated;
+        const item = PurchaseItem(
+          id: 2,
+          listId: 10,
+          customName: 'Sugar',
+          quantity: 1.0,
+          unitPrice: 120.0,
+          isPurchased: false,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () {
+                    QuantityUpdateBottomSheet.show(
+                      context,
+                      item: item,
+                      currencySymbol: '৳',
+                      unit: 'kg',
+                      onUpdate: (next) => updated = next,
+                    );
+                  },
+                  child: const Text('Open Sheet'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open Sheet'));
+        await tester.pumpAndSettle();
+
+        // Round-trip kg -> lb -> kg preserves exact 1 and 120
+        await tester.tap(find.widgetWithText(ChoiceChip, 'lb'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ChoiceChip, 'kg'));
+        await tester.pumpAndSettle();
+
+        final qtyField = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Quantity (kg)'),
+        );
+        final unitPriceField = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Unit Price (৳ / kg)'),
+        );
+        expect(qtyField.controller?.text, '1');
+        expect(unitPriceField.controller?.text, '120');
+
+        // Switch to Total Price mode, enter 60, then switch kg -> g
+        await tester.tap(find.text('Total Price'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Total Price (৳)'),
+          '60',
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.widgetWithText(ChoiceChip, 'g'));
+        await tester.pumpAndSettle();
+
+        final totalField = tester.widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Total Price (৳)'),
+        );
+        expect(totalField.controller?.text, '60');
+        expect(find.text('Per g'), findsOneWidget);
+        expect(find.text('৳0.06 / g'), findsOneWidget);
+
+        await tester.tap(find.text('Update'));
+        await tester.pumpAndSettle();
+
+        expect(updated, isNotNull);
+        expect(updated!.quantity, 1000.0);
+        expect(updated!.unit, 'g');
+        expect(updated!.unitPrice, 0.06);
+      },
+    );
+
+    testWidgets(
+      'QuantityUpdateBottomSheet hides unit chips for non-convertible and unitless items',
+      (tester) async {
+        const packItem = PurchaseItem(
+          id: 3,
+          listId: 10,
+          customName: 'Oats',
+          quantity: 2.0,
+          isPurchased: false,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Column(
+                children: [
+                  Builder(
+                    builder: (context) => ElevatedButton(
+                      onPressed: () {
+                        QuantityUpdateBottomSheet.show(
+                          context,
+                          item: packItem,
+                          currencySymbol: '৳',
+                          unit: 'pack',
+                          onUpdate: (_) {},
+                        );
+                      },
+                      child: const Text('Open Pack'),
+                    ),
+                  ),
+                  Builder(
+                    builder: (context) => ElevatedButton(
+                      onPressed: () {
+                        QuantityUpdateBottomSheet.show(
+                          context,
+                          item: packItem,
+                          currencySymbol: '৳',
+                          unit: null,
+                          onUpdate: (_) {},
+                        );
+                      },
+                      child: const Text('Open Unitless'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open Pack'));
+        await tester.pumpAndSettle();
+        expect(find.byType(UnitSelectorChips), findsNothing);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Open Unitless'));
+        await tester.pumpAndSettle();
+        expect(find.byType(UnitSelectorChips), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'PurchaseListEditorPage displays saved item.unit instead of catalog defaultUnit and preserves unit on undo',
+      (tester) async {
+        final mockGetList = MockGetPurchaseListUsecase();
+        final mockUpdateList = MockUpdatePurchaseListUsecase();
+        final mockAddItem = MockAddPurchaseItemUsecase();
+        final mockUpdateItem = MockUpdatePurchaseItemUsecase();
+        final mockRemoveItem = MockRemovePurchaseItemUsecase();
+        final mockGetCatalog = MockGetCatalogItemsUsecase();
+        final mockGetCategories = MockGetCategoriesUsecase();
+        final mockEventBus = MockAppEventBus();
+        final controller = StreamController<AppEvent>.broadcast();
+        addTearDown(controller.close);
+        when(() => mockEventBus.stream).thenAnswer((_) => controller.stream);
+        when(() => mockEventBus.fire(any())).thenReturn(null);
+
+        const catalogRice = CatalogItem(
+          id: 9,
+          name: 'Miniket Rice',
+          defaultUnit: 'kg',
+        );
+        const item = PurchaseItem(
+          id: 1,
+          listId: 1,
+          catalogId: 9,
+          customName: 'Miniket Rice',
+          quantity: 500,
+          unit: 'g',
+          unitPrice: 0.12,
+          isPurchased: false,
+        );
+        const list = PurchaseList(
+          id: 1,
+          name: 'Weekly',
+          currencySymbol: '৳',
+          isCompleted: false,
+          purchaseItems: [item],
+        );
+
+        when(() => mockGetList.byId(1))
+            .thenAnswer((_) async => const Right(list));
+        when(() => mockGetCatalog())
+            .thenAnswer((_) async => const Right([catalogRice]));
+        when(() => mockGetCategories())
+            .thenAnswer((_) async => const Right([]));
+        when(() => mockRemoveItem(1))
+            .thenAnswer((_) async => const Right(null));
+        when(() => mockAddItem(any())).thenAnswer(
+          (inv) async => Right(inv.positionalArguments.first as PurchaseItem),
+        );
+
+        final editorBloc = PurchaseListEditorBloc(
+          getPurchaseListUsecase: mockGetList,
+          getCategoriesUsecase: mockGetCategories,
+          getCatalogItemsUsecase: mockGetCatalog,
+          addPurchaseItemUsecase: mockAddItem,
+          updatePurchaseItemUsecase: mockUpdateItem,
+          updatePurchaseListUsecase: mockUpdateList,
+          removePurchaseItemUsecase: mockRemoveItem,
+          eventBus: mockEventBus,
+        )..add(const LoadInitialDataEvent(id: 1));
+        addTearDown(editorBloc.close);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: BlocProvider<PurchaseListEditorBloc>.value(
+              value: editorBloc,
+              child: const PurchaseListEditorPage(listId: 1),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('500 g'), findsOneWidget);
+        expect(find.text('• ৳0.12 / g'), findsOneWidget);
+
+        // Swipe left to delete and tap UNDO -> verifies unit 'g' is preserved
+        await tester.drag(find.text('Miniket Rice'), const Offset(-500, 0));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('UNDO'));
+        await tester.pumpAndSettle();
+
+        final reAdded =
+            verify(() => mockAddItem(captureAny())).captured.single
+                as PurchaseItem;
+        expect(reAdded.unit, 'g');
+        expect(reAdded.quantity, 500);
       },
     );
   });

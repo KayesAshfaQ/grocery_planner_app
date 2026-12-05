@@ -36,7 +36,7 @@ part 'app_database.g.dart';
 /// This database contains tables for grocery items, shopping schedules,
 /// catalog items, and price history records.
 @Database(
-  version: 3,
+  version: 4,
   entities: [
     // Core database models
     CategoryModel,

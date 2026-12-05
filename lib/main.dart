@@ -8,6 +8,7 @@ import 'package:grocery_planner_app/config/theme/app_theme.dart';
 import 'package:grocery_planner_app/core/db/app_database.dart';
 import 'package:grocery_planner_app/core/db/migrations/migration_1_to_2.dart';
 import 'package:grocery_planner_app/core/db/migrations/migration_2_to_3.dart';
+import 'package:grocery_planner_app/core/db/migrations/migration_3_to_4.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 
 import 'package:grocery_planner_app/core/services/app_service.dart';
@@ -27,7 +28,7 @@ Future<void> main() async {
   // Initialize database
   final database = await $FloorAppDatabase
       .databaseBuilder('grocery_app.db')
-      .addMigrations([migration1to2, migration2to3])
+      .addMigrations([migration1to2, migration2to3, migration3to4])
       .build();
 
   // Initialize service locator

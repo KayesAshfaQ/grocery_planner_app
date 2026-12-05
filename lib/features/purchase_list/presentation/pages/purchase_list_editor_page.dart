@@ -161,6 +161,7 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
                   customName: item.customName,
                   quantity: item.quantity,
                   unitPrice: item.unitPrice,
+                  unit: item.unit,
                   note: item.note,
                   isPurchased: item.isPurchased,
                   purchasedAt: item.purchasedAt,
@@ -389,8 +390,11 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
           items: [],
         ),
       );
+      final effectiveUnit = (item.unit?.trim().isNotEmpty == true)
+          ? item.unit!.trim()
+          : catalogItem?.defaultUnit;
       grouped[categoryName]!.items.add(
-        _ItemWithMeta(item: item, unit: catalogItem?.defaultUnit),
+        _ItemWithMeta(item: item, unit: effectiveUnit),
       );
     }
 
@@ -904,7 +908,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                                         ),
                                   ),
                                   Text(
-                                    '• ${currencyFormat.format(item.unitPrice!)} / $unitLabel',
+                                    '• ${PriceInputUtils.formatUnitPrice(item.unitPrice!, currencySymbol, currencyFormat)} / $unitLabel',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: semantic.subtleText,
                                     ),
@@ -912,7 +916,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                                 ],
                               )
                             : Text(
-                                '${currencyFormat.format(item.unitPrice!)} / $unitLabel',
+                                '${PriceInputUtils.formatUnitPrice(item.unitPrice!, currencySymbol, currencyFormat)} / $unitLabel',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: item.isPurchased

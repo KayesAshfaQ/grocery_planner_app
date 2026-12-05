@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/price_input_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/quantity_step_utils.dart';
+import 'package:grocery_planner_app/features/shared/domain/utils/unit_conversion_utils.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +15,7 @@ class PriceCalculatorController {
   DiscountType discountType = DiscountType.flat;
   bool showDiscount = false;
   double? _exactInitialUnitPrice;
+  double? _exactOverrideUnitPrice;
   bool _priceEdited = false;
 
   PriceCalculatorController({double? initialUnitPrice})
@@ -29,17 +31,37 @@ class PriceCalculatorController {
           : null;
 
   double? _resolvedInputPrice() {
-    if (!_priceEdited &&
-        mode == PriceInputMode.unit &&
-        _exactInitialUnitPrice != null &&
-        priceController.text.trim().isNotEmpty) {
-      return _exactInitialUnitPrice;
+    if (mode == PriceInputMode.unit && priceController.text.trim().isNotEmpty) {
+      if (_exactOverrideUnitPrice != null) {
+        return _exactOverrideUnitPrice;
+      }
+      if (!_priceEdited && _exactInitialUnitPrice != null) {
+        return _exactInitialUnitPrice;
+      }
     }
     return PriceInputUtils.tryParsePrice(priceController.text);
   }
 
   void onPriceChanged(String _) {
+    _exactOverrideUnitPrice = null;
     _priceEdited = true;
+  }
+
+  /// Auto-converts the displayed unit price when switching between compatible
+  /// units in [PriceInputMode.unit], preserving an exact in-memory value for
+  /// drift-free round-trips. In [PriceInputMode.total], the total stays fixed.
+  void convertUnit({required String fromUnit, required String toUnit}) {
+    if (mode != PriceInputMode.unit) return;
+    final currentInput = _resolvedInputPrice();
+    if (currentInput == null || currentInput <= 0) return;
+    final converted = UnitConversionUtils.convertUnitPrice(
+      currentInput,
+      fromUnit: fromUnit,
+      toUnit: toUnit,
+    );
+    if (converted == null || converted <= 0) return;
+    _exactOverrideUnitPrice = converted;
+    priceController.text = PriceInputUtils.formatDisplayInput(converted);
   }
 
   void setMode(PriceInputMode nextMode, double quantity) {
@@ -63,6 +85,7 @@ class PriceCalculatorController {
       }
     }
     mode = nextMode;
+    _exactOverrideUnitPrice = null;
     _priceEdited = true;
   }
 
@@ -82,6 +105,7 @@ class PriceCalculatorController {
     discountController.clear();
     showDiscount = false;
     _exactInitialUnitPrice = null;
+    _exactOverrideUnitPrice = null;
     _priceEdited = true;
   }
 
@@ -371,7 +395,7 @@ class PriceCalculatorSection extends StatelessWidget {
                                         ? currencyFormat.format(
                                             result.finalTotal,
                                           )
-                                        : '${currencyFormat.format(result.effectiveUnitPrice)} / $unitLabel',
+                                        : '${PriceInputUtils.formatUnitPrice(result.effectiveUnitPrice, currency, currencyFormat)} / $unitLabel',
                                     style: theme.textTheme.titleSmall?.copyWith(
                                       color: theme.colorScheme.primary,
                                       fontWeight: FontWeight.w700,
@@ -387,8 +411,8 @@ class PriceCalculatorSection extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         isUnitMode
-                            ? '$qtyText × ${currencyFormat.format(result.rawUnitPrice)} / $unitLabel'
-                                  '${result.hasDiscount ? ' • −${currencyFormat.format(result.discountAmount)} off → ${currencyFormat.format(result.effectiveUnitPrice)} / $unitLabel' : ''}'
+                            ? '$qtyText × ${PriceInputUtils.formatUnitPrice(result.rawUnitPrice, currency, currencyFormat)} / $unitLabel'
+                                  '${result.hasDiscount ? ' • −${currencyFormat.format(result.discountAmount)} off → ${PriceInputUtils.formatUnitPrice(result.effectiveUnitPrice, currency, currencyFormat)} / $unitLabel' : ''}'
                             : 'Total: ${currencyFormat.format(result.finalTotal)} for $qtyText'
                                   '${result.hasDiscount ? ' (after −${currencyFormat.format(result.discountAmount)} off)' : ''}',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -416,7 +440,7 @@ class PriceCalculatorSection extends StatelessWidget {
         if (previousUnitPrice != null && previousUnitPrice! > 0) ...[
           const SizedBox(height: 6),
           Text(
-            'Previous Unit Price: ${currencyFormat.format(previousUnitPrice!)}',
+            'Previous Unit Price: ${PriceInputUtils.formatUnitPrice(previousUnitPrice!, currency, currencyFormat)}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: semantic.subtleText,
             ),

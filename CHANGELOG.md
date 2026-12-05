@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **One-Tap Unit Conversion in Quantity Update & Quick-Add Sheets** (`#53`):
+  - Added pure domain `UnitConversionUtils` (`lib/features/shared/domain/utils/unit_conversion_utils.dart`) supporting Weight (`kg`, `g`, `lb`, `oz`), Volume (`L`, `ml`), and Count (`dozen`, `pcs`) conversions with case-insensitive alias canonicalization
+  - Added `UnitSelectorChips` (`lib/features/shared/presentation/widgets/unit_selector_chips.dart`) and `PriceCalculatorController.convertUnit` in `QuantityUpdateBottomSheet` and `QuickAddToListBottomSheet`: tapping a compatible unit auto-converts quantity and unit price while preserving line totals (with zero round-trip drift) and hides chips for non-convertible/unitless items
+  - Added nullable `unit` on `PurchaseItem` / `PurchaseItemModel` via `AppDatabase` migration v3 → v4 (`migration3to4`), preserved `unit` across undo and recurring trip cloning, normalized catalog `PriceHistory` snapshots back to `CatalogItem.defaultUnit`, and made Quick-Add duplicate merging unit-aware
+  - Upgraded `QuantityStepUtils` (`minQuantity = 0.001`, `maxQuantity = 999999.0`, `100` stepping / `50` floor for `g`/`ml`) and `PriceInputUtils` (6-decimal sub-cent precision and `formatUnitPrice`)
+
 - **Single-Input Unit/Total Price Calculator & Discount Support** (`#52`):
   - Replaced `TotalPriceHintBanner` with shared `PriceCalculatorSection` and `PriceCalculatorController` (`lib/features/shared/presentation/widgets/price_calculator_section.dart`) featuring a `[ Unit Price | Total Price ]` segmented toggle above one full-width price field, collapsible `+ Add Discount` (`৳` flat or `%`), and a clean read-only auto-calculated summary card in both `QuantityUpdateBottomSheet` and `QuickAddToListBottomSheet`
   - Made quantity directly editable (supporting decimals and slash fractions) in `QuickAddToListBottomSheet`

@@ -28,6 +28,10 @@ class PurchaseItemModel {
   @ColumnInfo(name: 'unit_price')
   final double? unitPrice;
 
+  /// Optional per-item unit override (falls back to catalog defaultUnit when null)
+  @ColumnInfo(name: 'unit')
+  final String? unit;
+
   /// Optional note about this item
   @ColumnInfo(name: 'note')
   final String? note;
@@ -47,6 +51,7 @@ class PurchaseItemModel {
     this.customName,
     required this.quantity,
     this.unitPrice,
+    this.unit,
     this.note,
     required this.isPurchased,
     this.purchasedAt,
@@ -60,6 +65,7 @@ class PurchaseItemModel {
       'custom_name': customName,
       'quantity': quantity,
       'unit_price': unitPrice,
+      'unit': unit,
       'note': note,
       'is_purchased': isPurchased ? 1 : 0,
       'purchased_at': purchasedAt,
@@ -74,6 +80,7 @@ class PurchaseItemModel {
       customName: map['custom_name'],
       quantity: map['quantity'],
       unitPrice: map['unit_price'],
+      unit: map['unit'],
       note: map['note'],
       isPurchased: map['is_purchased'] == 1,
       purchasedAt: map['purchased_at'],
@@ -90,6 +97,7 @@ class PurchaseItemModel {
       customName: customName,
       quantity: quantity,
       unitPrice: unitPrice,
+      unit: unit,
       note: note,
       isPurchased: isPurchased,
       purchasedAt: purchasedAt,
@@ -105,6 +113,7 @@ class PurchaseItemModel {
       customName: item.customName,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
+      unit: item.unit,
       note: item.note,
       isPurchased: item.isPurchased,
       purchasedAt: item.purchasedAt,

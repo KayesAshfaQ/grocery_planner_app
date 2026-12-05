@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 /// Input mode determining whether the user is typing the per-unit rate or
 /// the total line amount.
@@ -61,6 +62,7 @@ class PriceInputUtils {
   }
 
   /// Derives unit price from [totalPrice] and [quantity], rounded to 4 decimals
+  /// for prices `>= 1` (or 6 decimals for sub-unit rates `< 1`, e.g. per-gram)
   /// so exact totals reconstruct cleanly in budget and spend calculations.
   static double? unitPriceFromTotal(double totalPrice, double quantity) {
     if (!totalPrice.isFinite ||
@@ -70,7 +72,8 @@ class PriceInputUtils {
       return null;
     }
     final raw = totalPrice / quantity;
-    return (raw * 10000).roundToDouble() / 10000.0;
+    final scale = raw >= 1.0 ? 10000.0 : 1000000.0;
+    return (raw * scale).roundToDouble() / scale;
   }
 
   /// Computes currency-rounded (2 decimals) total line price from [unitPrice]
@@ -136,15 +139,45 @@ class PriceInputUtils {
     );
   }
 
-  /// Formats a numeric price cleanly for editable inputs (2 decimals max with
-  /// redundant trailing zeroes removed, e.g. `120.0 -> "120"`, `33.3333 -> "33.33"`).
+  /// Formats a numeric price cleanly for editable inputs (2 decimals max for
+  /// values `>= 1` and up to 6 decimals for sub-unit rates `< 1` such as per-g,
+  /// with trailing zeroes removed).
   static String formatDisplayInput(double value) {
     if (!value.isFinite || value <= 0) return '';
+    if (value < 1.0) {
+      final rounded = (value * 1000000).roundToDouble() / 1000000.0;
+      if (rounded <= 0) return '';
+      return rounded.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
+    }
     final rounded = (value * 100).roundToDouble() / 100.0;
     if (rounded == rounded.roundToDouble()) {
       return rounded.toInt().toString();
     }
     return rounded.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  /// Formats a per-unit price for read-only display, preserving sub-cent
+  /// precision (e.g. `$0.005`) while using standard 2-decimal currency format
+  /// for normal prices.
+  static String formatUnitPrice(
+    double unitPrice,
+    String currency,
+    NumberFormat currencyFormat,
+  ) {
+    if (!unitPrice.isFinite || unitPrice <= 0) {
+      return currencyFormat.format(0);
+    }
+    final centScaled = unitPrice * 100;
+    final hasSubCentFraction =
+        (centScaled - centScaled.roundToDouble()).abs() >= 0.001;
+    if (unitPrice >= 0.01 && !hasSubCentFraction) {
+      return currencyFormat.format(unitPrice);
+    }
+    final rounded = (unitPrice * 1000000).roundToDouble() / 1000000.0;
+    final formatted = rounded
+        .toStringAsFixed(6)
+        .replaceFirst(RegExp(r'\.?0+$'), '');
+    return '$currency$formatted';
   }
 
   /// Returns whether the UI should offer a Total Price conversion hint.
@@ -160,10 +193,10 @@ class PriceInputUtils {
       quantity != 1.0;
 }
 
-/// Validates complete price text edits supporting up to 4 decimals as well as
+/// Validates complete price text edits supporting up to 6 decimals as well as
 /// simple slash fractions (`100/3`).
 class PriceInputFormatter extends TextInputFormatter {
-  static final RegExp _decimalPattern = RegExp(r'^\d*\.?\d{0,4}$');
+  static final RegExp _decimalPattern = RegExp(r'^\d*\.?\d{0,6}$');
   static final RegExp _fractionPattern = RegExp(
     r'^\d+(?:\.\d{0,2})?/\d*(?:\.\d{0,2})?$',
   );

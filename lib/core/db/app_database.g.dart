@@ -84,7 +84,7 @@ class _$AppDatabase extends AppDatabase {
     Callback? callback,
   ]) async {
     final databaseOptions = sqflite.OpenDatabaseOptions(
-      version: 3,
+      version: 4,
       onConfigure: (database) async {
         await database.execute('PRAGMA foreign_keys = ON');
         await callback?.onConfigure?.call(database);
@@ -116,7 +116,7 @@ class _$AppDatabase extends AppDatabase {
           'CREATE TABLE IF NOT EXISTS `purchase_lists` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `name` TEXT, `is_completed` INTEGER, `budget` REAL, `currency_symbol` TEXT, `note` TEXT, `created_at` INTEGER)',
         );
         await database.execute(
-          'CREATE TABLE IF NOT EXISTS `purchase_list_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `list_id` INTEGER NOT NULL, `catalog_id` INTEGER, `custom_name` TEXT, `quantity` REAL NOT NULL, `unit_price` REAL, `note` TEXT, `is_purchased` INTEGER NOT NULL, `purchased_at` TEXT)',
+          'CREATE TABLE IF NOT EXISTS `purchase_list_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `list_id` INTEGER NOT NULL, `catalog_id` INTEGER, `custom_name` TEXT, `quantity` REAL NOT NULL, `unit_price` REAL, `unit` TEXT, `note` TEXT, `is_purchased` INTEGER NOT NULL, `purchased_at` TEXT)',
         );
         await database.execute(
           'CREATE TABLE IF NOT EXISTS `purchase_price_history` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `item_id` INTEGER, `price` REAL NOT NULL, `recorded_at` TEXT NOT NULL)',
@@ -516,6 +516,7 @@ class _$PurchaseDao extends PurchaseDao {
           'custom_name': item.customName,
           'quantity': item.quantity,
           'unit_price': item.unitPrice,
+          'unit': item.unit,
           'note': item.note,
           'is_purchased': item.isPurchased ? 1 : 0,
           'purchased_at': item.purchasedAt,
@@ -548,6 +549,7 @@ class _$PurchaseDao extends PurchaseDao {
           'custom_name': item.customName,
           'quantity': item.quantity,
           'unit_price': item.unitPrice,
+          'unit': item.unit,
           'note': item.note,
           'is_purchased': item.isPurchased ? 1 : 0,
           'purchased_at': item.purchasedAt,
@@ -580,6 +582,7 @@ class _$PurchaseDao extends PurchaseDao {
           'custom_name': item.customName,
           'quantity': item.quantity,
           'unit_price': item.unitPrice,
+          'unit': item.unit,
           'note': item.note,
           'is_purchased': item.isPurchased ? 1 : 0,
           'purchased_at': item.purchasedAt,
@@ -768,6 +771,7 @@ class _$PurchaseDao extends PurchaseDao {
         customName: row['custom_name'] as String?,
         quantity: row['quantity'] as double,
         unitPrice: row['unit_price'] as double?,
+        unit: row['unit'] as String?,
         note: row['note'] as String?,
         isPurchased: (row['is_purchased'] as int) != 0,
         purchasedAt: row['purchased_at'] as String?,
@@ -786,6 +790,7 @@ class _$PurchaseDao extends PurchaseDao {
         customName: row['custom_name'] as String?,
         quantity: row['quantity'] as double,
         unitPrice: row['unit_price'] as double?,
+        unit: row['unit'] as String?,
         note: row['note'] as String?,
         isPurchased: (row['is_purchased'] as int) != 0,
         purchasedAt: row['purchased_at'] as String?,
@@ -805,6 +810,7 @@ class _$PurchaseDao extends PurchaseDao {
         customName: row['custom_name'] as String?,
         quantity: row['quantity'] as double,
         unitPrice: row['unit_price'] as double?,
+        unit: row['unit'] as String?,
         note: row['note'] as String?,
         isPurchased: (row['is_purchased'] as int) != 0,
         purchasedAt: row['purchased_at'] as String?,

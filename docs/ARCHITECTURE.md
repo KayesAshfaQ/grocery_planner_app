@@ -200,7 +200,7 @@ GoRoute(
 
 ## Database
 
-Using **Floor** (SQLite ORM) with code generation.
+Using **Floor** (SQLite ORM) with code generation (`AppDatabase` v4, migrations `1→2`, `2→3`, `3→4` in `lib/core/db/migrations/`).
 
 ### After Model Changes
 ```bash
@@ -211,6 +211,7 @@ dart run build_runner build --delete-conflicting-outputs
 - DAO pattern for database access
 - Type converters for complex types (DateTime, enums)
 - Entities with proper `@Entity` annotations
+- Pure domain `UnitConversionUtils` (`lib/features/shared/domain/utils/unit_conversion_utils.dart`) handles canonicalization and conversions; `PurchaseLocalDataSourceImpl` normalizes catalog `PriceHistory` snapshots back to `CatalogItem.defaultUnit` when `PurchaseItem.unit` overrides the unit
 
 ## Error Handling
 

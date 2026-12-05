@@ -5,9 +5,11 @@ import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/quantity_step_utils.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
+import 'package:grocery_planner_app/features/shared/domain/utils/unit_conversion_utils.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/price_calculator_section.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/unit_selector_chips.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,6 +56,10 @@ class QuantityUpdateBottomSheet extends StatefulWidget {
 class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
   final _formKey = GlobalKey<FormState>();
   late double _currentQuantity;
+  double? _exactQuantity;
+  String? _selectedUnit;
+  late List<String> _compatibleUnits;
+  bool _unitChanged = false;
   late final TextEditingController _quantityController;
   late final PriceCalculatorController _priceController;
   late final TextEditingController _noteController;
@@ -69,9 +75,18 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
     return '\$';
   }
 
+  String? get _openedUnit {
+    final itemUnit = widget.item.unit?.trim();
+    if (itemUnit != null && itemUnit.isNotEmpty) {
+      return itemUnit;
+    }
+    final fallback = widget.unit?.trim();
+    return (fallback != null && fallback.isNotEmpty) ? fallback : null;
+  }
+
   String? get _resolvedUnit {
-    final trimmed = widget.unit?.trim();
-    return (trimmed != null && trimmed.isNotEmpty) ? trimmed : null;
+    final active = _selectedUnit?.trim();
+    return (active != null && active.isNotEmpty) ? active : _openedUnit;
   }
 
   double get _activeQuantity {
@@ -84,10 +99,34 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
     return _currentQuantity;
   }
 
+  double? get _convertedPreviousUnitPrice {
+    final raw = widget.item.unitPrice;
+    if (raw == null || raw <= 0) return null;
+    final opened = _openedUnit;
+    final active = _resolvedUnit;
+    if (opened != null &&
+        active != null &&
+        UnitConversionUtils.canConvert(opened, active) &&
+        UnitConversionUtils.canonicalUnit(opened) !=
+            UnitConversionUtils.canonicalUnit(active)) {
+      return UnitConversionUtils.convertUnitPrice(
+            raw,
+            fromUnit: opened,
+            toUnit: active,
+          ) ??
+          raw;
+    }
+    return raw;
+  }
+
   @override
   void initState() {
     super.initState();
     _currentQuantity = widget.item.quantity;
+    _exactQuantity = widget.item.quantity;
+    final opened = _openedUnit;
+    _selectedUnit = UnitConversionUtils.canonicalUnit(opened) ?? opened;
+    _compatibleUnits = UnitConversionUtils.compatibleUnits(opened);
     _quantityController = TextEditingController(
       text: QuantityStepUtils.formatQuantity(_currentQuantity),
     );
@@ -111,6 +150,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
       QuantityStepUtils.maxQuantity,
     );
     setState(() {
+      _exactQuantity = null;
       _currentQuantity = clamped;
       _quantityController.text = QuantityStepUtils.formatQuantity(clamped);
     });
@@ -137,11 +177,36 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
   void _onQuantityTextChanged(String text) {
     final parsed = QuantityStepUtils.tryParseQuantity(text);
     setState(() {
+      _exactQuantity = null;
       if (parsed != null &&
           parsed >= QuantityStepUtils.minQuantity &&
           parsed <= QuantityStepUtils.maxQuantity) {
         _currentQuantity = parsed;
       }
+    });
+  }
+
+  void _onUnitSelected(String nextUnit) {
+    final currentUnit = _selectedUnit;
+    if (currentUnit == null || nextUnit == currentUnit) return;
+    final sourceQty = _exactQuantity ?? _activeQuantity;
+    final convertedQty = UnitConversionUtils.convertQuantity(
+      sourceQty,
+      fromUnit: currentUnit,
+      toUnit: nextUnit,
+    );
+    if (convertedQty == null) return;
+    final clampedQty = convertedQty.clamp(
+      QuantityStepUtils.minQuantity,
+      QuantityStepUtils.maxQuantity,
+    );
+    _priceController.convertUnit(fromUnit: currentUnit, toUnit: nextUnit);
+    setState(() {
+      _exactQuantity = clampedQty;
+      _currentQuantity = clampedQty;
+      _quantityController.text = QuantityStepUtils.formatQuantity(clampedQty);
+      _selectedUnit = nextUnit;
+      _unitChanged = true;
     });
   }
 
@@ -171,11 +236,24 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
       clampedQuantity,
     );
     final trimmedNote = _noteController.text.trim();
+    final openedCanonical =
+        UnitConversionUtils.canonicalUnit(_openedUnit) ?? _openedUnit;
+    final String? savedUnit;
+    if (_unitChanged) {
+      if (widget.item.unit == null && _selectedUnit == openedCanonical) {
+        savedUnit = null;
+      } else {
+        savedUnit = _selectedUnit;
+      }
+    } else {
+      savedUnit = widget.item.unit;
+    }
 
     final updatedItem = widget.item.copyWith(
       quantity: clampedQuantity,
       unitPrice: resolvedUnitPrice,
       clearUnitPrice: resolvedUnitPrice == null,
+      unit: savedUnit,
       note: trimmedNote,
       clearNote: trimmedNote.isEmpty,
     );
@@ -192,6 +270,8 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
     final theme = Theme.of(context);
     final semantic = context.semanticColors;
     final currency = _resolvedCurrency;
+    final openedUnit = _openedUnit;
+    final openedSuffix = openedUnit != null ? ' $openedUnit' : '';
     final unit = _resolvedUnit;
     final unitSuffix = unit != null ? ' $unit' : '';
     final unitLabel = unit ?? 'unit';
@@ -203,6 +283,12 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
     final stepLabel = QuantityStepUtils.formatQuantity(step);
     final activeQty = _activeQuantity;
     final canDecrement = activeQty > QuantityStepUtils.stepperMinForUnit(unit);
+    final openedCanonical =
+        UnitConversionUtils.canonicalUnit(openedUnit) ?? openedUnit;
+    final conversionHint =
+        (_unitChanged && openedUnit != null && unit != openedCanonical)
+        ? 'Converted from ${QuantityStepUtils.formatQuantity(widget.item.quantity)}$openedSuffix'
+        : null;
 
     return AppBottomSheet(
       title: 'Update Item',
@@ -223,7 +309,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Current: ${QuantityStepUtils.formatQuantity(widget.item.quantity)}$unitSuffix',
+                'Current: ${QuantityStepUtils.formatQuantity(widget.item.quantity)}$openedSuffix',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: semantic.subtleText,
                 ),
@@ -278,6 +364,15 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                   ),
                 ],
               ),
+              if (_compatibleUnits.length > 1) ...[
+                const SizedBox(height: 10),
+                UnitSelectorChips(
+                  compatibleUnits: _compatibleUnits,
+                  selectedUnit: _selectedUnit,
+                  onUnitSelected: _onUnitSelected,
+                  conversionHint: conversionHint,
+                ),
+              ],
               const SizedBox(height: 10),
               PriceCalculatorSection(
                 controller: _priceController,
@@ -286,7 +381,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                 unitLabel: unitLabel,
                 unitSuffix: unitSuffix,
                 currencyFormat: currencyFormat,
-                previousUnitPrice: widget.item.unitPrice,
+                previousUnitPrice: _convertedPreviousUnitPrice,
                 priceTextInputAction: TextInputAction.next,
                 discountTextInputAction: TextInputAction.next,
                 onChanged: () => setState(() {}),

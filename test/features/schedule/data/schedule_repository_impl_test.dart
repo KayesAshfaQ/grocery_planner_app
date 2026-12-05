@@ -1,8 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grocery_planner_app/core/db/dao/purchase_dao.dart';
+import 'package:grocery_planner_app/core/db/dao/schedule_dao.dart';
 import 'package:grocery_planner_app/core/error/exceptions.dart';
 import 'package:grocery_planner_app/core/services/notification_service.dart';
 import 'package:grocery_planner_app/features/schedule/data/datasources/schedule_data_source.dart';
 import 'package:grocery_planner_app/features/schedule/data/repositories/schedule_repository_impl.dart';
+import 'package:grocery_planner_app/features/shared/data/models/purchase_item_model.dart';
+import 'package:grocery_planner_app/features/shared/data/models/purchase_list_model.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
@@ -12,7 +16,13 @@ class MockScheduleDataSource extends Mock implements ScheduleDataSource {}
 
 class MockNotificationService extends Mock implements NotificationService {}
 
+class MockScheduleDao extends Mock implements ScheduleDao {}
+
+class MockPurchaseDao extends Mock implements PurchaseDao {}
+
 class FakePurchaseSchedule extends Fake implements PurchaseSchedule {}
+
+class FakePurchaseListModel extends Fake implements PurchaseListModel {}
 
 void main() {
   late MockScheduleDataSource mockDataSource;
@@ -59,6 +69,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(FakePurchaseSchedule());
+    registerFallbackValue(FakePurchaseListModel());
     registerFallbackValue(DateTime(2027));
   });
 
@@ -467,6 +478,61 @@ void main() {
           ),
         ).called(1);
       });
+    });
+
+    group('ScheduleLocalDataSourceImpl.clonePurchaseListForNextTrip', () {
+      test(
+        'preserves per-item unit when cloning items for recurring trip',
+        () async {
+          final mockScheduleDao = MockScheduleDao();
+          final mockPurchaseDao = MockPurchaseDao();
+          final ds = ScheduleLocalDataSourceImpl(
+            scheduleDao: mockScheduleDao,
+            purchaseDao: mockPurchaseDao,
+          );
+
+          when(() => mockPurchaseDao.getListById(10)).thenAnswer(
+            (_) async => PurchaseListModel(
+              id: 10,
+              name: 'Weekly',
+              currencySymbol: '৳',
+              isCompleted: true,
+            ),
+          );
+          when(() => mockPurchaseDao.insertList(any()))
+              .thenAnswer((_) async => 25);
+          when(() => mockPurchaseDao.getAllItemsByListId(10)).thenAnswer(
+            (_) async => [
+              PurchaseItemModel(
+                id: 1,
+                listId: 10,
+                catalogId: 9,
+                customName: 'Rice',
+                quantity: 500,
+                unitPrice: 0.12,
+                unit: 'g',
+                isPurchased: true,
+                purchasedAt: '2026-12-01T10:00:00',
+              ),
+            ],
+          );
+          when(() => mockPurchaseDao.insertItems(any()))
+              .thenAnswer((_) async => [101]);
+
+          final clonedListId = await ds.clonePurchaseListForNextTrip(10);
+          expect(clonedListId, 25);
+
+          final clonedItems =
+              verify(() => mockPurchaseDao.insertItems(captureAny()))
+                      .captured
+                      .single
+                  as List<PurchaseItemModel>;
+          expect(clonedItems, hasLength(1));
+          expect(clonedItems.first.unit, 'g');
+          expect(clonedItems.first.quantity, 500);
+          expect(clonedItems.first.isPurchased, isFalse);
+        },
+      );
     });
   });
 }

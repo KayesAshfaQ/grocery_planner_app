@@ -13,7 +13,7 @@ Create and manage multiple purchase lists for different shopping trips.
 - Create new purchase lists with name, budget, and currency
 - Inspect list progress and budget utilization on clean single-surface shopping list cards with full-width budget/spend tracking
 - Add items from catalog (with search-highlighted category chips beside the active filter) or quick-add directly from the catalog
-- Enter fractional quantities (decimals or `1/2` fractions) and choose Unit Price or Total Price in a single-input calculator with optional flat/`%` discount and live summary breakdown
+- Enter fractional quantities (decimals or `1/2` fractions), switch compatible units one-tap (`kg` ↔ `g` ↔ `lb` ↔ `oz`, `L` ↔ `ml`, `dozen` ↔ `pcs`) with automatic quantity & line-total-preserving price conversion, and choose Unit Price or Total Price in a single-input calculator with optional flat/`%` discount and live summary breakdown
 - Mark items as purchased with swipe or accessible tap targets
 - Track total cost per list
 - View purchase history
@@ -34,7 +34,7 @@ Maintain a master catalog of frequently purchased grocery items and organize the
 - Pre-populate common grocery items and default categories on first launch
 - Add custom items with name, category, unit, and optional barcode/image
 - Search and filter catalog items using horizontal category chips (highlighting matching categories beside the selected chip without changing selection)
-- Quick-add catalog items directly into an active purchase list
+- Quick-add catalog items directly into an active purchase list (including one-tap unit conversion and unit-aware duplicate merging)
 - Create, edit, and delete custom categories with tree-shake-safe icons
 
 ### Default Categories (Seeded on First Launch)

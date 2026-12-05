@@ -200,6 +200,7 @@ class ScheduleLocalDataSourceImpl implements ScheduleDataSource {
                 customName: item.customName,
                 quantity: item.quantity,
                 unitPrice: item.unitPrice,
+                unit: item.unit,
                 note: item.note,
                 isPurchased: false,
                 purchasedAt: null,

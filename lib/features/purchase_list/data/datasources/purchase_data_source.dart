@@ -10,6 +10,7 @@ import 'package:grocery_planner_app/features/shared/data/models/purchase_list_mo
 import 'package:grocery_planner_app/features/shared/data/models/purchase_price_history_model.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
+import 'package:grocery_planner_app/features/shared/domain/utils/unit_conversion_utils.dart';
 
 /// Interface for local purchase data operations
 abstract class PurchaseDataSource {
@@ -145,6 +146,27 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
     }
 
     if (item.catalogId != null) {
+      var catalogUnitPrice = unitPrice;
+      final itemUnit = item.unit?.trim();
+      if (itemUnit != null && itemUnit.isNotEmpty && catalogItemDao != null) {
+        final catalogModel = await catalogItemDao!.getItemById(item.catalogId!);
+        if (catalogModel != null &&
+            UnitConversionUtils.canConvert(
+              itemUnit,
+              catalogModel.defaultUnit,
+            )) {
+          final converted = UnitConversionUtils.convertUnitPrice(
+            unitPrice,
+            fromUnit: itemUnit,
+            toUnit: catalogModel.defaultUnit,
+          );
+          if (converted != null && converted > 0) {
+            final scale = converted >= 1.0 ? 10000.0 : 1000000.0;
+            catalogUnitPrice = (converted * scale).roundToDouble() / scale;
+          }
+        }
+      }
+
       final latestCatalogRecord = await dao.getLatestForCatalogItem(
         item.catalogId!,
       );
@@ -153,7 +175,7 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
           : null;
       final isSameDaySamePrice =
           latestCatalogRecord != null &&
-          latestCatalogRecord.price == unitPrice &&
+          latestCatalogRecord.price == catalogUnitPrice &&
           latestDate != null &&
           latestDate.year == now.year &&
           latestDate.month == now.month &&
@@ -163,7 +185,7 @@ class PurchaseLocalDataSourceImpl extends PurchaseDataSource {
         await dao.insertPriceHistory(
           PriceHistory(
             catalogId: item.catalogId!,
-            price: unitPrice,
+            price: catalogUnitPrice,
             recordedAt: nowIso,
           ),
         );

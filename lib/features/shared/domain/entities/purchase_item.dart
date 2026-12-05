@@ -20,6 +20,9 @@ class PurchaseItem extends Equatable {
   /// Optional unit price of the item
   final double? unitPrice;
 
+  /// Optional per-item unit override (falls back to catalog defaultUnit when null)
+  final String? unit;
+
   /// Optional note about this item
   final String? note;
 
@@ -36,6 +39,7 @@ class PurchaseItem extends Equatable {
     this.customName,
     required this.quantity,
     this.unitPrice,
+    this.unit,
     this.note,
     required this.isPurchased,
     this.purchasedAt,
@@ -49,6 +53,7 @@ class PurchaseItem extends Equatable {
       'custom_name': customName,
       'quantity': quantity,
       'unit_price': unitPrice,
+      'unit': unit,
       'note': note,
       'is_purchased': isPurchased ? 1 : 0,
       'purchased_at': purchasedAt,
@@ -63,6 +68,7 @@ class PurchaseItem extends Equatable {
       customName: map['custom_name'],
       quantity: map['quantity'],
       unitPrice: map['unit_price'],
+      unit: map['unit'],
       note: map['note'],
       isPurchased: map['is_purchased'] == 1,
       purchasedAt: map['purchased_at'],
@@ -78,6 +84,8 @@ class PurchaseItem extends Equatable {
     double? quantity,
     double? unitPrice,
     bool clearUnitPrice = false,
+    String? unit,
+    bool clearUnit = false,
     String? note,
     bool clearNote = false,
     bool? isPurchased,
@@ -91,6 +99,7 @@ class PurchaseItem extends Equatable {
       customName: customName ?? this.customName,
       quantity: quantity ?? this.quantity,
       unitPrice: clearUnitPrice ? null : (unitPrice ?? this.unitPrice),
+      unit: clearUnit ? null : (unit ?? this.unit),
       note: clearNote ? null : (note ?? this.note),
       isPurchased: isPurchased ?? this.isPurchased,
       purchasedAt: clearPurchasedAt ? null : (purchasedAt ?? this.purchasedAt),
@@ -105,6 +114,7 @@ class PurchaseItem extends Equatable {
     customName,
     quantity,
     unitPrice,
+    unit,
     note,
     isPurchased,
     purchasedAt,

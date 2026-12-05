@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:grocery_planner_app/features/shared/domain/utils/unit_conversion_utils.dart';
 
 /// Utility helpers for unit-aware quantity stepping, fractional parsing,
 /// input formatting, and clean decimal display.
@@ -6,10 +7,10 @@ class QuantityStepUtils {
   QuantityStepUtils._();
 
   /// Minimum permitted quantity for a purchase item.
-  static const double minQuantity = 0.01;
+  static const double minQuantity = 0.001;
 
   /// Maximum permitted quantity for a purchase item.
-  static const double maxQuantity = 9999.0;
+  static const double maxQuantity = 999999.0;
 
   static const Set<String> _fractionalUnits = {
     'kg',
@@ -34,12 +35,25 @@ class QuantityStepUtils {
     return _fractionalUnits.contains(normalized);
   }
 
-  /// Minimum quantity reached by the `-` stepper button for [unit].
-  static double stepperMinForUnit(String? unit) =>
-      isFractionalUnit(unit) ? 0.25 : 1.0;
+  /// Returns whether [unit] is a small bulk metric unit (`g` or `ml`) that
+  /// benefits from 100-unit increments and a 50-unit stepper floor.
+  static bool isSmallBulkUnit(String? unit) {
+    final canonical = UnitConversionUtils.canonicalUnit(unit);
+    return canonical == 'g' || canonical == 'ml';
+  }
 
-  /// Returns `0.5` for weight, volume, or dozen units, and `1.0` otherwise.
-  static double stepForUnit(String? unit) => isFractionalUnit(unit) ? 0.5 : 1.0;
+  /// Minimum quantity reached by the `-` stepper button for [unit].
+  static double stepperMinForUnit(String? unit) {
+    if (isSmallBulkUnit(unit)) return 50.0;
+    return isFractionalUnit(unit) ? 0.25 : 1.0;
+  }
+
+  /// Returns `100` for small bulk units (`g`, `ml`), `0.5` for weight, volume,
+  /// or dozen units, and `1.0` otherwise.
+  static double stepForUnit(String? unit) {
+    if (isSmallBulkUnit(unit)) return 100.0;
+    return isFractionalUnit(unit) ? 0.5 : 1.0;
+  }
 
   /// Parses decimal (`0.5`, `.5`, `0.125`), simple fraction (`1/2`), and mixed
   /// fraction (`1 1/2`) quantity strings. Returns `null` for invalid or `<= 0` inputs.
@@ -98,6 +112,13 @@ class QuantityStepUtils {
 
   /// Returns [current] incremented by the smart unit step, clamped to bounds.
   static double increment(double current, String? unit) {
+    if (isSmallBulkUnit(unit)) {
+      if ((current - 50.0).abs() < 0.001) {
+        return 100.0;
+      }
+      final next = _roundThreeDecimals(current + 100.0);
+      return next.clamp(minQuantity, maxQuantity);
+    }
     if (isFractionalUnit(unit) && (current - 0.25).abs() < 0.001) {
       return 0.5;
     }
@@ -109,6 +130,15 @@ class QuantityStepUtils {
   /// Returns [current] decremented by the smart unit step without dropping
   /// below [stepperMinForUnit] (unless [current] is already smaller).
   static double decrement(double current, String? unit) {
+    if (isSmallBulkUnit(unit)) {
+      if (current > 100.0) {
+        return _roundThreeDecimals(current - 100.0).clamp(50.0, maxQuantity);
+      }
+      if (current > 50.0) {
+        return 50.0;
+      }
+      return current;
+    }
     if (isFractionalUnit(unit)) {
       if (current > 0.5) {
         return _roundThreeDecimals(current - 0.5).clamp(0.25, maxQuantity);

@@ -293,4 +293,96 @@ void main() {
       expect(added.unitPrice, 270.0);
     },
   );
+
+  testWidgets(
+    'QuickAddToListBottomSheet converts unit chips and merges cross-unit duplicates accurately',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final mockGetLists = MockGetPurchaseListUsecase();
+      final mockUpdateItem = MockUpdatePurchaseItemUsecase();
+      final mockUpdateList = MockUpdatePurchaseListUsecase();
+      final mockEventBus = MockAppEventBus();
+      when(() => mockEventBus.fire(any())).thenReturn(null);
+
+      sl.registerSingleton<GetPurchaseListUsecase>(mockGetLists);
+      sl.registerSingleton<UpdatePurchaseItemUsecase>(mockUpdateItem);
+      sl.registerSingleton<UpdatePurchaseListUsecase>(mockUpdateList);
+      sl.registerSingleton<AppEventBus>(mockEventBus);
+
+      const catalogItem = CatalogItem(id: 7, name: 'Rice', defaultUnit: 'kg');
+      const existingPurchaseItem = PurchaseItem(
+        id: 21,
+        listId: 10,
+        catalogId: 7,
+        customName: 'Rice',
+        quantity: 1.0,
+        unitPrice: 120.0,
+        isPurchased: false,
+      );
+      const list = PurchaseList(
+        id: 10,
+        name: 'Weekly',
+        currencySymbol: '৳',
+        isCompleted: false,
+        purchaseItems: [existingPurchaseItem],
+      );
+
+      when(() => mockGetLists()).thenAnswer((_) async => const Right([list]));
+      when(() => mockUpdateItem(any())).thenAnswer(
+        (inv) async => Right(inv.positionalArguments.first as PurchaseItem),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () =>
+                    QuickAddToListBottomSheet.show(context, catalogItem),
+                child: const Text('Quick Add'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Quick Add'));
+      await tester.pumpAndSettle();
+
+      // Switch QuickAdd unit from kg -> g (1 kg -> 1000 g) and enter 500 g
+      await tester.tap(find.widgetWithText(ChoiceChip, 'g'));
+      await tester.pumpAndSettle();
+
+      final qtyField = tester.widget<TextFormField>(
+        find.widgetWithText(TextFormField, 'Quantity (g)'),
+      );
+      expect(qtyField.controller?.text, '1000');
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Quantity (g)'),
+        '500',
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Already in list (qty: 1 kg) — will increase to 1500 g'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Update Quantity'));
+      await tester.pumpAndSettle();
+
+      final updated =
+          verify(() => mockUpdateItem(captureAny())).captured.single
+              as PurchaseItem;
+      expect(updated.quantity, 1500.0);
+      expect(updated.unit, 'g');
+      expect(updated.unitPrice, 0.12);
+    },
+  );
 }

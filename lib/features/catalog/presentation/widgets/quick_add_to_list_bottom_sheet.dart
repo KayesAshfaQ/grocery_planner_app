@@ -18,9 +18,11 @@ import 'package:grocery_planner_app/features/purchase_list/presentation/utils/qu
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
+import 'package:grocery_planner_app/features/shared/domain/utils/unit_conversion_utils.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/price_calculator_section.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/unit_selector_chips.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,6 +56,10 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
   List<PurchaseList> _lists = [];
   PurchaseList? _selectedList;
   double _quantity = 1.0;
+  double? _exactQuantity;
+  String? _selectedUnit;
+  late List<String> _compatibleUnits;
+  bool _unitChanged = false;
   bool _isLoading = true;
   bool _isSubmitting = false;
   String? _loadError;
@@ -62,9 +68,14 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
       ? UserSettingsService.instance.defaultCurrency
       : '\$';
 
-  String? get _resolvedUnit {
+  String? get _catalogDefaultUnit {
     final trimmed = widget.catalogItem.defaultUnit?.trim();
     return (trimmed != null && trimmed.isNotEmpty) ? trimmed : null;
+  }
+
+  String? get _resolvedUnit {
+    final active = _selectedUnit?.trim();
+    return (active != null && active.isNotEmpty) ? active : _catalogDefaultUnit;
   }
 
   double get _activeQuantity {
@@ -92,6 +103,11 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
   @override
   void initState() {
     super.initState();
+    final initialUnit = _catalogDefaultUnit;
+    _selectedUnit =
+        UnitConversionUtils.canonicalUnit(initialUnit) ?? initialUnit;
+    _compatibleUnits = UnitConversionUtils.compatibleUnits(initialUnit);
+    _exactQuantity = _quantity;
     _loadPurchaseLists();
   }
 
@@ -109,6 +125,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
       QuantityStepUtils.maxQuantity,
     );
     setState(() {
+      _exactQuantity = null;
       _quantity = clamped;
       _quantityController.text = QuantityStepUtils.formatQuantity(clamped);
     });
@@ -117,12 +134,129 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
   void _onQuantityTextChanged(String text) {
     final parsed = QuantityStepUtils.tryParseQuantity(text);
     setState(() {
+      _exactQuantity = null;
       if (parsed != null &&
           parsed >= QuantityStepUtils.minQuantity &&
           parsed <= QuantityStepUtils.maxQuantity) {
         _quantity = parsed;
       }
     });
+  }
+
+  void _onUnitSelected(String nextUnit) {
+    final currentUnit = _selectedUnit;
+    if (currentUnit == null || nextUnit == currentUnit) return;
+    final sourceQty = _exactQuantity ?? _activeQuantity;
+    final convertedQty = UnitConversionUtils.convertQuantity(
+      sourceQty,
+      fromUnit: currentUnit,
+      toUnit: nextUnit,
+    );
+    if (convertedQty == null) return;
+    final clampedQty = convertedQty.clamp(
+      QuantityStepUtils.minQuantity,
+      QuantityStepUtils.maxQuantity,
+    );
+    _priceController.convertUnit(fromUnit: currentUnit, toUnit: nextUnit);
+    setState(() {
+      _exactQuantity = clampedQty;
+      _quantity = clampedQty;
+      _quantityController.text = QuantityStepUtils.formatQuantity(clampedQty);
+      _selectedUnit = nextUnit;
+      _unitChanged = true;
+    });
+  }
+
+  ({
+    String? existingDisplayUnit,
+    String? targetUnitForSave,
+    String? targetDisplayUnit,
+    double mergedQty,
+    double? mergedUnitPrice,
+  })
+  _computeDuplicateMerge(
+    PurchaseItem existing, {
+    required double addQty,
+    required double? enteredUnitPrice,
+  }) {
+    final existingUnit = (existing.unit?.trim().isNotEmpty == true)
+        ? existing.unit!.trim()
+        : _catalogDefaultUnit;
+    final addUnit = _resolvedUnit;
+
+    if (_unitChanged &&
+        addUnit != null &&
+        existingUnit != null &&
+        UnitConversionUtils.canConvert(existingUnit, addUnit)) {
+      final convertedExistingQty =
+          UnitConversionUtils.convertQuantity(
+            existing.quantity,
+            fromUnit: existingUnit,
+            toUnit: addUnit,
+          ) ??
+          existing.quantity;
+      final mergedQty = (convertedExistingQty + addQty).clamp(
+        QuantityStepUtils.minQuantity,
+        QuantityStepUtils.maxQuantity,
+      );
+      final convertedExistingPrice = existing.unitPrice != null
+          ? UnitConversionUtils.convertUnitPrice(
+              existing.unitPrice!,
+              fromUnit: existingUnit,
+              toUnit: addUnit,
+            )
+          : null;
+      return (
+        existingDisplayUnit: existingUnit,
+        targetUnitForSave: addUnit,
+        targetDisplayUnit: addUnit,
+        mergedQty: mergedQty,
+        mergedUnitPrice:
+            enteredUnitPrice ?? convertedExistingPrice ?? existing.unitPrice,
+      );
+    }
+
+    if (addUnit != null &&
+        existingUnit != null &&
+        UnitConversionUtils.canConvert(addUnit, existingUnit)) {
+      final convertedAddQty =
+          UnitConversionUtils.convertQuantity(
+            addQty,
+            fromUnit: addUnit,
+            toUnit: existingUnit,
+          ) ??
+          addQty;
+      final mergedQty = (existing.quantity + convertedAddQty).clamp(
+        QuantityStepUtils.minQuantity,
+        QuantityStepUtils.maxQuantity,
+      );
+      final convertedAddPrice = enteredUnitPrice != null
+          ? UnitConversionUtils.convertUnitPrice(
+              enteredUnitPrice,
+              fromUnit: addUnit,
+              toUnit: existingUnit,
+            )
+          : null;
+      return (
+        existingDisplayUnit: existingUnit,
+        targetUnitForSave: existing.unit,
+        targetDisplayUnit: existingUnit,
+        mergedQty: mergedQty,
+        mergedUnitPrice: convertedAddPrice ?? existing.unitPrice,
+      );
+    }
+
+    final mergedQty = (existing.quantity + addQty).clamp(
+      QuantityStepUtils.minQuantity,
+      QuantityStepUtils.maxQuantity,
+    );
+    return (
+      existingDisplayUnit: existingUnit,
+      targetUnitForSave: existing.unit,
+      targetDisplayUnit: existingUnit ?? addUnit,
+      mergedQty: mergedQty,
+      mergedUnitPrice: enteredUnitPrice ?? existing.unitPrice,
+    );
   }
 
   Future<void> _loadPurchaseLists() async {
@@ -211,6 +345,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
           customName: widget.catalogItem.name,
           quantity: qty,
           unitPrice: unitPrice,
+          unit: _unitChanged ? _selectedUnit : null,
           isPurchased: false,
         );
 
@@ -251,13 +386,15 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
     final existing = _existingItemInSelectedList;
 
     if (existing != null && sl.isRegistered<UpdatePurchaseItemUsecase>()) {
-      final mergedQty = (qty + existing.quantity).clamp(
-        QuantityStepUtils.minQuantity,
-        QuantityStepUtils.maxQuantity,
+      final merge = _computeDuplicateMerge(
+        existing,
+        addQty: qty,
+        enteredUnitPrice: unitPrice,
       );
       final updatedItem = existing.copyWith(
-        quantity: mergedQty,
-        unitPrice: unitPrice ?? existing.unitPrice,
+        quantity: merge.mergedQty,
+        unitPrice: merge.mergedUnitPrice,
+        unit: merge.targetUnitForSave,
         isPurchased: false,
         clearPurchasedAt: true,
       );
@@ -281,8 +418,11 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
           if (sl.isRegistered<AppEventBus>()) {
             sl<AppEventBus>().fire(UpdatePurchaseItemEvent(item: saved));
           }
+          final savedUnitSuffix = merge.targetDisplayUnit != null
+              ? ' ${merge.targetDisplayUnit}'
+              : '';
           _showSuccessToast(
-            'Updated ${widget.catalogItem.name} (${QuantityStepUtils.formatQuantity(mergedQty)}) in ${targetList.name ?? 'list'}',
+            'Updated ${widget.catalogItem.name} (${QuantityStepUtils.formatQuantity(merge.mergedQty)}$savedUnitSuffix) in ${targetList.name ?? 'list'}',
             targetListId,
           );
           Navigator.of(context).pop();
@@ -297,6 +437,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
       customName: widget.catalogItem.name,
       quantity: qty,
       unitPrice: unitPrice,
+      unit: _unitChanged ? _selectedUnit : null,
       isPurchased: false,
     );
 
@@ -427,34 +568,52 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                       ),
                       if (existing != null) ...[
                         const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: semantic.warningContainer,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.info_outline_rounded,
-                                size: 18,
-                                color: semantic.warning,
+                        Builder(
+                          builder: (context) {
+                            final preview = _computeDuplicateMerge(
+                              existing,
+                              addQty: activeQty,
+                              enteredUnitPrice: null,
+                            );
+                            final existingUnitText =
+                                preview.existingDisplayUnit != null
+                                ? ' ${preview.existingDisplayUnit}'
+                                : '';
+                            final targetUnitText =
+                                preview.targetDisplayUnit != null
+                                ? ' ${preview.targetDisplayUnit}'
+                                : '';
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Already in list (qty: ${QuantityStepUtils.formatQuantity(existing.quantity)}$unitSuffix) — will increase to ${QuantityStepUtils.formatQuantity(existing.quantity + activeQty)}$unitSuffix',
-                                  style: theme.textTheme.labelMedium?.copyWith(
+                              decoration: BoxDecoration(
+                                color: semantic.warningContainer,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.info_outline_rounded,
+                                    size: 18,
                                     color: semantic.warning,
-                                    fontWeight: FontWeight.w600,
                                   ),
-                                ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Already in list (qty: ${QuantityStepUtils.formatQuantity(existing.quantity)}$existingUnitText) — will increase to ${QuantityStepUtils.formatQuantity(preview.mergedQty)}$targetUnitText',
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(
+                                            color: semantic.warning,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
                       ],
                     ],
@@ -529,6 +688,14 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                         ),
                       ],
                     ),
+                    if (_compatibleUnits.length > 1) ...[
+                      const SizedBox(height: 10),
+                      UnitSelectorChips(
+                        compatibleUnits: _compatibleUnits,
+                        selectedUnit: _selectedUnit,
+                        onUnitSelected: _onUnitSelected,
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     PriceCalculatorSection(
                       controller: _priceController,
