@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 
 /// Tocly-inspired KPI summary card with tinted icon badge, tabular value,
 /// optional status/trend pill, and optional footer progress widget.
@@ -41,7 +42,7 @@ class AppKpiCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: AppEdgeInsets.allMd,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -57,7 +58,7 @@ class AppKpiCard extends StatelessWidget {
                     ),
                     child: Icon(icon, size: 19, color: iconColor),
                   ),
-                  const SizedBox(width: 8),
+                  AppGap.wSm,
                   Expanded(
                     child: Text(
                       label,
@@ -70,12 +71,9 @@ class AppKpiCard extends StatelessWidget {
                     ),
                   ),
                   if (badgeText != null) ...[
-                    const SizedBox(width: 6),
+                    AppGap.wXs,
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
+                      padding: AppEdgeInsets.chip,
                       decoration: BoxDecoration(
                         color:
                             badgeBackgroundColor ??
@@ -93,7 +91,7 @@ class AppKpiCard extends StatelessWidget {
                   ],
                 ],
               ),
-              const SizedBox(height: 12),
+              AppGap.hMd,
               Text(
                 value,
                 style: theme.textTheme.titleLarge?.copyWith(
@@ -104,7 +102,7 @@ class AppKpiCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               if (subtitle != null) ...[
-                const SizedBox(height: 2),
+                AppGap.hXxs,
                 Text(
                   subtitle!,
                   style: theme.textTheme.bodySmall?.copyWith(

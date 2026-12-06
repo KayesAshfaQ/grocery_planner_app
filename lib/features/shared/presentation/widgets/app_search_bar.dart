@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 
 /// Pill-shaped search input with live updates and a quick clear button.
 class AppSearchBar extends StatefulWidget {
@@ -97,10 +98,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
               : null,
           filled: true,
           fillColor: semantic.mutedSurface,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 12,
-          ),
+          contentPadding: AppEdgeInsets.card,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(28),
             borderSide: BorderSide(color: semantic.cardBorder),

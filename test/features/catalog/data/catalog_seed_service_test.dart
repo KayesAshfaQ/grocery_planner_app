@@ -13,12 +13,15 @@ class MockCatalogItemDao extends Mock implements CatalogItemDao {}
 
 class FakeCategoryModel extends Fake implements CategoryModel {}
 
+class FakeCatalogItemModel extends Fake implements CatalogItemModel {}
+
 void main() {
   late MockCategoryDao mockCategoryDao;
   late MockCatalogItemDao mockCatalogItemDao;
 
   setUpAll(() {
     registerFallbackValue(FakeCategoryModel());
+    registerFallbackValue(FakeCatalogItemModel());
   });
 
   setUp(() {
@@ -61,7 +64,15 @@ void main() {
                     .single
                 as List<CatalogItemModel>;
         expect(captured.length, greaterThanOrEqualTo(40));
+        expect(
+          captured.every((item) => (item.imageUri ?? '').startsWith('emoji:')),
+          isTrue,
+        );
         expect(prefs.getBool(CatalogSeedService.seededPrefKey), isTrue);
+        expect(
+          prefs.getBool(CatalogSeedService.visualsBackfilledPrefKey),
+          isTrue,
+        );
 
         // Calling a second time is a no-op
         clearInteractions(mockCategoryDao);
@@ -92,7 +103,59 @@ void main() {
         verifyNever(() => mockCategoryDao.insertItem(any()));
         verifyNever(() => mockCatalogItemDao.insertItems(any()));
         expect(prefs.getBool(CatalogSeedService.seededPrefKey), isTrue);
+        expect(
+          prefs.getBool(CatalogSeedService.visualsBackfilledPrefKey),
+          isTrue,
+        );
       },
     );
+
+    test('backfills empty imageUri items once without overwriting custom user visuals', () async {
+      SharedPreferences.setMockInitialValues({
+        CatalogSeedService.seededPrefKey: true,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final service = CatalogSeedService(
+        categoryDao: mockCategoryDao,
+        catalogItemDao: mockCatalogItemDao,
+        prefs: prefs,
+      );
+
+      final apples = CatalogItemModel(id: 1, name: 'Apples', defaultUnit: 'kg');
+      final customBanana = CatalogItemModel(
+        id: 2,
+        name: 'Bananas',
+        defaultUnit: 'dozen',
+        imageUri: 'https://example.com/banana.png',
+      );
+      final unknownItem = CatalogItemModel(
+        id: 3,
+        name: 'Mystery Item',
+        defaultUnit: null,
+      );
+
+      when(() => mockCatalogItemDao.getAllItems())
+          .thenAnswer((_) async => [apples, customBanana, unknownItem]);
+      when(() => mockCatalogItemDao.updateItem(any())).thenAnswer((_) async {});
+
+      await service.seedIfNeeded();
+
+      final updated =
+          verify(() => mockCatalogItemDao.updateItem(captureAny()))
+                  .captured
+                  .single
+              as CatalogItemModel;
+      expect(updated.id, 1);
+      expect(updated.imageUri, 'emoji:🍎');
+      expect(
+        prefs.getBool(CatalogSeedService.visualsBackfilledPrefKey),
+        isTrue,
+      );
+
+      // Second run is a no-op
+      clearInteractions(mockCatalogItemDao);
+      await service.seedIfNeeded();
+      verifyNoMoreInteractions(mockCatalogItemDao);
+    });
   });
 }

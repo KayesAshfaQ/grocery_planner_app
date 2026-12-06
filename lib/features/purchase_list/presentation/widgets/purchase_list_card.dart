@@ -1,4 +1,5 @@
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/price_input_utils.dart';
@@ -134,7 +135,7 @@ class PurchaseListCard extends StatelessWidget {
       child: InkWell(
         onTap: onPressed,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: AppEdgeInsets.allLg,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -156,7 +157,7 @@ class PurchaseListCard extends StatelessWidget {
                       size: 20,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  AppGap.wMd,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,7 +175,7 @@ class PurchaseListCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 2),
+                        AppGap.hXxs,
                         Text(
                           purchaseList.createdAt != null
                               ? purchaseList.createdAt!.relativeTime
@@ -186,12 +187,9 @@ class PurchaseListCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  AppGap.wSm,
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
+                    padding: AppEdgeInsets.chip,
                     decoration: BoxDecoration(
                       color: statusBg,
                       borderRadius: BorderRadius.circular(20),
@@ -236,7 +234,7 @@ class PurchaseListCard extends StatelessWidget {
                             child: Row(
                               children: [
                                 Icon(Icons.edit_outlined, size: 18),
-                                SizedBox(width: 10),
+                                AppGap.wSm,
                                 Text('Edit List'),
                               ],
                             ),
@@ -252,7 +250,7 @@ class PurchaseListCard extends StatelessWidget {
                                       : Icons.check_circle_outline_rounded,
                                   size: 18,
                                 ),
-                                const SizedBox(width: 10),
+                                AppGap.wSm,
                                 Text(
                                   isCompleted
                                       ? 'Move to To Buy'
@@ -271,7 +269,7 @@ class PurchaseListCard extends StatelessWidget {
                                   size: 18,
                                   color: theme.colorScheme.error,
                                 ),
-                                const SizedBox(width: 10),
+                                AppGap.wSm,
                                 Text(
                                   'Delete List',
                                   style: TextStyle(
@@ -323,7 +321,7 @@ class PurchaseListCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    AppGap.wSm,
                     Text(
                       budgetRatio > 1.0
                           ? 'Over by ${currencyFormat.format(purchasedSpent - budget)}'
@@ -335,7 +333,7 @@ class PurchaseListCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                AppGap.hSm,
                 AppProgressBar(
                   value: budgetRatio,
                   height: 6,
@@ -343,7 +341,7 @@ class PurchaseListCard extends StatelessWidget {
                   useTintedTrack: true,
                   semanticsLabel: 'Budget used progress',
                 ),
-                const SizedBox(height: 12),
+                AppGap.hMd,
                 Row(
                   children: [
                     Expanded(
@@ -354,7 +352,7 @@ class PurchaseListCard extends StatelessWidget {
                             size: 15,
                             color: itemIconColor,
                           ),
-                          const SizedBox(width: 6),
+                          AppGap.wXs,
                           Flexible(
                             child: Text(
                               itemsSummaryLabel,
@@ -368,7 +366,7 @@ class PurchaseListCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    AppGap.wMd,
                     AppProgressBar.compact(
                       width: 68,
                       height: 6,
@@ -377,7 +375,7 @@ class PurchaseListCard extends StatelessWidget {
                       useTintedTrack: true,
                       semanticsLabel: 'Items bought progress',
                     ),
-                    const SizedBox(width: 8),
+                    AppGap.wSm,
                     Text(
                       '$purchasedItems/$totalItems',
                       style: theme.textTheme.labelMedium?.copyWith(
@@ -398,7 +396,7 @@ class PurchaseListCard extends StatelessWidget {
                             size: 15,
                             color: semantic.subtleText,
                           ),
-                          const SizedBox(width: 6),
+                          AppGap.wXs,
                           Flexible(
                             child: Text(
                               purchasedSpent > 0
@@ -421,7 +419,7 @@ class PurchaseListCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    AppGap.wSm,
                     Text(
                       'No budget set',
                       style: theme.textTheme.labelSmall?.copyWith(
@@ -430,7 +428,7 @@ class PurchaseListCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                AppGap.hMd,
                 Row(
                   children: [
                     Expanded(
@@ -441,7 +439,7 @@ class PurchaseListCard extends StatelessWidget {
                             size: 15,
                             color: itemIconColor,
                           ),
-                          const SizedBox(width: 6),
+                          AppGap.wXs,
                           Flexible(
                             child: Text(
                               itemsSummaryLabel,
@@ -455,7 +453,7 @@ class PurchaseListCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    AppGap.wSm,
                     Text(
                       '$purchasedItems/$totalItems',
                       style: theme.textTheme.labelMedium?.copyWith(
@@ -465,7 +463,7 @@ class PurchaseListCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                AppGap.hXs,
                 AppProgressBar(
                   value: itemProgress,
                   height: 6,
@@ -476,19 +474,19 @@ class PurchaseListCard extends StatelessWidget {
               ],
               if (purchaseList.note != null &&
                   purchaseList.note!.trim().isNotEmpty) ...[
-                const SizedBox(height: 10),
+                AppGap.hMd,
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(top: 2),
+                      padding: const EdgeInsets.only(top: AppSpacing.xxs),
                       child: Icon(
                         Icons.notes_rounded,
                         size: 14,
                         color: semantic.subtleText,
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    AppGap.wXs,
                     Expanded(
                       child: Text(
                         purchaseList.note!.trim(),

@@ -28,14 +28,14 @@ Create and manage multiple purchase lists for different shopping trips.
 ## 2. Catalog & Category Management (Unified in Sprint 3)
 
 ### Description
-Maintain a master catalog of frequently purchased grocery items and organize them into customizable categories from a unified `Catalog` tab (`Items | Categories`).
+Maintain a master catalog of frequently purchased grocery items and organize them into customizable categories from a unified `Catalog` tab (`Items | Categories`) using a Material 3 `TabBar` / `TabBarView` and shared cross-tab smart search.
 
 ### Capabilities
-- Pre-populate common grocery items and default categories on first launch
-- Add custom items with name, category, unit, and optional barcode/image
-- Search and filter catalog items using horizontal category chips (highlighting matching categories beside the selected chip without changing selection)
+- Pre-populate common grocery items and default categories with distinct colorful product visuals on first launch (with one-time backfill for existing seeded items)
+- Add and edit catalog items with name, unit, barcode, auto-suggested/custom rich visuals (`ProductVisualPickerBottomSheet`: colorful product emojis, curated/Line Awesome icons, or image URLs), and a modern searchable `CategoryPickerBottomSheet`
+- Search items and categories together from a single top `AppSearchBar` with deduplicated word-prefix matching, live tab match counts, top suggested category chip highlighting beside the active filter without changing selection, and item-matched badges on the `Categories` tab
 - Quick-add catalog items directly into an active purchase list (including one-tap unit conversion and unit-aware duplicate merging)
-- Create, edit, and delete custom categories with tree-shake-safe icons
+- Create, edit, and delete custom categories with rich emojis or tree-shake-safe vector icons
 
 ### Default Categories (Seeded on First Launch)
 - Rice & Grains

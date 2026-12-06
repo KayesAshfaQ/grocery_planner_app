@@ -45,7 +45,7 @@ void main() {
   }
 
   testWidgets(
-    'opens flutter_iconpicker dialog without No MaterialLocalizations error in light theme',
+    'opens ProductVisualPickerBottomSheet without errors in light theme',
     (tester) async {
       await tester.pumpWidget(buildTestApp(theme: AppTheme.lightTheme));
       await tester.pumpAndSettle();
@@ -54,32 +54,36 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.text('Choose Visual'), findsOneWidget);
+      expect(find.text('URL'), findsNothing);
 
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.text('🍎'));
       await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('🍎'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'opens ProductVisualPickerBottomSheet without errors in dark theme',
+    (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(theme: AppTheme.darkTheme, themeMode: ThemeMode.dark),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Select Icon'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Choose Visual'), findsOneWidget);
+
+      await tester.tap(find.text('Icons'));
+      await tester.pumpAndSettle();
+      expect(find.text('Grocery & Shopping'), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     },
   );
-
-  testWidgets('opens flutter_iconpicker dialog without errors in dark theme', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      buildTestApp(theme: AppTheme.darkTheme, themeMode: ThemeMode.dark),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Select Icon'));
-    await tester.pumpAndSettle();
-
-    expect(tester.takeException(), isNull);
-    expect(find.byIcon(Icons.close), findsOneWidget);
-
-    await tester.tap(find.byIcon(Icons.close));
-    await tester.pumpAndSettle();
-
-    expect(tester.takeException(), isNull);
-  });
 }

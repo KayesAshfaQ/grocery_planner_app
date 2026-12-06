@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_color_palette.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
 import 'package:intl/intl.dart';
 
@@ -49,7 +50,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: AppEdgeInsets.allLg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -65,7 +66,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      AppGap.hXxs,
                       Text(
                         widget.breakdown.isEmpty
                             ? 'Category distribution'
@@ -83,14 +84,14 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            AppGap.hLg,
             if (widget.breakdown.isEmpty || widget.totalSpent <= 0)
               _buildEmptyState(theme, context.semanticColors)
             else ...[
               _buildDonutChart(theme, context.semanticColors),
-              const SizedBox(height: 16),
+              AppGap.hLg,
               const Divider(height: 1),
-              const SizedBox(height: 8),
+              AppGap.hSm,
               _buildLegend(theme, context.semanticColors),
             ],
           ],
@@ -112,7 +113,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
             size: 44,
             color: muted.withValues(alpha: 0.5),
           ),
-          const SizedBox(height: 10),
+          AppGap.hMd,
           Text(
             'No category breakdown yet',
             style: theme.textTheme.titleSmall?.copyWith(
@@ -121,7 +122,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 4),
+          AppGap.hXs,
           Text(
             'Purchased items will appear grouped by category here.',
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
@@ -224,7 +225,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 2),
+                AppGap.hXxs,
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
@@ -237,7 +238,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                   ),
                 ),
                 if (selected != null) ...[
-                  const SizedBox(height: 2),
+                  AppGap.hXxs,
                   Text(
                     '${selected.percentage.toStringAsFixed(1)}%',
                     style: theme.textTheme.labelSmall?.copyWith(
@@ -275,7 +276,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
             });
           },
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            padding: AppEdgeInsets.allSm,
             decoration: BoxDecoration(
               color: isSelected
                   ? color.withValues(alpha: 0.12)
@@ -292,7 +293,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
-                const SizedBox(width: 10),
+                AppGap.wMd,
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,7 +317,7 @@ class _CategoryBreakdownChartState extends State<CategoryBreakdownChart> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                AppGap.wSm,
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [

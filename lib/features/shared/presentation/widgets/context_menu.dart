@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 
 /// Menu item for context menu
 class ContextMenuItem {
@@ -33,7 +34,7 @@ class ContextMenu extends StatelessWidget {
       showDragHandle: false,
       builder: (BuildContext context) {
         return Container(
-          margin: const EdgeInsets.all(16),
+          margin: AppEdgeInsets.allLg,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             boxShadow: [

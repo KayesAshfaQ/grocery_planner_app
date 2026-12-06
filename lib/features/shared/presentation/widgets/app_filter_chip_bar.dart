@@ -1,24 +1,28 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Descriptor for a single item in [AppFilterChipBar].
 class AppFilterChipItem<T> {
   final T value;
   final String label;
   final IconData? icon;
+  final Widget? avatarWidget;
   final int? count;
 
   const AppFilterChipItem({
     required this.value,
     required this.label,
     this.icon,
+    this.avatarWidget,
     this.count,
   });
 }
 
-/// Horizontal scrollable filter chip bar with optional icons, counts,
+/// Horizontal scrollable filter chip bar with optional icons/avatars, counts,
 /// and search-matched chip highlighting positioned beside the selected chip.
-class AppFilterChipBar<T> extends StatelessWidget {
+class AppFilterChipBar<T> extends StatefulWidget {
   final List<AppFilterChipItem<T>> items;
   final T selectedValue;
   final ValueChanged<T> onSelected;
@@ -31,13 +35,53 @@ class AppFilterChipBar<T> extends StatelessWidget {
     required this.items,
     required this.selectedValue,
     required this.onSelected,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.padding = AppEdgeInsets.horizontalLg,
     this.highlightedValues = const [],
     this.positionHighlightedAfterSelected = true,
   });
 
+  @override
+  State<AppFilterChipBar<T>> createState() => _AppFilterChipBarState<T>();
+}
+
+class _AppFilterChipBarState<T> extends State<AppFilterChipBar<T>> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void didUpdateWidget(covariant AppFilterChipBar<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final selectionChanged = oldWidget.selectedValue != widget.selectedValue;
+    final highlightsChanged = !listEquals(
+      oldWidget.highlightedValues,
+      widget.highlightedValues,
+    );
+    final shouldScrollToPromoted =
+        widget.positionHighlightedAfterSelected &&
+        widget.highlightedValues.isNotEmpty &&
+        (highlightsChanged || selectionChanged);
+    if (shouldScrollToPromoted &&
+        _scrollController.hasClients &&
+        _scrollController.offset > 0) {
+      _scrollController.animateTo(
+        0.0,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   List<AppFilterChipItem<T>> _orderedItems() {
-    if (!positionHighlightedAfterSelected ||
+    final items = widget.items;
+    final selectedValue = widget.selectedValue;
+    final highlightedValues = widget.highlightedValues;
+
+    if (!widget.positionHighlightedAfterSelected ||
         highlightedValues.isEmpty ||
         items.isEmpty) {
       return items;
@@ -58,7 +102,7 @@ class AppFilterChipBar<T> extends StatelessWidget {
       }
     }
 
-    if (highlightedItems.isEmpty) {
+    if (highlightedItems.isEmpty && selectedValue == items.first.value) {
       return items;
     }
 
@@ -100,35 +144,39 @@ class AppFilterChipBar<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final semantic = context.semanticColors;
     final displayItems = _orderedItems();
-    final highlightedSet = highlightedValues.toSet();
+    final highlightedSet = widget.highlightedValues.toSet();
 
     return SizedBox(
       height: 44,
       child: ListView.separated(
+        controller: _scrollController,
         scrollDirection: Axis.horizontal,
-        padding: padding,
+        padding: widget.padding,
         itemCount: displayItems.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, __) => AppGap.wSm,
         itemBuilder: (context, index) {
           final item = displayItems[index];
-          final isSelected = item.value == selectedValue;
+          final isSelected = item.value == widget.selectedValue;
           final isHighlighted =
               !isSelected && highlightedSet.contains(item.value);
 
           return FilterChip(
+            key: ValueKey<T>(item.value),
             selected: isSelected,
             showCheckmark: false,
-            avatar: item.icon != null
-                ? Icon(
-                    item.icon,
-                    size: 16,
-                    color: isSelected
-                        ? theme.colorScheme.onPrimaryContainer
-                        : (isHighlighted
-                              ? theme.colorScheme.primary
-                              : semantic.subtleText),
-                  )
-                : null,
+            avatar:
+                item.avatarWidget ??
+                (item.icon != null
+                    ? Icon(
+                        item.icon,
+                        size: 16,
+                        color: isSelected
+                            ? theme.colorScheme.onPrimaryContainer
+                            : (isHighlighted
+                                  ? theme.colorScheme.primary
+                                  : semantic.subtleText),
+                      )
+                    : null),
             label: Text(
               item.count != null ? '${item.label} (${item.count})' : item.label,
               style: theme.textTheme.labelMedium?.copyWith(
@@ -154,7 +202,7 @@ class AppFilterChipBar<T> extends StatelessWidget {
                         : semantic.cardBorder),
               width: isHighlighted ? 1.75 : 1.0,
             ),
-            onSelected: (_) => onSelected(item.value),
+            onSelected: (_) => widget.onSelected(item.value),
           );
         },
       ),

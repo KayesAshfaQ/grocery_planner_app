@@ -1,15 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:grocery_planner_app/config/theme/app_color_palette.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list_editor/purchase_list_editor_bloc.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 import 'package:grocery_planner_app/features/shared/presentation/utils/catalog_search_utils.dart';
+import 'package:grocery_planner_app/features/shared/presentation/utils/product_visual_utils.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_empty_state.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_filter_chip_bar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_search_bar.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_visual_avatar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 
@@ -158,15 +162,19 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
               label: 'All',
               icon: Icons.apps_rounded,
             ),
-            ...state.categories.map(
-              (cat) => AppFilterChipItem<int?>(
+            ...state.categories.map((cat) {
+              final visual = ProductVisualUtils.parse(cat.imageUri);
+              return AppFilterChipItem<int?>(
                 value: cat.id,
                 label: cat.name ?? 'Unnamed',
+                avatarWidget: visual is EmojiVisual
+                    ? Text(visual.emoji, style: const TextStyle(fontSize: 14))
+                    : null,
                 icon:
                     CategoryIconUtils.parseIconFromUri(cat.imageUri) ??
                     Icons.label_outline_rounded,
-              ),
-            ),
+              );
+            }),
           ];
 
           return ConstrainedBox(
@@ -187,7 +195,7 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                     },
                   ),
                   if (chipItems.length > 1) ...[
-                    const SizedBox(height: 10),
+                    AppGap.hMd,
                     AppFilterChipBar<int?>(
                       padding: EdgeInsets.zero,
                       items: chipItems,
@@ -198,7 +206,7 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                       },
                     ),
                   ],
-                  const SizedBox(height: 12),
+                  AppGap.hMd,
                   Expanded(
                     child: filteredItems.isEmpty
                         ? Center(
@@ -216,16 +224,23 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                             child: Material(
                               type: MaterialType.transparency,
                               child: ListView.separated(
-                                padding: const EdgeInsets.only(bottom: 4),
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.xs,
+                                ),
                                 itemCount: filteredItems.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(height: 6),
+                                separatorBuilder: (_, __) => AppGap.hSm,
                                 itemBuilder: (context, index) {
                                   final item = filteredItems[index];
                                   final isSelected = _selectedCatalogItems
                                       .contains(item);
                                   final isAlreadyInList = existingCatalogIds
                                       .contains(item.id);
+                                  final tintColor = AppColorPalette.forCategory(
+                                    theme.brightness,
+                                    categoryId: item.category?.id,
+                                    categoryName:
+                                        item.category?.name ?? item.name,
+                                  );
 
                                   return Material(
                                     color: isSelected
@@ -243,6 +258,16 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                                     clipBehavior: Clip.antiAlias,
                                     child: ListTile(
                                       dense: true,
+                                      leading: AppVisualAvatar(
+                                        imageUri: item.imageUri,
+                                        fallbackImageUri:
+                                            item.category?.imageUri,
+                                        defaultIcon: Icons.inventory_2_outlined,
+                                        tintColor: tintColor,
+                                        size: 36,
+                                        borderRadius: 10,
+                                        animate: false,
+                                      ),
                                       title: Row(
                                         children: [
                                           Expanded(
@@ -258,8 +283,8 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                                             Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 2,
+                                                    horizontal: AppSpacing.sm,
+                                                    vertical: AppSpacing.xxs,
                                                   ),
                                               decoration: BoxDecoration(
                                                 color:
@@ -310,12 +335,9 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                           ),
                   ),
                   if (_selectedCatalogItems.isNotEmpty) ...[
-                    const SizedBox(height: 10),
+                    AppGap.hMd,
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
+                      padding: AppEdgeInsets.cardCompact,
                       decoration: BoxDecoration(
                         color: theme.colorScheme.primaryContainer.withValues(
                           alpha: 0.6,
@@ -329,7 +351,7 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                             size: 18,
                             color: theme.colorScheme.onPrimaryContainer,
                           ),
-                          const SizedBox(width: 8),
+                          AppGap.wSm,
                           Expanded(
                             child: Text(
                               '${newSelected.length} new item${newSelected.length == 1 ? '' : 's'} ready to add',
@@ -358,7 +380,7 @@ class _AddItemBottomSheetState extends State<AddItemBottomSheet> {
                     onPressed: () => context.pop(),
                     child: const Text('Cancel'),
                   ),
-                  const SizedBox(width: 12),
+                  AppGap.wMd,
                   FilledButton(
                     onPressed: newSelected.isNotEmpty
                         ? () => _onAddItems(state)

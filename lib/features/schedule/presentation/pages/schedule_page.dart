@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:grocery_planner_app/features/schedule/presentation/widgets/schedule_card.dart';
@@ -151,11 +152,16 @@ class _SchedulePageState extends State<SchedulePage>
             children: [
               if (_showCalendar)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pageHorizontal,
+                    AppSpacing.xs,
+                    AppSpacing.pageHorizontal,
+                    AppSpacing.sm,
+                  ),
                   child: Card(
                     clipBehavior: Clip.antiAlias,
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                       child: LegacyMaterialSurface(
                         child: TableCalendar<PurchaseSchedule>(
                           firstDay: DateTime.utc(2020, 1, 1),
@@ -234,7 +240,12 @@ class _SchedulePageState extends State<SchedulePage>
                 ),
               if (_selectedDay != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pageHorizontal,
+                    0,
+                    AppSpacing.pageHorizontal,
+                    AppSpacing.xs,
+                  ),
                   child: Row(
                     children: [
                       InputChip(
@@ -286,7 +297,7 @@ class _SchedulePageState extends State<SchedulePage>
     if (state is ScheduleErrorState) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: AppEdgeInsets.allXl,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -295,13 +306,13 @@ class _SchedulePageState extends State<SchedulePage>
                 size: 56,
                 color: Theme.of(context).colorScheme.error,
               ),
-              const SizedBox(height: 16),
+              AppGap.hLg,
               Text(
                 state.message,
                 style: Theme.of(context).textTheme.bodyLarge,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 16),
+              AppGap.hLg,
               FilledButton.icon(
                 onPressed: () => context.read<ScheduleBloc>().add(
                   const LoadSchedulesEvent(),
@@ -376,9 +387,14 @@ class _SchedulePageState extends State<SchedulePage>
         context.read<ScheduleBloc>().add(const LoadSchedulesEvent());
       },
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.pageHorizontal,
+          AppSpacing.md,
+          AppSpacing.pageHorizontal,
+          AppSpacing.fabBottomClearance,
+        ),
         itemCount: schedules.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        separatorBuilder: (_, __) => AppGap.hMd,
         itemBuilder: (context, index) {
           final schedule = schedules[index];
           return ContextMenu(

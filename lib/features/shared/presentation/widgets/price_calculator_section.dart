@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/price_input_utils.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/quantity_step_utils.dart';
 import 'package:grocery_planner_app/features/shared/domain/utils/unit_conversion_utils.dart';
@@ -236,7 +237,7 @@ class PriceCalculatorSection extends StatelessWidget {
             },
           ),
         ),
-        const SizedBox(height: 10),
+        AppGap.hMd,
         TextFormField(
           controller: controller.priceController,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -266,7 +267,7 @@ class PriceCalculatorSection extends StatelessWidget {
                 : null,
           ),
         ),
-        const SizedBox(height: 6),
+        AppGap.hXs,
         if (!controller.showDiscount)
           Align(
             alignment: Alignment.centerLeft,
@@ -278,7 +279,7 @@ class PriceCalculatorSection extends StatelessWidget {
               },
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: AppEdgeInsets.chip,
               ),
               icon: const Icon(Icons.local_offer_outlined, size: 16),
               label: const Text('Add Discount'),
@@ -309,15 +310,12 @@ class PriceCalculatorSection extends StatelessWidget {
                         ? '%'
                         : null,
                     hintText: '0',
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 12,
-                    ),
+                    contentPadding: AppEdgeInsets.allMd,
                     border: const OutlineInputBorder(),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              AppGap.wSm,
               _DiscountTypeToggle(
                 currency: currency,
                 selected: controller.discountType,
@@ -343,16 +341,13 @@ class PriceCalculatorSection extends StatelessWidget {
               ),
             ],
           ),
-        const SizedBox(height: 8),
+        AppGap.hSm,
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
           child: result != null
               ? Container(
                   key: const ValueKey('price_summary_active'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
+                  padding: AppEdgeInsets.allMd,
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primaryContainer.withValues(
                       alpha: 0.45,
@@ -387,7 +382,7 @@ class PriceCalculatorSection extends StatelessWidget {
                                       decoration: TextDecoration.lineThrough,
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
+                                  AppGap.wXs,
                                 ],
                                 Flexible(
                                   child: Text(
@@ -408,7 +403,7 @@ class PriceCalculatorSection extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
+                      AppGap.hXs,
                       Text(
                         isUnitMode
                             ? '$qtyText × ${PriceInputUtils.formatUnitPrice(result.rawUnitPrice, currency, currencyFormat)} / $unitLabel'
@@ -424,7 +419,7 @@ class PriceCalculatorSection extends StatelessWidget {
                 )
               : Padding(
                   key: const ValueKey('price_summary_hint'),
-                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
                   child: Text(
                     isUnitMode
                         ? 'Enter unit price to calculate total'
@@ -438,7 +433,7 @@ class PriceCalculatorSection extends StatelessWidget {
                 ),
         ),
         if (previousUnitPrice != null && previousUnitPrice! > 0) ...[
-          const SizedBox(height: 6),
+          AppGap.hXs,
           Text(
             'Previous Unit Price: ${PriceInputUtils.formatUnitPrice(previousUnitPrice!, currency, currencyFormat)}',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -507,7 +502,7 @@ class _DiscountTypeToggle extends StatelessWidget {
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minWidth: 36),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: AppEdgeInsets.horizontalMd,
         alignment: Alignment.center,
         color: isSelected
             ? theme.colorScheme.primaryContainer

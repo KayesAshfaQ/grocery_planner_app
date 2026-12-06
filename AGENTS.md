@@ -48,7 +48,7 @@ flutter run
 1. **`AppEventBus` Lifecycle:** Cancel stream subscriptions in every BLoC's `close()` method.
 2. **Flicker-Free CRUD:** Do NOT `emit(LoadingState())` on inline add/update/delete CRUD operations; update the existing loaded state directly.
 3. **Use Case Consolidation:** Group related business variants (e.g., single vs bulk operations) as methods on one use case class instead of creating redundant classes.
-4. **DRY UI & Shared Kit:** Unify Add/Edit bottom sheets with configuration-driven widgets and reuse shared widgets in `lib/features/shared/presentation/widgets/`.
+4. **DRY UI & Shared Kit:** Unify Add/Edit bottom sheets with configuration-driven widgets, reuse shared widgets in `lib/features/shared/presentation/widgets/`, and use `AppSpacing` / `AppGap` / `AppEdgeInsets` from `lib/config/theme/app_spacing.dart` instead of raw spacing literals.
 5. **Floor Migrations:** Any schema change MUST bump `AppDatabase` version, add an explicit `Migration(n, n+1)` in `lib/core/db/migrations/`, and regenerate `lib/core/db/app_database.g.dart`.
 6. **Material Imports:** Import `package:material_ui/material_ui.dart` for Material widgets, never deprecated `package:flutter/material.dart` or `package:flutter/cupertino.dart` (sole temporary exception: `lib/features/shared/presentation/widgets/legacy_material_surface.dart`, which bridges unmigrated third-party UI packages such as `table_calendar` until upstream migrates to `material_ui`).
 7. **Detailed Patterns:** See [`.github/copilot-instructions.md`](.github/copilot-instructions.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

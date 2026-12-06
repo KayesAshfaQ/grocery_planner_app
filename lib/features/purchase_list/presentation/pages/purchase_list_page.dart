@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/purchase_list/domain/usecases/remove_purchase_list_usecase.dart';
@@ -61,7 +62,12 @@ class _PurchaseListPageState extends State<PurchaseListPage> {
               return Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.pageHorizontal,
+                      AppSpacing.xs,
+                      AppSpacing.pageHorizontal,
+                      AppSpacing.sm,
+                    ),
                     child: SizedBox(
                       width: double.infinity,
                       child: SegmentedButton<int>(
@@ -210,9 +216,9 @@ class _PurchaseListContent extends StatelessWidget {
           }
 
           return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+            padding: AppEdgeInsets.listWithFab,
             itemCount: items.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            separatorBuilder: (_, __) => AppGap.hMd,
             itemBuilder: (context, index) {
               final listItem = items[index];
               return ContextMenu(
@@ -255,7 +261,7 @@ class _PurchaseListContent extends StatelessWidget {
         } else if (state is PurchaseListErrorState) {
           return Center(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: AppEdgeInsets.allXl,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -264,13 +270,13 @@ class _PurchaseListContent extends StatelessWidget {
                     size: 56,
                     color: theme.colorScheme.error,
                   ),
-                  const SizedBox(height: 16),
+                  AppGap.hLg,
                   Text(
                     'Error: ${state.message}',
                     style: theme.textTheme.bodyLarge,
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 16),
+                  AppGap.hLg,
                   FilledButton.icon(
                     onPressed: () {
                       context.read<PurchaseListBloc>().add(

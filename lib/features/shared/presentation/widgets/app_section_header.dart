@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 
-/// Consistent section heading with optional leading icon, subtitle, and trailing widget.
+/// Consistent section heading with optional leading icon/widget, subtitle, and trailing widget.
 class AppSectionHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData? leadingIcon;
+  final Widget? leadingWidget;
   final Color? iconColor;
   final Widget? trailing;
   final EdgeInsetsGeometry padding;
@@ -15,9 +17,10 @@ class AppSectionHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.leadingIcon,
+    this.leadingWidget,
     this.iconColor,
     this.trailing,
-    this.padding = const EdgeInsets.symmetric(vertical: 4),
+    this.padding = AppEdgeInsets.verticalXs,
   });
 
   @override
@@ -29,7 +32,10 @@ class AppSectionHeader extends StatelessWidget {
       padding: padding,
       child: Row(
         children: [
-          if (leadingIcon != null) ...[
+          if (leadingWidget != null) ...[
+            leadingWidget!,
+            AppGap.wMd,
+          ] else if (leadingIcon != null) ...[
             Container(
               width: 30,
               height: 30,
@@ -45,7 +51,7 @@ class AppSectionHeader extends StatelessWidget {
                 color: iconColor ?? semantic.subtleText,
               ),
             ),
-            const SizedBox(width: 10),
+            AppGap.wMd,
           ],
           Expanded(
             child: Column(

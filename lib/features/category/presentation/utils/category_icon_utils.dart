@@ -49,8 +49,19 @@ class CategoryIconUtils {
   // Private helpers/cache
   // ----------------------
 
-  /// Find an IconData inside the generated pack that matches the given
-  /// codePoint and (optionally) package or family.
+  static final List<Map<String, IconData>> _materialIconMaps = [
+    AppIcons.foodIcons,
+    AppIcons.shoppingIcons,
+    AppIcons.householdIcons,
+    AppIcons.personalCareIcons,
+    AppIcons.natureIcons,
+    AppIcons.navigationIcons,
+    AppIcons.appSectionIcons,
+    AppIcons.utilityIcons,
+  ];
+
+  /// Find an IconData inside the generated pack or curated Material icon maps
+  /// that matches the given codePoint and (optionally) package or family.
   static IconData? _findIconInPack(
     int codePoint, {
     required String package,
@@ -62,6 +73,13 @@ class CategoryIconUtils {
         if (data.codePoint != codePoint) continue;
         if (data.fontPackage == package) return data;
         if (family != null && data.fontFamily == family) return data;
+      }
+      for (final map in _materialIconMaps) {
+        for (final data in map.values) {
+          if (data.codePoint != codePoint) continue;
+          if (data.fontPackage == package) return data;
+          if (family != null && data.fontFamily == family) return data;
+        }
       }
     } catch (_) {
       // If the pack isn't available for any reason, swallow and return null.
@@ -78,6 +96,11 @@ class CategoryIconUtils {
     try {
       for (final pickerIcon in AppIcons.lineIcons.values) {
         map[pickerIcon.data.codePoint] = pickerIcon.data;
+      }
+      for (final mapEntry in _materialIconMaps) {
+        for (final data in mapEntry.values) {
+          map.putIfAbsent(data.codePoint, () => data);
+        }
       }
     } catch (_) {
       // ignore: If pack isn't present or malformed, return empty map

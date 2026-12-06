@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/price_trend_report.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_section_header.dart';
@@ -34,7 +35,7 @@ class PriceTrendChartCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: AppEdgeInsets.allLg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -43,10 +44,10 @@ class PriceTrendChartCard extends StatelessWidget {
               subtitle: 'Historical unit price fluctuations',
               leadingIcon: Icons.show_chart_rounded,
             ),
-            const SizedBox(height: 12),
+            AppGap.hMd,
             if (trackedItems.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
+                padding: AppEdgeInsets.verticalXl,
                 child: Center(
                   child: Column(
                     children: [
@@ -55,12 +56,12 @@ class PriceTrendChartCard extends StatelessWidget {
                         size: 40,
                         color: semantic.subtleText.withValues(alpha: 0.7),
                       ),
-                      const SizedBox(height: 10),
+                      AppGap.hMd,
                       Text(
                         'No price history recorded yet',
                         style: theme.textTheme.titleSmall,
                       ),
-                      const SizedBox(height: 4),
+                      AppGap.hXs,
                       Text(
                         'Add unit prices to catalog items in your shopping lists to track price changes over time.',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -101,10 +102,10 @@ class PriceTrendChartCard extends StatelessWidget {
                   }
                 },
               ),
-              const SizedBox(height: 14),
+              AppGap.hMd,
               if (isLoading)
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 48),
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.xxl),
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (selectedTrend != null && selectedTrend!.hasData) ...[
@@ -112,7 +113,7 @@ class PriceTrendChartCard extends StatelessWidget {
                   trend: selectedTrend!,
                   currencyFormat: currencyFormat,
                 ),
-                const SizedBox(height: 16),
+                AppGap.hLg,
                 SizedBox(
                   height: 200,
                   child: _buildLineChart(
@@ -197,7 +198,7 @@ class PriceTrendChartCard extends StatelessWidget {
                   return const SizedBox.shrink();
                 }
                 return Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
                   child: Text(
                     DateFormat('MMM d').format(points[index].recordedAt),
                     style: theme.textTheme.labelSmall?.copyWith(
@@ -292,21 +293,21 @@ class _StatPillsRow extends StatelessWidget {
             value: currencyFormat.format(trend.minPrice),
           ),
         ),
-        const SizedBox(width: 8),
+        AppGap.wSm,
         Expanded(
           child: _MiniStat(
             label: 'Avg',
             value: currencyFormat.format(trend.averagePrice),
           ),
         ),
-        const SizedBox(width: 8),
+        AppGap.wSm,
         Expanded(
           child: _MiniStat(
             label: 'Max',
             value: currencyFormat.format(trend.maxPrice),
           ),
         ),
-        const SizedBox(width: 8),
+        AppGap.wSm,
         Expanded(
           child: _MiniStat(
             label: 'Change',
@@ -332,7 +333,7 @@ class _MiniStat extends StatelessWidget {
     final semantic = context.semanticColors;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: AppEdgeInsets.allSm,
       decoration: BoxDecoration(
         color: semantic.mutedSurface,
         borderRadius: BorderRadius.circular(12),
@@ -347,7 +348,7 @@ class _MiniStat extends StatelessWidget {
               color: semantic.subtleText,
             ),
           ),
-          const SizedBox(height: 2),
+          AppGap.hXxs,
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,

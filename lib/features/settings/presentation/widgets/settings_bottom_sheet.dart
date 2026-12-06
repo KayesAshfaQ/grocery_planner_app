@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/features/settings/presentation/blocs/settings_bloc.dart';
 import 'package:grocery_planner_app/features/settings/presentation/blocs/settings_event.dart';
@@ -29,7 +30,7 @@ class SettingsBottomSheet extends StatelessWidget {
             title: 'Settings',
             content: Center(
               child: Padding(
-                padding: EdgeInsets.all(32.0),
+                padding: AppEdgeInsets.allXxl,
                 child: CircularProgressIndicator(),
               ),
             ),
@@ -48,18 +49,18 @@ class SettingsBottomSheet extends StatelessWidget {
                     size: 48,
                     color: Theme.of(context).colorScheme.error,
                   ),
-                  const SizedBox(height: 16),
+                  AppGap.hLg,
                   Text(
                     'Error loading settings',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  const SizedBox(height: 8),
+                  AppGap.hSm,
                   Text(
                     state.message,
                     style: Theme.of(context).textTheme.bodySmall,
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 16),
+                  AppGap.hLg,
                   ElevatedButton(
                     onPressed: () {
                       context.read<SettingsBloc>().add(LoadUserSettingsEvent());
@@ -91,7 +92,7 @@ class SettingsBottomSheet extends StatelessWidget {
                     context,
                     settings.notificationsEnabled,
                   ),
-                  const SizedBox(height: 16),
+                  AppGap.hLg,
                 ],
               ),
             ),

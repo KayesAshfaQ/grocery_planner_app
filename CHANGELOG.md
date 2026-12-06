@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Catalog Interactive `TabBarView`, Cross-Tab Smart Search, Rich Product Visuals & Modern Category Picker**:
+  - Upgraded `CatalogPage` with a shared top `AppSearchBar`, live match counts on Material 3 `TabBar` (`Items (N)` | `Categories (M)`), and a swipeable `TabBarView` synced with the FAB
+  - Upgraded `CatalogSearchUtils.filterCatalogItems` & `resolveSmartSearch` with defensive deduplication and tiered word-prefix search (prioritizing item name/unit matches before category-name and substring fallbacks so queries like `"oil"` return only actual oils without mid-word noise), highlighting and promoting the top suggested category chips beside the active selection without overriding it, and surfacing item-matched categories with match-count pills on `CategoriesTabView`
+  - Updated `AppFilterChipBar` to preserve horizontal scroll position during normal non-search chip selection so far-right chips remain visible in the viewport
+  - Added `ProductVisualUtils`, animated `AppVisualAvatar`, and custom searchable `ProductVisualPickerBottomSheet` (categorized colorful grocery/household product emojis, curated grocery & Line Awesome vector icons, optional Image URL tab, and name-based auto-suggestions) for both `CatalogItemFormBottomSheet` and `CategoryFormBottomSheet`, plus one-time non-destructive `CatalogSeedService.backfillStarterItemVisualsIfNeeded` for existing seeded items
+  - Added `CategoryPickerField` and searchable modal `CategoryPickerBottomSheet` with color-tinted visual badges and active checkmarks, replacing the plain `DropdownButtonFormField<Category>` in `CatalogItemFormBottomSheet`
+  - Added centralized 4px-baseline spacing tokens (`AppSpacing`, `AppGap`, `AppEdgeInsets`) in `lib/config/theme/app_spacing.dart` and rolled them out across `AppTheme` and all feature UI files
+
 ### Changed
 
 - **App-Wide Material 3 Color System & UX Overhaul** (`#54`):
@@ -33,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Made quantity directly editable (supporting decimals and slash fractions) in `QuickAddToListBottomSheet`
 
 ### Fixed
+
+- **Quick Add Sheet Clipping & Edit Catalog Form Spacing**:
+  - Added `AppEdgeInsets.sheetScrollTop` inside `QuickAddToListBottomSheet` and `QuantityUpdateBottomSheet` so the `"Target Shopping List"` floating label is never clipped against `AppBottomSheet`'s `ClipRect`
+  - Eliminated the stacked `32px` vertical margin above the category selector in `CatalogItemFormBottomSheet` by grouping label and selector inside `CategoryPickerField` with `AppGap.hSm`
 
 - **Fractional Quantity/Price Precision & Single-Surface Shopping List Card** (`#52`):
   - Fixed `QuantityStepUtils` (`minQuantity = 0.01`, `stepperMinForUnit`, smart stepping, `tryParseQuantity` for decimals & slash/mixed fractions like `1/2` / `1 1/2`, 3-decimal `formatQuantity`, and `QuantityInputFormatter`) and `PriceInputUtils` (`tryParsePrice`, `calculateBreakdown`, 2-decimal rounded `totalPriceFromUnit`, `formatDisplayInput`, `PriceInputFormatter`) so fractional inputs calculate accurately and repeating decimals (`100 ÷ 3`) no longer drift on reopen

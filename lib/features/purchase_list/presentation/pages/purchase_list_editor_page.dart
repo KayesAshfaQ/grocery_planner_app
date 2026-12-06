@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/config/theme/app_color_palette.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
@@ -25,6 +26,7 @@ import 'package:grocery_planner_app/features/shared/domain/entities/purchase_ite
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_empty_state.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_section_header.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_visual_avatar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/dialogs/delete_confirmation_dialog.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 import 'package:intl/intl.dart';
@@ -323,7 +325,7 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
                       child: Row(
                         children: [
                           Icon(Icons.edit_outlined, size: 18),
-                          SizedBox(width: 10),
+                          AppGap.wSm,
                           Text('Edit List'),
                         ],
                       ),
@@ -338,7 +340,7 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
                                 : Icons.check_circle_outline_rounded,
                             size: 18,
                           ),
-                          const SizedBox(width: 10),
+                          AppGap.wSm,
                           Text(
                             isCompleted ? 'Move to To Buy' : 'Mark Purchased',
                           ),
@@ -354,7 +356,7 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
                             size: 18,
                             color: Theme.of(context).colorScheme.error,
                           ),
-                          const SizedBox(width: 10),
+                          AppGap.wSm,
                           Text(
                             'Delete List',
                             style: TextStyle(
@@ -399,7 +401,12 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageHorizontal,
+                  AppSpacing.sm,
+                  AppSpacing.pageHorizontal,
+                  AppSpacing.md,
+                ),
                 child: PurchaseListCard(
                   purchaseList: widget.initialList!,
                   showOverflowMenu: false,
@@ -429,7 +436,7 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: AppEdgeInsets.allXl,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -438,14 +445,14 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
               size: 56,
               color: theme.colorScheme.error,
             ),
-            const SizedBox(height: 16),
+            AppGap.hLg,
             Text(
               errorMessage,
               style: theme.textTheme.bodyLarge,
               textAlign: TextAlign.center,
             ),
             if (retryId != null) ...[
-              const SizedBox(height: 16),
+              AppGap.hLg,
               FilledButton.icon(
                 onPressed: () {
                   context.read<PurchaseListEditorBloc>().add(
@@ -496,6 +503,7 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
         () => _CategoryGroup(
           categoryId: category?.id,
           name: categoryName,
+          imageUri: category?.imageUri,
           icon:
               CategoryIconUtils.parseIconFromUri(category?.imageUri) ??
               (categoryName == 'Uncategorized'
@@ -530,7 +538,12 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageHorizontal,
+              AppSpacing.sm,
+              AppSpacing.pageHorizontal,
+              AppSpacing.md,
+            ),
             child: PurchaseListCard(
               purchaseList: purchaseList,
               showOverflowMenu: false,
@@ -557,28 +570,46 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
         else ...[
           for (final group in sortedGroups) ...[
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                child: AppSectionHeader(
-                  title: group.name,
-                  leadingIcon: group.icon,
-                  iconColor: group.name == 'Uncategorized'
+              child: Builder(
+                builder: (context) {
+                  final iconColor = group.name == 'Uncategorized'
                       ? null
                       : AppColorPalette.forCategory(
                           Theme.of(context).brightness,
                           categoryId: group.categoryId,
                           categoryName: group.name,
-                        ),
-                  subtitle:
-                      '${group.items.where((i) => i.item.isPurchased).length}/${group.items.length} bought',
-                ),
+                        );
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.pageHorizontal,
+                      AppSpacing.md,
+                      AppSpacing.pageHorizontal,
+                      AppSpacing.xs,
+                    ),
+                    child: AppSectionHeader(
+                      title: group.name,
+                      leadingWidget: AppVisualAvatar(
+                        imageUri: group.imageUri,
+                        defaultIcon: group.icon,
+                        tintColor:
+                            iconColor ?? context.semanticColors.subtleText,
+                        size: 30,
+                        borderRadius: 8,
+                        animate: false,
+                      ),
+                      iconColor: iconColor,
+                      subtitle:
+                          '${group.items.where((i) => i.item.isPurchased).length}/${group.items.length} bought',
+                    ),
+                  );
+                },
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: AppEdgeInsets.horizontalLg,
               sliver: SliverList.separated(
                 itemCount: group.items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, __) => AppGap.hSm,
                 itemBuilder: (context, index) {
                   final entry = group.items[index];
                   final resolvedCurrency = _resolveCurrency(purchaseList);
@@ -604,7 +635,9 @@ class _PurchaseListEditorPageState extends State<PurchaseListEditorPage> {
               ),
             ),
           ],
-          const SliverToBoxAdapter(child: SizedBox(height: 96)),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: AppSpacing.fabBottomClearance),
+          ),
         ],
       ],
     );
@@ -664,14 +697,14 @@ class _PurchaseChecklistTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
         ),
         alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         child: Row(
           children: [
             Icon(
               item.isPurchased ? Icons.undo_rounded : Icons.check_rounded,
               color: swipeFg,
             ),
-            const SizedBox(width: 8),
+            AppGap.wSm,
             Text(
               item.isPurchased ? 'Mark Unpurchased' : 'Mark Purchased',
               style: TextStyle(color: swipeFg, fontWeight: FontWeight.w600),
@@ -685,7 +718,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
         ),
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
@@ -696,7 +729,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(width: 8),
+            AppGap.wSm,
             Icon(
               Icons.delete_outline_rounded,
               color: theme.colorScheme.onError,
@@ -717,7 +750,12 @@ class _PurchaseChecklistTile extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xs,
+              AppSpacing.sm,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -762,7 +800,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 4),
+                AppGap.wXs,
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -780,12 +818,12 @@ class _PurchaseChecklistTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 3),
+                      AppGap.hXxs,
                       if (hasPrice && lineTotal != null)
                         item.quantity != 1.0
                             ? Wrap(
-                                spacing: 6,
-                                runSpacing: 2,
+                                spacing: AppSpacing.xs,
+                                runSpacing: AppSpacing.xxs,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
@@ -826,7 +864,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                           ),
                         ),
                       if (note != null && note.isNotEmpty) ...[
-                        const SizedBox(height: 2),
+                        AppGap.hXxs,
                         Text(
                           note,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -840,7 +878,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                AppGap.wSm,
                 if (!item.isPurchased)
                   Container(
                     constraints: const BoxConstraints(minHeight: 34),
@@ -861,10 +899,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                             onTap: canDecrement ? onDecrement : null,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 7,
-                              ),
+                              padding: AppEdgeInsets.chip,
                               child: Icon(
                                 Icons.remove_rounded,
                                 size: 16,
@@ -878,7 +913,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                           ),
                         ),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          padding: AppEdgeInsets.horizontalXs,
                           child: Text(
                             '$formattedQty$unitSuffix',
                             style: theme.textTheme.labelMedium?.copyWith(
@@ -894,11 +929,8 @@ class _PurchaseChecklistTile extends StatelessWidget {
                           child: InkWell(
                             borderRadius: BorderRadius.circular(20),
                             onTap: onIncrement,
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 7,
-                              ),
+                            child: Padding(
+                              padding: AppEdgeInsets.chip,
                               child: Icon(Icons.add_rounded, size: 16),
                             ),
                           ),
@@ -909,10 +941,7 @@ class _PurchaseChecklistTile extends StatelessWidget {
                 else
                   Container(
                     constraints: const BoxConstraints(minHeight: 34),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
+                    padding: AppEdgeInsets.chip,
                     decoration: BoxDecoration(
                       color: semantic.successContainer,
                       borderRadius: BorderRadius.circular(12),
@@ -940,12 +969,14 @@ class _PurchaseChecklistTile extends StatelessWidget {
 class _CategoryGroup {
   final int? categoryId;
   final String name;
+  final String? imageUri;
   final IconData icon;
   final List<_ItemWithMeta> items;
 
   _CategoryGroup({
     this.categoryId,
     required this.name,
+    this.imageUri,
     required this.icon,
     required this.items,
   });

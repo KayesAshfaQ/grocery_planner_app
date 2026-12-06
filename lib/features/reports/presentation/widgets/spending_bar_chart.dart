@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
 import 'package:intl/intl.dart';
 
@@ -30,7 +31,7 @@ class SpendingBarChart extends StatelessWidget {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: AppEdgeInsets.allLg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -46,7 +47,7 @@ class SpendingBarChart extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      AppGap.hXxs,
                       Text(
                         subtitle,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -62,7 +63,7 @@ class SpendingBarChart extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            AppGap.hLg,
             if (!report.hasSpending)
               _buildEmptyState(theme, semantic)
             else
@@ -86,7 +87,7 @@ class SpendingBarChart extends StatelessWidget {
             size: 44,
             color: muted.withValues(alpha: 0.5),
           ),
-          const SizedBox(height: 10),
+          AppGap.hMd,
           Text(
             'No spending recorded for this period',
             style: theme.textTheme.titleSmall?.copyWith(
@@ -95,7 +96,7 @@ class SpendingBarChart extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 4),
+          AppGap.hXs,
           Text(
             'Mark items with prices as purchased to see spending trends.',
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
@@ -137,10 +138,7 @@ class SpendingBarChart extends StatelessWidget {
             touchTooltipData: BarTouchTooltipData(
               getTooltipColor: (group) => theme.colorScheme.inverseSurface,
               tooltipBorderRadius: BorderRadius.circular(8),
-              tooltipPadding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 6,
-              ),
+              tooltipPadding: AppEdgeInsets.chip,
               getTooltipItem: (group, groupIndex, rod, rodIndex) {
                 if (groupIndex < 0 || groupIndex >= points.length) return null;
                 final point = points[groupIndex];

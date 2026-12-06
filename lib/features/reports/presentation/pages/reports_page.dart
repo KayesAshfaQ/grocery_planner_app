@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
@@ -83,7 +84,7 @@ class ReportsPage extends StatelessWidget {
     final theme = Theme.of(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: AppEdgeInsets.allXl,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -92,7 +93,7 @@ class ReportsPage extends StatelessWidget {
               size: 56,
               color: theme.colorScheme.error,
             ),
-            const SizedBox(height: 16),
+            AppGap.hLg,
             Text(
               'Unable to load spending report',
               style: theme.textTheme.titleMedium?.copyWith(
@@ -100,7 +101,7 @@ class ReportsPage extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            AppGap.hSm,
             Text(
               message,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -108,7 +109,7 @@ class ReportsPage extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
+            AppGap.hLg,
             ElevatedButton.icon(
               onPressed: () {
                 final bloc = context.read<ReportsBloc>();
@@ -154,7 +155,7 @@ class ReportsPage extends StatelessWidget {
       },
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: AppEdgeInsets.allLg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -172,20 +173,20 @@ class ReportsPage extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            AppGap.hLg,
             SpendingSummaryCards(
               report: report,
               currencySymbol: currencySymbol,
             ),
-            const SizedBox(height: 16),
+            AppGap.hLg,
             SpendingBarChart(report: report, currencySymbol: currencySymbol),
-            const SizedBox(height: 16),
+            AppGap.hLg,
             CategoryBreakdownChart(
               breakdown: report.categoryBreakdown,
               totalSpent: report.totalSpent,
               currencySymbol: currencySymbol,
             ),
-            const SizedBox(height: 16),
+            AppGap.hLg,
             PriceTrendChartCard(
               trackedItems: state.trackedCatalogItems,
               selectedTrend: state.selectedPriceTrend,
@@ -195,7 +196,7 @@ class ReportsPage extends StatelessWidget {
                 bloc.add(SelectPriceTrendItemEvent(catalogId));
               },
             ),
-            const SizedBox(height: 24),
+            AppGap.hXl,
           ],
         ),
       ),
@@ -248,7 +249,7 @@ class _PeriodControlsHeader extends StatelessWidget {
             }
           },
         ),
-        const SizedBox(height: 12),
+        AppGap.hMd,
         Card(
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
@@ -257,7 +258,7 @@ class _PeriodControlsHeader extends StatelessWidget {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                padding: AppEdgeInsets.allXs,
                 child: Row(
                   children: [
                     IconButton(
@@ -272,7 +273,7 @@ class _PeriodControlsHeader extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                         onTap: isCurrent ? null : onJumpToCurrent,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          padding: AppEdgeInsets.verticalXs,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [

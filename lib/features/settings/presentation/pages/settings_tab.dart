@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/features/settings/presentation/widgets/settings_bottom_sheet.dart';
 
 class SettingsTab extends StatelessWidget {
@@ -20,18 +21,18 @@ class SettingsTab extends StatelessWidget {
               size: 64,
               color: Theme.of(context).colorScheme.primary,
             ),
-            const SizedBox(height: 24),
+            AppGap.hXl,
             Text(
               'App Settings',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
-            const SizedBox(height: 16),
+            AppGap.hLg,
             Text(
               'Configure your preferences and app settings',
               style: Theme.of(context).textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 32),
+            AppGap.hXxl,
             ElevatedButton.icon(
               onPressed: () => SettingsBottomSheet.show(context),
               icon: const Icon(Icons.tune),

@@ -1,28 +1,57 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:grocery_planner_app/config/theme/app_color_palette.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/features/category/presentation/blocs/category_bloc.dart';
-import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
 import 'package:grocery_planner_app/features/category/presentation/widgets/category_form_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/category.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_empty_state.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_search_bar.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_visual_avatar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/dialogs/delete_confirmation_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Grid-based Category management view embedded inside [CatalogPage].
+/// Grid-based Category management view embedded inside [CatalogPage] or
+/// standalone [CategoryPage].
 class CategoriesTabView extends StatefulWidget {
   /// Optional map of categoryId -> number of catalog items in that category.
   final Map<int, int> itemCountsByCategoryId;
 
-  const CategoriesTabView({super.key, this.itemCountsByCategoryId = const {}});
+  /// Whether to render the local search bar (false when hosted under [CatalogPage]'s shared bar).
+  final bool showSearchBar;
+
+  /// Optional externally filtered categories (e.g., smart search matching items inside categories).
+  final List<Category>? overrideFilteredCategories;
+
+  /// Optional map of categoryId -> number of search-matching items inside that category.
+  final Map<int, int> matchedItemCountsByCategoryId;
+
+  /// Active external search query when [showSearchBar] is false.
+  final String? externalSearchQuery;
+
+  /// Callback invoked when user taps "Clear Search" in empty state while external search is active.
+  final VoidCallback? onClearSearch;
+
+  const CategoriesTabView({
+    super.key,
+    this.itemCountsByCategoryId = const {},
+    this.showSearchBar = true,
+    this.overrideFilteredCategories,
+    this.matchedItemCountsByCategoryId = const {},
+    this.externalSearchQuery,
+    this.onClearSearch,
+  });
 
   @override
   State<CategoriesTabView> createState() => _CategoriesTabViewState();
 }
 
-class _CategoriesTabViewState extends State<CategoriesTabView> {
+class _CategoriesTabViewState extends State<CategoriesTabView>
+    with AutomaticKeepAliveClientMixin {
   final TextEditingController _searchController = TextEditingController();
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void dispose() {
@@ -45,21 +74,28 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
     final semantic = context.semanticColors;
 
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: AppSearchBar(
-            controller: _searchController,
-            hintText: 'Search categories...',
-            onChanged: (query) {
-              context.read<CategoryBloc>().add(SearchCategoriesEvent(query));
-            },
+        if (widget.showSearchBar)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageHorizontal,
+              AppSpacing.md,
+              AppSpacing.pageHorizontal,
+              AppSpacing.sm,
+            ),
+            child: AppSearchBar(
+              controller: _searchController,
+              hintText: 'Search categories...',
+              onChanged: (query) {
+                context.read<CategoryBloc>().add(SearchCategoriesEvent(query));
+              },
+            ),
           ),
-        ),
         Expanded(
           child: BlocBuilder<CategoryBloc, CategoryState>(
             builder: (context, state) {
@@ -69,7 +105,7 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
               if (state is CategoryError) {
                 return Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: AppEdgeInsets.allXl,
                     child: Text(
                       state.message,
                       style: TextStyle(color: theme.colorScheme.error),
@@ -79,32 +115,45 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                 );
               }
               if (state is CategoryLoaded) {
-                final categories = state.categories;
+                final activeQuery =
+                    (widget.externalSearchQuery ?? state.searchQuery).trim();
+                final hasQuery = activeQuery.isNotEmpty;
+                final categories =
+                    widget.overrideFilteredCategories ?? state.categories;
+
                 if (categories.isEmpty) {
                   return AppEmptyState(
                     icon: Icons.category_outlined,
-                    title: state.searchQuery.isNotEmpty
+                    title: hasQuery
                         ? 'No matching categories'
                         : 'No categories yet',
-                    description: state.searchQuery.isNotEmpty
+                    description: hasQuery
                         ? 'Try a different search term or clear your search.'
                         : 'Organize your catalog by adding grocery categories.',
-                    actionLabel: state.searchQuery.isEmpty
-                        ? 'Add Category'
-                        : null,
-                    onAction: state.searchQuery.isEmpty
-                        ? () => CategoryFormBottomSheet.showAdd(context)
-                        : null,
+                    actionLabel: hasQuery
+                        ? (widget.onClearSearch != null ? 'Clear Search' : null)
+                        : 'Add Category',
+                    actionIcon: hasQuery
+                        ? Icons.filter_alt_off_outlined
+                        : Icons.add_rounded,
+                    onAction: hasQuery
+                        ? widget.onClearSearch
+                        : () => CategoryFormBottomSheet.showAdd(context),
                   );
                 }
 
                 return GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pageHorizontal,
+                    AppSpacing.sm,
+                    AppSpacing.pageHorizontal,
+                    AppSpacing.fabBottomClearance,
+                  ),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.08,
+                    mainAxisSpacing: AppSpacing.md,
+                    crossAxisSpacing: AppSpacing.md,
+                    childAspectRatio: 1.05,
                   ),
                   itemCount: categories.length,
                   itemBuilder: (context, index) {
@@ -114,11 +163,12 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                       categoryId: category.id,
                       categoryName: category.name,
                     );
-                    final icon =
-                        CategoryIconUtils.parseIconFromUri(category.imageUri) ??
-                        Icons.category_outlined;
                     final count = category.id != null
                         ? (widget.itemCountsByCategoryId[category.id!] ?? 0)
+                        : 0;
+                    final matchedCount = category.id != null
+                        ? (widget.matchedItemCountsByCategoryId[category.id!] ??
+                              0)
                         : 0;
 
                     return Card(
@@ -127,7 +177,7 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                         onTap: () =>
                             CategoryFormBottomSheet.showEdit(context, category),
                         child: Padding(
-                          padding: const EdgeInsets.all(14),
+                          padding: AppEdgeInsets.allMd,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -135,14 +185,12 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Container(
-                                    width: 42,
-                                    height: 42,
-                                    decoration: BoxDecoration(
-                                      color: tint.withValues(alpha: 0.14),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Icon(icon, color: tint, size: 22),
+                                  AppVisualAvatar(
+                                    imageUri: category.imageUri,
+                                    defaultIcon: Icons.category_outlined,
+                                    tintColor: tint,
+                                    size: 42,
+                                    borderRadius: 12,
                                   ),
                                   PopupMenuButton<String>(
                                     padding: EdgeInsets.zero,
@@ -187,7 +235,7 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              const SizedBox(height: 4),
+                              AppGap.hXs,
                               if ((category.description ?? '')
                                   .trim()
                                   .isNotEmpty)
@@ -199,23 +247,46 @@ class _CategoriesTabViewState extends State<CategoriesTabView> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                              const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: semantic.mutedSurface,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  '$count ${count == 1 ? 'item' : 'items'}',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: semantic.subtleText,
-                                    fontWeight: FontWeight.w600,
+                              AppGap.hSm,
+                              Wrap(
+                                spacing: AppSpacing.xs,
+                                runSpacing: AppSpacing.xs,
+                                children: [
+                                  Container(
+                                    padding: AppEdgeInsets.chip,
+                                    decoration: BoxDecoration(
+                                      color: semantic.mutedSurface,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      '$count ${count == 1 ? 'item' : 'items'}',
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: semantic.subtleText,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
                                   ),
-                                ),
+                                  if (hasQuery && matchedCount > 0)
+                                    Container(
+                                      padding: AppEdgeInsets.chip,
+                                      decoration: BoxDecoration(
+                                        color:
+                                            theme.colorScheme.primaryContainer,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        '$matchedCount ${matchedCount == 1 ? 'match' : 'matches'}',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: theme
+                                                  .colorScheme
+                                                  .onPrimaryContainer,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ],
                           ),

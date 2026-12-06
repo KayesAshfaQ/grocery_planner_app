@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
@@ -481,12 +482,12 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
       title: 'Quick Add: ${widget.catalogItem.name}',
       content: _isLoading
           ? const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
+              padding: AppEdgeInsets.verticalXl,
               child: Center(child: CircularProgressIndicator()),
             )
           : _loadError != null
           ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              padding: AppEdgeInsets.verticalLg,
               child: Text(
                 'Failed to load purchase lists: $_loadError',
                 style: TextStyle(color: theme.colorScheme.error),
@@ -495,13 +496,14 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
           : Form(
               key: _formKey,
               child: SingleChildScrollView(
+                padding: AppEdgeInsets.sheetScrollTop,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (_lists.isEmpty) ...[
                       Container(
-                        padding: const EdgeInsets.all(12),
+                        padding: AppEdgeInsets.allMd,
                         decoration: BoxDecoration(
                           color: theme.colorScheme.primaryContainer.withValues(
                             alpha: 0.4,
@@ -514,7 +516,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                               Icons.playlist_add_rounded,
                               color: theme.colorScheme.primary,
                             ),
-                            const SizedBox(width: 10),
+                            AppGap.wMd,
                             Expanded(
                               child: Text(
                                 'No shopping lists yet — create one right now:',
@@ -526,7 +528,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      AppGap.hMd,
                       TextField(
                         controller: _newListNameController,
                         textCapitalization: TextCapitalization.sentences,
@@ -565,7 +567,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                         },
                       ),
                       if (existing != null) ...[
-                        const SizedBox(height: 10),
+                        AppGap.hSm,
                         Builder(
                           builder: (context) {
                             final preview = _computeDuplicateMerge(
@@ -582,10 +584,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                                 ? ' ${preview.targetDisplayUnit}'
                                 : '';
                             return Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
+                              padding: AppEdgeInsets.cardCompact,
                               decoration: BoxDecoration(
                                 color: semantic.warningContainer,
                                 borderRadius: BorderRadius.circular(10),
@@ -597,7 +596,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                                     size: 18,
                                     color: semantic.onWarningContainer,
                                   ),
-                                  const SizedBox(width: 8),
+                                  AppGap.wSm,
                                   Expanded(
                                     child: Text(
                                       'Already in list (qty: ${QuantityStepUtils.formatQuantity(existing.quantity)}$existingUnitText) — will increase to ${QuantityStepUtils.formatQuantity(preview.mergedQty)}$targetUnitText',
@@ -615,7 +614,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                         ),
                       ],
                     ],
-                    const SizedBox(height: 14),
+                    AppGap.hMd,
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
@@ -637,7 +636,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                           ),
                           icon: const Icon(Icons.remove_rounded, size: 20),
                         ),
-                        const SizedBox(width: 10),
+                        AppGap.wMd,
                         Expanded(
                           child: TextFormField(
                             controller: _quantityController,
@@ -652,10 +651,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                               labelText: hasUnit
                                   ? 'Quantity ($unit)'
                                   : 'Quantity',
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 12,
-                              ),
+                              contentPadding: AppEdgeInsets.allMd,
                             ),
                             validator: (value) {
                               final parsed = QuantityStepUtils.tryParseQuantity(
@@ -670,7 +666,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                             },
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        AppGap.wMd,
                         IconButton.filledTonal(
                           tooltip: 'Increase quantity',
                           onPressed: () {
@@ -687,14 +683,14 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                       ],
                     ),
                     if (_compatibleUnits.length > 1) ...[
-                      const SizedBox(height: 10),
+                      AppGap.hSm,
                       UnitSelectorChips(
                         compatibleUnits: _compatibleUnits,
                         selectedUnit: _selectedUnit,
                         onUnitSelected: _onUnitSelected,
                       ),
                     ],
-                    const SizedBox(height: 12),
+                    AppGap.hMd,
                     PriceCalculatorSection(
                       controller: _priceController,
                       quantity: activeQty,
@@ -705,7 +701,7 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                       isMergeAddition: existing != null,
                       onChanged: () => setState(() {}),
                     ),
-                    const SizedBox(height: 16),
+                    AppGap.hLg,
                   ],
                 ),
               ),
@@ -723,8 +719,8 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
               child: Wrap(
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 8,
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.sm,
                 children: [
                   TextButton(
                     onPressed: _isSubmitting

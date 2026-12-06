@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/config/theme/app_theme.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
@@ -383,6 +384,72 @@ void main() {
       expect(updated.quantity, 1500.0);
       expect(updated.unit, 'g');
       expect(updated.unitPrice, 0.12);
+    },
+  );
+
+  testWidgets(
+    'QuickAddToListBottomSheet applies top scroll clearance so Target Shopping List floating label is not clipped',
+    (tester) async {
+      final mockGetLists = MockGetPurchaseListUsecase();
+      sl.registerSingleton<GetPurchaseListUsecase>(mockGetLists);
+
+      const catalogItem = CatalogItem(id: 1, name: 'Apples', defaultUnit: 'kg');
+      const list = PurchaseList(
+        id: 1,
+        name: 'Dec',
+        currencySymbol: '\$',
+        isCompleted: true,
+        purchaseItems: [],
+      );
+      when(() => mockGetLists()).thenAnswer((_) async => const Right([list]));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () =>
+                    QuickAddToListBottomSheet.show(context, catalogItem),
+                child: const Text('Quick Add'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Quick Add'));
+      await tester.pumpAndSettle();
+
+      final scrollViewFinder = find.descendant(
+        of: find.byType(QuickAddToListBottomSheet),
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(scrollViewFinder, findsOneWidget);
+      final scrollView = tester.widget<SingleChildScrollView>(scrollViewFinder);
+      final resolvedPadding = (scrollView.padding ?? EdgeInsets.zero).resolve(
+        TextDirection.ltr,
+      );
+      expect(
+        resolvedPadding.top,
+        greaterThanOrEqualTo(AppSpacing.sheetTopClearance),
+      );
+
+      final dropdownRect = tester.getRect(
+        find.byType(DropdownButtonFormField<PurchaseList>),
+      );
+      final clipRect = tester.getRect(
+        find
+            .ancestor(
+              of: find.byType(DropdownButtonFormField<PurchaseList>),
+              matching: find.byType(ClipRect),
+            )
+            .first,
+      );
+      expect(
+        dropdownRect.top - clipRect.top,
+        greaterThanOrEqualTo(AppSpacing.sheetTopClearance),
+      );
     },
   );
 }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
@@ -41,7 +42,7 @@ class ScheduleCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: AppEdgeInsets.allLg,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -71,7 +72,7 @@ class ScheduleCard extends StatelessWidget {
                       size: 22,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  AppGap.wMd,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,7 +88,7 @@ class ScheduleCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 4),
+                        AppGap.hXs,
                         Row(
                           children: [
                             Icon(
@@ -97,7 +98,7 @@ class ScheduleCard extends StatelessWidget {
                                   ? semantic.overBudget
                                   : semantic.subtleText,
                             ),
-                            const SizedBox(width: 6),
+                            AppGap.wXs,
                             Expanded(
                               child: Text(
                                 schedule.marketDate.displayDateTime,
@@ -118,17 +119,17 @@ class ScheduleCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  AppGap.wSm,
                   statusBadge,
                 ],
               ),
               if ((address != null && address.isNotEmpty) ||
                   schedule.notifyAt != null ||
                   isRecurring) ...[
-                const SizedBox(height: 12),
+                AppGap.hMd,
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
                   children: [
                     if (isRecurring)
                       _InfoChip(
@@ -161,7 +162,7 @@ class ScheduleCard extends StatelessWidget {
                 ),
               ],
               if (purchaseList != null) ...[
-                const SizedBox(height: 12),
+                AppGap.hMd,
                 _ItemProgressSection(
                   totalCount: purchaseList.purchaseItems.length,
                   purchasedCount: purchaseList.purchaseItems
@@ -171,7 +172,7 @@ class ScheduleCard extends StatelessWidget {
                 ),
               ],
               if (note != null && note.isNotEmpty) ...[
-                const SizedBox(height: 10),
+                AppGap.hMd,
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -180,7 +181,7 @@ class ScheduleCard extends StatelessWidget {
                       size: 16,
                       color: semantic.subtleText,
                     ),
-                    const SizedBox(width: 6),
+                    AppGap.wXs,
                     Expanded(
                       child: Text(
                         note,
@@ -243,7 +244,7 @@ class ScheduleCard extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: AppEdgeInsets.chip,
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(20),
@@ -285,7 +286,7 @@ class _InfoChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       constraints: const BoxConstraints(maxWidth: 260),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: AppEdgeInsets.chip,
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(10),
@@ -294,7 +295,7 @@ class _InfoChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 14, color: foregroundColor),
-          const SizedBox(width: 5),
+          AppGap.wXs,
           Flexible(
             child: Text(
               label,
@@ -360,7 +361,7 @@ class _ItemProgressSection extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        AppGap.hXs,
         AppProgressBar.compact(
           value: progress,
           color: isCompleted ? semantic.success : colorScheme.primary,

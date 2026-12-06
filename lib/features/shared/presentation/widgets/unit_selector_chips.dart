@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Compact one-tap Material 3 chip selector for switching between compatible
@@ -34,8 +35,8 @@ class UnitSelectorChips extends StatelessWidget {
       children: [
         Wrap(
           alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 6,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
           children: compatibleUnits.map((unit) {
             final isSelected = unit == selectedUnit;
             return ChoiceChip(
@@ -53,7 +54,7 @@ class UnitSelectorChips extends StatelessWidget {
           }).toList(),
         ),
         if (hint != null && hint.isNotEmpty) ...[
-          const SizedBox(height: 4),
+          AppGap.hXs,
           Text(
             hint,
             style: theme.textTheme.bodySmall?.copyWith(

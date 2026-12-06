@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/features/reports/domain/entities/spending_report.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_kpi_card.dart';
@@ -60,7 +61,7 @@ class SpendingSummaryCards extends StatelessWidget {
                   subtitle: periodSubtitle,
                 ),
               ),
-              const SizedBox(width: 12),
+              AppGap.wMd,
               Expanded(
                 child: AppKpiCard(
                   icon: Icons.track_changes_outlined,
@@ -80,7 +81,7 @@ class SpendingSummaryCards extends StatelessWidget {
                       : 'Set a list budget',
                   footer: report.hasBudget
                       ? Padding(
-                          padding: const EdgeInsets.only(top: 8),
+                          padding: const EdgeInsets.only(top: AppSpacing.sm),
                           child: AppProgressBar.compact(
                             value: utilization / 100.0,
                             color: budgetColor,
@@ -94,7 +95,7 @@ class SpendingSummaryCards extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        AppGap.hMd,
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -110,7 +111,7 @@ class SpendingSummaryCards extends StatelessWidget {
                       : 'items bought',
                 ),
               ),
-              const SizedBox(width: 12),
+              AppGap.wMd,
               Expanded(
                 child: AppKpiCard(
                   icon: Icons.check_circle_outline,

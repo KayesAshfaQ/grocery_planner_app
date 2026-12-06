@@ -1,13 +1,13 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_color_palette.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
-import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_visual_avatar.dart';
 
-/// Modern Material 3 card for a [CatalogItem] displaying an optional thumbnail
-/// (with graceful category-icon fallback), category pill, unit chip, and quick-add.
+/// Modern Material 3 card for a [CatalogItem] displaying a rich animated
+/// visual (emoji, vector icon, or image URL with category fallback), category
+/// pill, unit chip, and quick-add action.
 class CatalogItemCard extends StatelessWidget {
   final CatalogItem item;
   final VoidCallback onQuickAdd;
@@ -30,49 +30,14 @@ class CatalogItemCard extends StatelessWidget {
     );
   }
 
-  Widget _buildLeadingAvatar(ThemeData theme, Color tintColor) {
-    final fallbackIcon =
-        CategoryIconUtils.parseIconFromUri(item.category?.imageUri) ??
-        Icons.inventory_2_outlined;
-
-    final fallback = Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        color: tintColor.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(fallbackIcon, color: tintColor, size: 22),
-    );
-
-    final uri = item.imageUri?.trim();
-    if (uri == null || uri.isEmpty) {
-      return fallback;
-    }
-
-    final isNetwork = uri.startsWith('http://') || uri.startsWith('https://');
-    if (isNetwork) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.network(
-          uri,
-          width: 48,
-          height: 48,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => fallback,
-        ),
-      );
-    }
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Image.file(
-        File(uri),
-        width: 48,
-        height: 48,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => fallback,
-      ),
+  Widget _buildLeadingAvatar(Color tintColor) {
+    return AppVisualAvatar(
+      imageUri: item.imageUri,
+      fallbackImageUri: item.category?.imageUri,
+      defaultIcon: Icons.inventory_2_outlined,
+      tintColor: tintColor,
+      size: 48,
+      borderRadius: 12,
     );
   }
 
@@ -89,11 +54,11 @@ class CatalogItemCard extends StatelessWidget {
       child: InkWell(
         onTap: onQuickAdd,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: AppEdgeInsets.card,
           child: Row(
             children: [
-              _buildLeadingAvatar(theme, tintColor),
-              const SizedBox(width: 12),
+              _buildLeadingAvatar(tintColor),
+              AppGap.wMd,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,17 +71,14 @@ class CatalogItemCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 6),
+                    AppGap.hXs,
                     Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
+                          padding: AppEdgeInsets.chip,
                           decoration: BoxDecoration(
                             color: tintColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
@@ -133,10 +95,7 @@ class CatalogItemCard extends StatelessWidget {
                         ),
                         if (unit != null && unit.isNotEmpty)
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
+                            padding: AppEdgeInsets.chip,
                             decoration: BoxDecoration(
                               color: semantic.mutedSurface,
                               borderRadius: BorderRadius.circular(8),
@@ -155,7 +114,7 @@ class CatalogItemCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 4),
+              AppGap.wXs,
               IconButton.filledTonal(
                 tooltip: 'Quick add to list',
                 onPressed: onQuickAdd,
@@ -183,7 +142,7 @@ class CatalogItemCard extends StatelessWidget {
                     child: Row(
                       children: [
                         Icon(Icons.edit_outlined, size: 18),
-                        SizedBox(width: 10),
+                        AppGap.wSm,
                         Text('Edit item'),
                       ],
                     ),
@@ -197,7 +156,7 @@ class CatalogItemCard extends StatelessWidget {
                           size: 18,
                           color: theme.colorScheme.error,
                         ),
-                        const SizedBox(width: 10),
+                        AppGap.wSm,
                         Text(
                           'Delete',
                           style: TextStyle(color: theme.colorScheme.error),

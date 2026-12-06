@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grocery_planner_app/config/theme/app_color_palette.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/config/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -183,6 +184,40 @@ void main() {
         AppColorPalette.categoryColors(Brightness.light),
         isNot(equals(AppColorPalette.categoryColors(Brightness.dark))),
       );
+    });
+  });
+
+  group('AppSpacing design tokens', () {
+    test('defines strictly monotonic 4px baseline spacing scale', () {
+      const scale = [
+        AppSpacing.xxs,
+        AppSpacing.xs,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.xl,
+        AppSpacing.xxl,
+      ];
+      for (var i = 1; i < scale.length; i++) {
+        expect(scale[i], greaterThan(scale[i - 1]));
+      }
+      expect(AppSpacing.xs, 4.0);
+      expect(AppSpacing.sm, 8.0);
+      expect(AppSpacing.md, 12.0);
+      expect(AppSpacing.lg, 16.0);
+      expect(AppSpacing.xl, 24.0);
+      expect(AppSpacing.xxl, 32.0);
+    });
+
+    test('semantic tokens and AppGap/AppEdgeInsets align with AppSpacing', () {
+      expect(AppSpacing.pageHorizontal, AppSpacing.lg);
+      expect(AppSpacing.formFieldGap, AppSpacing.md);
+      expect(AppSpacing.labelGap, AppSpacing.sm);
+      expect(AppSpacing.sheetTopClearance, AppSpacing.md);
+      expect(AppGap.hSm.height, AppSpacing.sm);
+      expect(AppGap.wMd.width, AppSpacing.md);
+      expect(AppEdgeInsets.sheetScrollTop.top, AppSpacing.sheetTopClearance);
+      expect(AppEdgeInsets.listWithFab.bottom, AppSpacing.fabBottomClearance);
     });
   });
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/config/theme/app_theme.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
 import 'package:grocery_planner_app/features/catalog/domain/usecases/add_catalog_item_usecase.dart';
@@ -18,6 +19,7 @@ import 'package:grocery_planner_app/features/category/domain/usecases/update_cat
 import 'package:grocery_planner_app/features/category/presentation/blocs/category_bloc.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/category.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/category_picker_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -134,11 +136,48 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Please enter an item name'), findsOneWidget);
 
-      // Dropdown still exposes allCategories ('Vegetables', 'Dairy')
-      await tester.tap(find.byType(DropdownButtonFormField<Category>));
+      // Typing a product name auto-suggests a visual emoji preview
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Name'),
+        'Banana',
+      );
       await tester.pumpAndSettle();
+      expect(find.text('🍌'), findsOneWidget);
+
+      // Verify compact spacing between Category label and selector box
+      final categoryLabelRect = tester.getRect(find.text('Category'));
+      final selectorFinder = find.descendant(
+        of: find.byType(CategoryPickerField),
+        matching: find.byType(Material),
+      );
+      final selectorRect = tester.getRect(selectorFinder.first);
+      expect(
+        selectorRect.top - categoryLabelRect.bottom,
+        lessThanOrEqualTo(AppSpacing.md),
+      );
+
+      // CategoryPickerField exposes allCategories via modern CategoryPickerBottomSheet
+      await tester.tap(find.byType(CategoryPickerField));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose Category'), findsOneWidget);
       expect(find.text('Vegetables'), findsWidgets);
       expect(find.text('Dairy'), findsWidgets);
+
+      // Search & select Dairy
+      await tester.enterText(find.byType(TextField).last, 'dairy');
+      await tester.pumpAndSettle();
+      expect(find.text('Dairy'), findsOneWidget);
+      await tester.tap(find.text('Dairy'));
+      await tester.pumpAndSettle();
+
+      // Selected category now displays inside CategoryPickerField
+      expect(
+        find.descendant(
+          of: find.byType(CategoryPickerField),
+          matching: find.text('Dairy'),
+        ),
+        findsOneWidget,
+      );
     },
   );
 }

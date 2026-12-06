@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 
 /// Unified bottom sheet with consistent styling and layout
 ///
@@ -119,14 +120,16 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
       return Form(
         key: widget.formKey!,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.only(top: 10.0),
+          padding: AppEdgeInsets.sheetScrollTop,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ...widget.formFields!.map((field) {
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 12.0),
+                  padding: const EdgeInsets.only(
+                    bottom: AppSpacing.formFieldGap,
+                  ),
                   child: field,
                 );
               }),
@@ -150,7 +153,7 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
             onPressed: widget.isLoading ? null : _handleCancel,
             child: Text(widget.cancelButtonText),
           ),
-          const SizedBox(width: 16),
+          AppGap.wLg,
           ElevatedButton(
             onPressed: widget.isLoading ? null : _handleSubmit,
             child: widget.isLoading
@@ -186,12 +189,12 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
           ),
           padding: EdgeInsets.only(
             top: 0,
-            left: 16,
-            right: 16,
+            left: AppSpacing.lg,
+            right: AppSpacing.lg,
             // Add padding to avoid keyboard overlap
             bottom: widget.isScrollControlled
-                ? MediaQuery.of(context).viewInsets.bottom + 8
-                : 8,
+                ? MediaQuery.of(context).viewInsets.bottom + AppSpacing.sm
+                : AppSpacing.sm,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -199,7 +202,7 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
             children: [
               // Title
               Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
-              SizedBox(height: widget.formFields != null ? 8 : 16),
+              widget.formFields != null ? AppGap.hSm : AppGap.hLg,
               // Content - Make it flexible and scrollable
               Flexible(
                 child: ClipRect(
@@ -210,10 +213,7 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
                 ),
               ),
               // Actions footer
-              if (_buildActions() != null) ...[
-                const SizedBox(height: 12),
-                _buildActions()!,
-              ],
+              if (_buildActions() != null) ...[AppGap.hMd, _buildActions()!],
             ],
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Utility class for showing consistent Material 3 toast messages throughout the app.
@@ -146,7 +147,7 @@ class AppToast {
           children: [
             if (icon != null) ...[
               Icon(icon, color: resolvedIconColor, size: 20),
-              const SizedBox(width: 10),
+              AppGap.wMd,
             ],
             Expanded(
               child: Text(message, style: TextStyle(color: resolvedText)),

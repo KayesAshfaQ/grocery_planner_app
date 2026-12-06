@@ -8,6 +8,7 @@ import 'package:grocery_planner_app/features/catalog/domain/usecases/get_catalog
 import 'package:grocery_planner_app/features/catalog/domain/usecases/remove_catalog_item_usecase.dart';
 import 'package:grocery_planner_app/features/catalog/domain/usecases/update_catalog_item_usecase.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
+import 'package:grocery_planner_app/features/shared/presentation/utils/catalog_search_utils.dart';
 
 part 'catalog_event.dart';
 part 'catalog_state.dart';

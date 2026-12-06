@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
 import 'package:grocery_planner_app/features/purchase_list/presentation/utils/quantity_step_utils.dart';
@@ -295,6 +296,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
+          padding: AppEdgeInsets.sheetScrollTop,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -307,7 +309,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 4),
+              AppGap.hXs,
               Text(
                 'Current: ${QuantityStepUtils.formatQuantity(widget.item.quantity)}$openedSuffix',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -315,7 +317,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 12),
+              AppGap.hMd,
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -325,7 +327,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                     style: IconButton.styleFrom(fixedSize: const Size(48, 48)),
                     icon: const Icon(Icons.remove_rounded),
                   ),
-                  const SizedBox(width: 12),
+                  AppGap.wMd,
                   Expanded(
                     child: TextFormField(
                       controller: _quantityController,
@@ -355,7 +357,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                       },
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  AppGap.wMd,
                   IconButton.filledTonal(
                     tooltip: 'Increase by $stepLabel$unitSuffix',
                     onPressed: _increaseQuantity,
@@ -365,7 +367,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                 ],
               ),
               if (_compatibleUnits.length > 1) ...[
-                const SizedBox(height: 10),
+                AppGap.hMd,
                 UnitSelectorChips(
                   compatibleUnits: _compatibleUnits,
                   selectedUnit: _selectedUnit,
@@ -373,7 +375,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                   conversionHint: conversionHint,
                 ),
               ],
-              const SizedBox(height: 10),
+              AppGap.hMd,
               PriceCalculatorSection(
                 controller: _priceController,
                 quantity: activeQty,
@@ -386,7 +388,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
                 discountTextInputAction: TextInputAction.next,
                 onChanged: () => setState(() {}),
               ),
-              const SizedBox(height: 10),
+              AppGap.hMd,
               TextFormField(
                 controller: _noteController,
                 decoration: InputDecoration(
@@ -421,7 +423,7 @@ class _QuantityUpdateBottomSheetState extends State<QuantityUpdateBottomSheet> {
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Cancel'),
           ),
-          const SizedBox(width: 12),
+          AppGap.wMd,
           FilledButton(onPressed: _handleSave, child: const Text('Update')),
         ],
       ),

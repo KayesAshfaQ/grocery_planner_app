@@ -1,16 +1,16 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_iconpicker/flutter_iconpicker.dart'
-    // ignore: library_prefixes
-    as flutterIconPicker;
-import 'package:flutter_iconpicker/Models/configuration.dart';
 import 'package:go_router/go_router.dart';
-import 'package:grocery_planner_app/config/theme/app_icons.dart';
+import 'package:grocery_planner_app/config/theme/app_color_palette.dart';
+import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/features/category/presentation/blocs/category_bloc.dart';
-import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/category.dart';
+import 'package:grocery_planner_app/features/shared/presentation/utils/product_visual_utils.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/app_visual_avatar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/product_visual_picker_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Configuration class for category form behavior
 class CategoryFormConfig {
@@ -50,8 +50,7 @@ class CategoryFormConfig {
 class CategoryFormBottomSheet extends StatefulWidget {
   final CategoryFormConfig config;
 
-  const CategoryFormBottomSheet._({Key? key, required this.config})
-    : super(key: key);
+  const CategoryFormBottomSheet._({super.key, required this.config});
 
   @override
   State<CategoryFormBottomSheet> createState() =>
@@ -96,68 +95,55 @@ class _CategoryFormBottomSheetState extends State<CategoryFormBottomSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _descriptionController;
-  IconData? _selectedIcon;
+  String? _selectedVisualUri;
+  bool _userCustomizedVisual = false;
 
   @override
   void initState() {
     super.initState();
-    _initializeControllers();
-    _initializeIcon();
-  }
-
-  /// Initialize text controllers with initial values for edit mode
-  void _initializeControllers() {
     final category = widget.config.initialCategory;
     _nameController = TextEditingController(text: category?.name ?? '');
     _descriptionController = TextEditingController(
       text: category?.description ?? '',
     );
+    final initialVisual = category?.imageUri?.trim();
+    _selectedVisualUri = (initialVisual != null && initialVisual.isNotEmpty)
+        ? initialVisual
+        : null;
+    _userCustomizedVisual = _selectedVisualUri != null;
+    _nameController.addListener(_onNameChanged);
   }
 
-  /// Initialize icon from category data for edit mode
-  void _initializeIcon() {
-    final category = widget.config.initialCategory;
-    if (category?.imageUri != null) {
-      _selectedIcon = CategoryIconUtils.parseIconFromUri(category!.imageUri);
+  void _onNameChanged() {
+    if (_userCustomizedVisual) return;
+    final suggested = ProductVisualUtils.suggestVisualUri(_nameController.text);
+    if (suggested != _selectedVisualUri) {
+      setState(() => _selectedVisualUri = suggested);
     }
   }
 
   @override
   void dispose() {
+    _nameController.removeListener(_onNameChanged);
     _nameController.dispose();
     _descriptionController.dispose();
     super.dispose();
   }
 
-  /// Handle icon picker selection
-  Future<void> _pickIcon() async {
-    var icon = await flutterIconPicker.showIconPicker(
+  Future<void> _pickVisual(Color tintColor) async {
+    final result = await ProductVisualPickerBottomSheet.show(
       context,
-      configuration: SinglePickerConfiguration(
-        // Option A: use generated enum pack if available
-        iconPackModes: [flutterIconPicker.IconPack.lineAwesomeIcons],
-
-        // Option B: use the generated Map directly as a custom pack
-        // iconPackModes: [flutterIconPicker.IconPack.custom],
-        customIconPack: AppIcons.lineIcons,
-
-        showTooltips: true,
-        adaptiveDialog: true,
-      ),
+      initialUri: _selectedVisualUri,
+      itemNameHint: _nameController.text,
+      allowImageUrl: false,
+      tintColor: tintColor,
     );
-
-    if (icon != null) {
+    if (result != null && mounted) {
       setState(() {
-        _selectedIcon = icon.data;
+        _selectedVisualUri = result.imageUri;
+        _userCustomizedVisual = true;
       });
     }
-  }
-
-  /// Remove selected icon
-  void _removeIcon() {
-    setState(() {
-      _selectedIcon = null;
-    });
   }
 
   /// Handle form submission for both add and edit modes
@@ -167,54 +153,99 @@ class _CategoryFormBottomSheetState extends State<CategoryFormBottomSheet> {
       id: widget.config.isEditMode ? widget.config.initialCategory?.id : null,
       name: categoryName,
       description: _descriptionController.text.trim(),
-      imageUri: CategoryIconUtils.iconToUri(_selectedIcon),
+      imageUri: _selectedVisualUri?.trim().isEmpty == true
+          ? null
+          : _selectedVisualUri?.trim(),
     );
 
-    // Emit appropriate BLoC event based on mode
     if (widget.config.isEditMode) {
       context.read<CategoryBloc>().add(UpdateCategoryEvent(category));
     } else {
       context.read<CategoryBloc>().add(AddCategoryEvent(category));
     }
 
-    context.pop();
+    if (GoRouter.maybeOf(context) != null) {
+      context.pop();
+    } else {
+      Navigator.of(context).pop();
+    }
 
-    // Show success message
     AppToast.showSuccess(context, widget.config.successMessage);
   }
 
-  /// Build icon selection widget
-  Widget _buildIconSelector() {
-    return Row(
+  /// Build visual selection widget
+  Widget _buildVisualSelector(BuildContext context) {
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+    final tintColor = AppColorPalette.forCategory(
+      theme.brightness,
+      categoryId: widget.config.initialCategory?.id,
+      categoryName: _nameController.text.trim().isNotEmpty
+          ? _nameController.text.trim()
+          : widget.config.initialCategory?.name,
+    );
+    final hasVisual = _selectedVisualUri?.trim().isNotEmpty == true;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Category Icon (Optional):',
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
-        const SizedBox(width: 12),
-        InkWell(
-          onTap: _pickIcon,
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: Theme.of(context).colorScheme.outlineVariant,
+        Text('Category Icon (Optional)', style: theme.textTheme.titleSmall),
+        AppGap.hSm,
+        Material(
+          color: theme.inputDecorationTheme.fillColor ?? semantic.mutedSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _pickVisual(tintColor),
+            child: Padding(
+              padding: AppEdgeInsets.cardCompact,
+              child: Row(
+                children: [
+                  AppVisualAvatar(
+                    imageUri: _selectedVisualUri,
+                    defaultIcon: Icons.category_outlined,
+                    tintColor: tintColor,
+                    size: 44,
+                    borderRadius: 10,
+                  ),
+                  AppGap.wMd,
+                  Expanded(
+                    child: Text(
+                      hasVisual ? 'Visual Selected' : 'Select Icon',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (hasVisual)
+                    IconButton(
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: semantic.subtleText,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _selectedVisualUri = null;
+                          _userCustomizedVisual = true;
+                        });
+                      },
+                      tooltip: 'Remove icon',
+                    )
+                  else
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: semantic.subtleText,
+                    ),
+                ],
               ),
-              borderRadius: BorderRadius.circular(8),
             ),
-            child: _selectedIcon != null
-                ? Icon(_selectedIcon, size: 30)
-                : const Text('Select Icon'),
           ),
         ),
-        if (_selectedIcon != null) ...[
-          const SizedBox(width: 8),
-          IconButton(
-            icon: const Icon(Icons.clear, size: 16),
-            onPressed: _removeIcon,
-            tooltip: 'Remove icon',
-          ),
-        ],
       ],
     );
   }
@@ -233,7 +264,7 @@ class _CategoryFormBottomSheetState extends State<CategoryFormBottomSheet> {
             border: OutlineInputBorder(),
           ),
           validator: (value) {
-            if (value == null || value.isEmpty) {
+            if (value == null || value.trim().isEmpty) {
               return 'Please enter a category name';
             }
             return null;
@@ -248,7 +279,7 @@ class _CategoryFormBottomSheetState extends State<CategoryFormBottomSheet> {
           ),
           maxLines: 2,
         ),
-        _buildIconSelector(),
+        _buildVisualSelector(context),
       ],
     );
   }

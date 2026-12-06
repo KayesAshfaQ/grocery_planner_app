@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 
 /// Centered empty state with tonal icon badge, title, description, and optional CTA.
 class AppEmptyState extends StatelessWidget {
@@ -27,7 +28,7 @@ class AppEmptyState extends StatelessWidget {
 
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
+        padding: AppEdgeInsets.allXl,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
@@ -47,7 +48,7 @@ class AppEmptyState extends StatelessWidget {
                 color: theme.colorScheme.onSecondaryContainer,
               ),
             ),
-            const SizedBox(height: 16),
+            AppGap.hLg,
             Text(
               title,
               style: theme.textTheme.titleMedium?.copyWith(
@@ -55,7 +56,7 @@ class AppEmptyState extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            AppGap.hSm,
             Text(
               description,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -64,7 +65,7 @@ class AppEmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 20),
+              AppGap.hXl,
               FilledButton.icon(
                 onPressed: onAction,
                 icon: Icon(actionIcon ?? Icons.add_rounded, size: 18),

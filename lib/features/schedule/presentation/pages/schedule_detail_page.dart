@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/core/services/user_settings_service.dart';
@@ -131,7 +132,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
     if (state is ScheduleErrorState) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: AppEdgeInsets.allXl,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -140,9 +141,9 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                 size: 56,
                 color: Theme.of(context).colorScheme.error,
               ),
-              const SizedBox(height: 16),
+              AppGap.hLg,
               Text(state.message, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
+              AppGap.hLg,
               FilledButton.icon(
                 onPressed: () => context.read<ScheduleBloc>().add(
                   const LoadSchedulesEvent(),
@@ -159,7 +160,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
     if (schedule == null) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: AppEdgeInsets.allXl,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -168,12 +169,12 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                 size: 64,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(height: 16),
+              AppGap.hLg,
               Text(
                 'Schedule not found',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              const SizedBox(height: 8),
+              AppGap.hSm,
               Text(
                 'This shopping schedule may have been deleted.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -181,7 +182,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 20),
+              AppGap.hXl,
               OutlinedButton.icon(
                 onPressed: () => Navigator.of(context).maybePop(),
                 icon: const Icon(Icons.arrow_back),
@@ -206,7 +207,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
     final purchaseList = schedule.purchaseList;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: AppEdgeInsets.allLg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -224,7 +225,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: AppEdgeInsets.allLg,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -244,7 +245,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  AppGap.hMd,
                   Text(
                     displayTitle,
                     style: theme.textTheme.headlineSmall?.copyWith(
@@ -254,7 +255,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                           : null,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  AppGap.hSm,
                   Row(
                     children: [
                       Icon(
@@ -262,7 +263,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                         size: 18,
                         color: colorScheme.onSurfaceVariant,
                       ),
-                      const SizedBox(width: 8),
+                      AppGap.wSm,
                       Text(
                         schedule.marketDate.displayDateTime,
                         style: theme.textTheme.bodyLarge?.copyWith(
@@ -276,7 +277,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
             ),
           ),
 
-          const SizedBox(height: 16),
+          AppGap.hLg,
 
           // Trip information card
           Card(
@@ -286,7 +287,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
               side: BorderSide(color: colorScheme.outlineVariant),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: AppEdgeInsets.allLg,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -296,7 +297,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  AppGap.hMd,
                   _DetailRow(
                     icon: Icons.location_on_outlined,
                     label: 'Store Address',
@@ -305,7 +306,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                         : 'Not specified',
                     isMuted: storeAddress == null || storeAddress.isEmpty,
                   ),
-                  const Divider(height: 24),
+                  const Divider(height: AppSpacing.xl),
                   _DetailRow(
                     icon: schedule.notifyAt != null && !schedule.isCompleted
                         ? Icons.notifications_active_outlined
@@ -314,14 +315,14 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                     value: _buildReminderDescription(schedule),
                     isMuted: schedule.notifyAt == null || schedule.isCompleted,
                   ),
-                  const Divider(height: 24),
+                  const Divider(height: AppSpacing.xl),
                   _DetailRow(
                     icon: Icons.repeat_rounded,
                     label: 'Repeat',
                     value: schedule.recurrence.label,
                     isMuted: false,
                   ),
-                  const Divider(height: 24),
+                  const Divider(height: AppSpacing.xl),
                   _DetailRow(
                     icon: Icons.notes_outlined,
                     label: 'Notes',
@@ -335,7 +336,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
             ),
           ),
 
-          const SizedBox(height: 16),
+          AppGap.hLg,
 
           // Linked Purchase List summary card
           Card(
@@ -345,7 +346,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
               side: BorderSide(color: colorScheme.outlineVariant),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: AppEdgeInsets.allLg,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -355,7 +356,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                         Icons.shopping_cart_outlined,
                         color: colorScheme.primary,
                       ),
-                      const SizedBox(width: 8),
+                      AppGap.wSm,
                       Text(
                         'Linked Purchase List',
                         style: theme.textTheme.titleMedium?.copyWith(
@@ -364,7 +365,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  AppGap.hMd,
                   if (purchaseList != null) ...[
                     Text(
                       displayTitle,
@@ -372,7 +373,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    AppGap.hSm,
                     _buildPurchaseListSummary(context, schedule),
                   ] else ...[
                     Text(
@@ -382,7 +383,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 14),
+                  AppGap.hMd,
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.tonalIcon(
@@ -400,7 +401,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
             ),
           ),
 
-          const SizedBox(height: 20),
+          AppGap.hXl,
 
           // Primary Actions
           FilledButton.icon(
@@ -417,12 +418,10 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
             label: Text(
               schedule.isCompleted ? 'Mark as Upcoming' : 'Mark as Completed',
             ),
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
+            style: FilledButton.styleFrom(padding: AppEdgeInsets.verticalMd),
           ),
 
-          const SizedBox(height: 10),
+          AppGap.hMd,
 
           OutlinedButton.icon(
             onPressed: () {
@@ -432,12 +431,10 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
             },
             icon: const Icon(Icons.event_available_outlined),
             label: const Text('Add to Device Calendar'),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
+            style: OutlinedButton.styleFrom(padding: AppEdgeInsets.verticalMd),
           ),
 
-          const SizedBox(height: 10),
+          AppGap.hMd,
 
           Row(
             children: [
@@ -448,11 +445,11 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                   icon: const Icon(Icons.edit_outlined),
                   label: const Text('Edit'),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: AppEdgeInsets.verticalMd,
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              AppGap.wMd,
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => _confirmDelete(context, schedule),
@@ -461,14 +458,14 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: colorScheme.error,
                     side: BorderSide(color: colorScheme.error),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: AppEdgeInsets.verticalMd,
                   ),
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 24),
+          AppGap.hXl,
         ],
       ),
     );
@@ -524,7 +521,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
           ],
         ),
         if (total > 0) ...[
-          const SizedBox(height: 8),
+          AppGap.hSm,
           AppProgressBar(
             value: purchased / total,
             height: 8,
@@ -580,7 +577,7 @@ class _StatusChip extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: AppEdgeInsets.chip,
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(20),
@@ -589,7 +586,7 @@ class _StatusChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 15, color: foregroundColor),
-          const SizedBox(width: 5),
+          AppGap.wXs,
           Text(
             label,
             style: Theme.of(context).textTheme.labelMedium
@@ -627,7 +624,7 @@ class _DetailRow extends StatelessWidget {
           size: 20,
           color: isMuted ? colorScheme.onSurfaceVariant : colorScheme.primary,
         ),
-        const SizedBox(width: 12),
+        AppGap.wMd,
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -638,7 +635,7 @@ class _DetailRow extends StatelessWidget {
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 2),
+              AppGap.hXxs,
               Text(
                 value,
                 style: theme.textTheme.bodyMedium?.copyWith(

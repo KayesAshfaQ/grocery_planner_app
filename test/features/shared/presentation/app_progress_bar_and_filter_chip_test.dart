@@ -191,5 +191,65 @@ void main() {
         expect((chips[3].label as Text).data, 'Bakery');
       },
     );
+
+    testWidgets(
+      'preserves horizontal scroll position when tapping a far-right chip without search highlights',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final manyItems = <AppFilterChipItem<int?>>[
+          const AppFilterChipItem<int?>(value: null, label: 'All'),
+          for (var i = 1; i <= 10; i++)
+            AppFilterChipItem<int?>(value: i, label: 'Category $i'),
+        ];
+
+        int? selected;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: StatefulBuilder(
+              builder: (context, setState) {
+                return Scaffold(
+                  body: AppFilterChipBar<int?>(
+                    items: manyItems,
+                    selectedValue: selected,
+                    highlightedValues: const [],
+                    onSelected: (val) => setState(() => selected = val),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final scrollableFinder = find.byType(Scrollable);
+        await tester.scrollUntilVisible(
+          find.text('Category 10'),
+          200,
+          scrollable: scrollableFinder,
+        );
+        await tester.pumpAndSettle();
+
+        final lastChip = find.widgetWithText(FilterChip, 'Category 10');
+        expect(lastChip, findsOneWidget);
+        final scrollableBefore = tester.state<ScrollableState>(
+          scrollableFinder,
+        );
+        final offsetBefore = scrollableBefore.position.pixels;
+        expect(offsetBefore, greaterThan(0));
+
+        await tester.tap(lastChip);
+        await tester.pumpAndSettle();
+
+        expect(selected, 10);
+        final offsetAfter = scrollableBefore.position.pixels;
+        expect(offsetAfter, closeTo(offsetBefore, 1.0));
+        expect(lastChip, findsOneWidget);
+      },
+    );
   });
 }

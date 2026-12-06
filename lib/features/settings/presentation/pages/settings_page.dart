@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/features/settings/presentation/blocs/settings_bloc.dart';
 import 'package:grocery_planner_app/features/settings/presentation/blocs/settings_event.dart';
@@ -65,7 +66,7 @@ class SettingsView extends StatelessWidget {
           if (state is SettingsErrorState) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: AppEdgeInsets.allXl,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -74,18 +75,18 @@ class SettingsView extends StatelessWidget {
                       size: 56,
                       color: Theme.of(context).colorScheme.error,
                     ),
-                    const SizedBox(height: 16),
+                    AppGap.hLg,
                     Text(
                       'Error loading settings',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    const SizedBox(height: 8),
+                    AppGap.hSm,
                     Text(
                       state.message,
                       style: Theme.of(context).textTheme.bodyMedium,
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 16),
+                    AppGap.hLg,
                     FilledButton.icon(
                       onPressed: () {
                         context.read<SettingsBloc>().add(
@@ -107,14 +108,14 @@ class SettingsView extends StatelessWidget {
                 : (state as SettingsUpdatedState).settings;
 
             return ListView(
-              padding: const EdgeInsets.all(16),
+              padding: AppEdgeInsets.allLg,
               children: [
                 _buildSection(
                   context,
                   title: 'Appearance',
                   children: [_buildThemeTile(context, settings.themeMode)],
                 ),
-                const SizedBox(height: 20),
+                AppGap.hLg,
                 _buildSection(
                   context,
                   title: 'Preferences',
@@ -122,7 +123,7 @@ class SettingsView extends StatelessWidget {
                     _buildCurrencyTile(context, settings.defaultCurrency),
                   ],
                 ),
-                const SizedBox(height: 20),
+                AppGap.hLg,
                 _buildSection(
                   context,
                   title: 'Notifications',
@@ -133,7 +134,7 @@ class SettingsView extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                AppGap.hLg,
                 _buildSection(
                   context,
                   title: 'About',
@@ -170,7 +171,10 @@ class SettingsView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          padding: const EdgeInsets.only(
+            left: AppSpacing.xs,
+            bottom: AppSpacing.sm,
+          ),
           child: Text(
             title,
             style: theme.textTheme.labelLarge?.copyWith(
@@ -375,7 +379,7 @@ class _CurrencyPickerSheetState extends State<_CurrencyPickerSheet> {
               hintText: 'Search currency (e.g., BDT, Taka, USD)...',
               onChanged: (value) => setState(() => _query = value),
             ),
-            const SizedBox(height: 12),
+            AppGap.hMd,
             Flexible(
               child: ClipRect(
                 child: Material(
@@ -383,7 +387,7 @@ class _CurrencyPickerSheetState extends State<_CurrencyPickerSheet> {
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: filtered.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 4),
+                    separatorBuilder: (_, __) => AppGap.hXs,
                     itemBuilder: (context, index) {
                       final option = filtered[index];
                       final isSelected =

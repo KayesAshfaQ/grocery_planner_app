@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 
 /// App theme configuration implementing the Hybrid Material 3 Design System
 /// with WCAG AA-verified Emerald Primary, Slate-Ocean Secondary, and Warm Amber
@@ -183,7 +184,7 @@ class AppTheme {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppSemanticColors.light.mutedSurface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: AppEdgeInsets.input,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: _lightOutlineVariant),
@@ -279,7 +280,7 @@ class AppTheme {
         backgroundColor: _lightPrimary,
         foregroundColor: _lightOnPrimary,
         elevation: 0,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+        padding: AppEdgeInsets.button,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: _fontFamily,
@@ -291,7 +292,7 @@ class AppTheme {
       style: FilledButton.styleFrom(
         backgroundColor: _lightPrimary,
         foregroundColor: _lightOnPrimary,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+        padding: AppEdgeInsets.button,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: _fontFamily,
@@ -303,7 +304,7 @@ class AppTheme {
       style: OutlinedButton.styleFrom(
         foregroundColor: _lightPrimary,
         side: const BorderSide(color: _lightOutline),
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+        padding: AppEdgeInsets.button,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: _fontFamily,
@@ -358,7 +359,7 @@ class AppTheme {
     ),
     dividerTheme: const DividerThemeData(
       thickness: 1,
-      space: 16,
+      space: AppSpacing.lg,
       color: _lightOutlineVariant,
     ),
     extensions: const [AppSemanticColors.light],
@@ -449,7 +450,7 @@ class AppTheme {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: const Color(0xFF0F172A),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: AppEdgeInsets.input,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: _darkOutlineVariant),
@@ -545,7 +546,7 @@ class AppTheme {
         backgroundColor: _darkPrimary,
         foregroundColor: _darkOnPrimary,
         elevation: 0,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+        padding: AppEdgeInsets.button,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: _fontFamily,
@@ -557,7 +558,7 @@ class AppTheme {
       style: FilledButton.styleFrom(
         backgroundColor: _darkPrimary,
         foregroundColor: _darkOnPrimary,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+        padding: AppEdgeInsets.button,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: _fontFamily,
@@ -569,7 +570,7 @@ class AppTheme {
       style: OutlinedButton.styleFrom(
         foregroundColor: _darkPrimary,
         side: const BorderSide(color: _darkOutline),
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+        padding: AppEdgeInsets.button,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: _fontFamily,
@@ -624,7 +625,7 @@ class AppTheme {
     ),
     dividerTheme: const DividerThemeData(
       thickness: 1,
-      space: 16,
+      space: AppSpacing.lg,
       color: _darkOutlineVariant,
     ),
     extensions: const [AppSemanticColors.dark],

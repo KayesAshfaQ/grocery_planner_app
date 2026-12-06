@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
 import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
@@ -422,7 +423,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
     if (_selectableLists.isEmpty) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(14),
+        padding: AppEdgeInsets.allMd,
         decoration: BoxDecoration(
           color: colorScheme.secondaryContainer.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(12),
@@ -431,7 +432,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
         child: Row(
           children: [
             Icon(Icons.info_outline, color: colorScheme.primary),
-            const SizedBox(width: 12),
+            AppGap.wMd,
             Expanded(
               child: Text(
                 'You have no purchase lists yet. Create a purchase list first to schedule a shopping trip.',
@@ -492,7 +493,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
             onTap: _pickMarketDate,
           ),
         ),
-        const SizedBox(width: 12),
+        AppGap.wMd,
         Expanded(
           child: _PickerTile(
             label: 'Shopping Time',
@@ -510,10 +511,10 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Repeat Cadence', style: theme.textTheme.labelLarge),
-        const SizedBox(height: 8),
+        AppGap.hSm,
         Wrap(
-          spacing: 8,
-          runSpacing: 6,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
           children: ScheduleRecurrence.values.map((cadence) {
             return ChoiceChip(
               label: Text(cadence.label),
@@ -543,7 +544,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SwitchListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            contentPadding: AppEdgeInsets.horizontalMd,
             title: const Text('Set Reminder'),
             subtitle: Text(
               _reminderEnabled && _notifyAt != null
@@ -580,13 +581,18 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
           ),
           if (_reminderEnabled) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
                     children: [
                       ChoiceChip(
                         label: const Text('30 min before'),
@@ -616,7 +622,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
                     ],
                   ),
                   if (isReminderInPast) ...[
-                    const SizedBox(height: 6),
+                    AppGap.hXs,
                     Text(
                       'Reminder time is in the past and will not trigger a notification.',
                       style: theme.textTheme.labelSmall?.copyWith(
@@ -659,15 +665,12 @@ class _PickerTile extends StatelessWidget {
         decoration: InputDecoration(
           labelText: label,
           border: const OutlineInputBorder(),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 12,
-          ),
+          contentPadding: AppEdgeInsets.allMd,
         ),
         child: Row(
           children: [
             Icon(icon, size: 18, color: colorScheme.primary),
-            const SizedBox(width: 8),
+            AppGap.wSm,
             Expanded(
               child: Text(
                 value,

@@ -20,26 +20,14 @@ class CatalogLoaded extends CatalogState {
     this.selectedCategoryId,
   });
 
-  /// Filtered catalog items matching [searchQuery] and [selectedCategoryId].
+  /// Deduplicated catalog items matching [searchQuery] and [selectedCategoryId].
   List<CatalogItem> get catalogs {
-    final trimmed = searchQuery.trim().toLowerCase();
-    return allCatalogs.where((item) {
-      if (selectedCategoryId != null &&
-          item.category?.id != selectedCategoryId) {
-        return false;
-      }
-      if (trimmed.isNotEmpty) {
-        final nameMatch = item.name.toLowerCase().contains(trimmed);
-        final categoryMatch = (item.category?.name ?? '')
-            .toLowerCase()
-            .contains(trimmed);
-        final unitMatch = (item.defaultUnit ?? '').toLowerCase().contains(
-          trimmed,
-        );
-        return nameMatch || categoryMatch || unitMatch;
-      }
-      return true;
-    }).toList();
+    return CatalogSearchUtils.filterCatalogItems(
+      allCatalogs: allCatalogs,
+      query: searchQuery,
+      selectedCategoryId: selectedCategoryId,
+      includeUnitMatch: true,
+    );
   }
 
   CatalogLoaded copyWith({
