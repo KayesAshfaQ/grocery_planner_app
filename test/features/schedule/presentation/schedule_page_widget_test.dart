@@ -4,7 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grocery_planner_app/config/theme/app_theme.dart';
 import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:grocery_planner_app/features/schedule/presentation/pages/schedule_page.dart';
+import 'package:grocery_planner_app/features/schedule/presentation/widgets/schedule_form_bottom_sheet.dart';
+import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/shopping_list_picker_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:table_calendar/table_calendar.dart';
@@ -79,4 +82,67 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(TableCalendar<PurchaseSchedule>), findsOneWidget);
   });
+
+  testWidgets(
+    'SchedulePage uses NestedScrollView with floating/snap SliverAppBar and ScheduleFormBottomSheet uses ShoppingListPickerField',
+    (tester) async {
+      const loadedWithLists = ScheduleLoadedState(
+        schedules: [],
+        availableLists: [
+          PurchaseList(id: 1, name: 'Weekly Market', isCompleted: false),
+          PurchaseList(id: 2, name: 'Bulk Pantry', isCompleted: false),
+        ],
+      );
+      when(() => mockScheduleBloc.state).thenReturn(loadedWithLists);
+      whenListen(
+        mockScheduleBloc,
+        Stream<ScheduleState>.value(loadedWithLists),
+        initialState: loadedWithLists,
+      );
+
+      await tester.pumpWidget(buildTestApp(theme: AppTheme.lightTheme));
+      await tester.pumpAndSettle();
+
+      final safeArea = tester.widget<SafeArea>(
+        find
+            .ancestor(
+              of: find.byType(NestedScrollView),
+              matching: find.byType(SafeArea),
+            )
+            .first,
+      );
+      expect(safeArea.top, isTrue);
+      expect(safeArea.bottom, isFalse);
+
+      expect(find.byType(NestedScrollView), findsOneWidget);
+      final sliverAppBar = tester.widget<SliverAppBar>(
+        find.byType(SliverAppBar),
+      );
+      expect(sliverAppBar.floating, isTrue);
+      expect(sliverAppBar.snap, isTrue);
+      expect(sliverAppBar.pinned, isFalse);
+      expect(sliverAppBar.primary, isFalse);
+
+      // Open ScheduleFormBottomSheet and verify ShoppingListPickerField works
+      await tester.tap(find.text('Schedule Trip'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ScheduleFormBottomSheet), findsOneWidget);
+      expect(find.byType(ShoppingListPickerField), findsOneWidget);
+
+      await tester.tap(find.byType(ShoppingListPickerField));
+      await tester.pumpAndSettle();
+      expect(find.byType(ShoppingListPickerBottomSheet), findsOneWidget);
+
+      await tester.tap(find.text('Bulk Pantry'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(ShoppingListPickerField),
+          matching: find.text('Bulk Pantry'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 }

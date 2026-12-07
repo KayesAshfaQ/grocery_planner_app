@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grocery_planner_app/config/theme/app_theme.dart';
+import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/core/event/app_event_bus.dart';
 import 'package:grocery_planner_app/features/catalog/domain/usecases/add_catalog_item_usecase.dart';
 import 'package:grocery_planner_app/features/catalog/domain/usecases/get_catalog_items_usecase.dart';
@@ -21,6 +22,7 @@ import 'package:grocery_planner_app/features/shared/domain/entities/category.dar
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_search_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class MockGetCategoriesUsecase extends Mock implements GetCategoriesUsecase {}
 
@@ -48,6 +50,10 @@ class FakeAppEvent extends Fake implements AppEvent {}
 void main() {
   setUpAll(() {
     registerFallbackValue(FakeAppEvent());
+  });
+
+  tearDown(() async {
+    await sl.reset();
   });
 
   Future<({CatalogBloc catalogBloc, CategoryBloc categoryBloc})>
@@ -326,6 +332,61 @@ void main() {
       expect(find.text('Soybean Oil'), findsOneWidget);
       expect(find.text('Broiler Chicken'), findsNothing);
       expect(find.text('Masoor Dal'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'CatalogPage uses NestedScrollView with floating/snap SliverAppBar and persists Categories Grid/List toggle',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      sl.registerSingleton<SharedPreferences>(prefs);
+
+      await pumpCatalogPage(tester);
+
+      // SafeArea + NestedScrollView + SliverAppBar (floating, snap, primary: false)
+      final safeArea = tester.widget<SafeArea>(
+        find
+            .ancestor(
+              of: find.byType(NestedScrollView),
+              matching: find.byType(SafeArea),
+            )
+            .first,
+      );
+      expect(safeArea.top, isTrue);
+      expect(safeArea.bottom, isFalse);
+
+      expect(find.byType(NestedScrollView), findsOneWidget);
+      final sliverAppBar = tester.widget<SliverAppBar>(
+        find.byType(SliverAppBar),
+      );
+      expect(sliverAppBar.floating, isTrue);
+      expect(sliverAppBar.snap, isTrue);
+      expect(sliverAppBar.pinned, isFalse);
+      expect(sliverAppBar.primary, isFalse);
+
+      // Toggle is hidden on Items tab
+      expect(find.byKey(const ValueKey('category_view_toggle')), findsNothing);
+
+      // Switch to Categories tab -> toggle appears, defaulting to Grid
+      await tester.tap(find.text('Categories'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('category_view_toggle')),
+        findsOneWidget,
+      );
+      expect(find.byType(SliverGrid), findsOneWidget);
+
+      // Tap toggle -> switches to List and persists in SharedPreferences
+      await tester.tap(find.byKey(const ValueKey('category_view_toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SliverGrid), findsNothing);
+      expect(prefs.getString('category_view_mode'), 'list');
+
+      // Switch back to Items tab -> toggle hides again
+      await tester.tap(find.text('Items'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('category_view_toggle')), findsNothing);
     },
   );
 }

@@ -5,9 +5,11 @@ import 'package:grocery_planner_app/core/di/service_locator.dart';
 import 'package:grocery_planner_app/features/catalog/presentation/blocs/catalog_bloc.dart';
 import 'package:grocery_planner_app/features/catalog/presentation/widgets/catalog_item_card.dart';
 import 'package:grocery_planner_app/features/catalog/presentation/widgets/catalog_item_form_bottom_sheet.dart';
+import 'package:grocery_planner_app/features/catalog/presentation/widgets/category_items_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/catalog/presentation/widgets/quick_add_to_list_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/category/presentation/blocs/category_bloc.dart';
 import 'package:grocery_planner_app/features/category/presentation/utils/category_icon_utils.dart';
+import 'package:grocery_planner_app/features/category/presentation/utils/category_view_mode_prefs.dart';
 import 'package:grocery_planner_app/features/category/presentation/widgets/categories_tab_view.dart';
 import 'package:grocery_planner_app/features/category/presentation/widgets/category_form_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
@@ -18,11 +20,13 @@ import 'package:grocery_planner_app/features/shared/presentation/widgets/app_emp
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_filter_chip_bar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/app_search_bar.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/dialogs/delete_confirmation_dialog.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/pinned_tab_bar_header_delegate.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/settings_action_button.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Unified Catalog & Category screen with shared top smart search and
-/// Material 3 [TabBar] / [TabBarView] (`Items | Categories`) matching [SchedulePage].
+/// Unified Catalog & Category screen with collapsible floating [SliverAppBar],
+/// shared smart search, pinned Material 3 [TabBar], and [TabBarView]
+/// (`Items | Categories`).
 class CatalogPage extends StatefulWidget {
   const CatalogPage({super.key});
 
@@ -53,12 +57,14 @@ class _CatalogPageState extends State<CatalogPage>
   late final TabController _tabController;
   final TextEditingController _sharedSearchController = TextEditingController();
   int _activeTabIndex = 0;
+  late CategoryViewMode _categoryViewMode;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(_onTabChanged);
+    _categoryViewMode = CategoryViewModePrefs.load();
   }
 
   void _onTabChanged() {
@@ -73,6 +79,14 @@ class _CatalogPageState extends State<CatalogPage>
     _tabController.dispose();
     _sharedSearchController.dispose();
     super.dispose();
+  }
+
+  void _toggleCategoryViewMode() {
+    final next = _categoryViewMode == CategoryViewMode.grid
+        ? CategoryViewMode.list
+        : CategoryViewMode.grid;
+    setState(() => _categoryViewMode = next);
+    CategoryViewModePrefs.save(next);
   }
 
   void _onSharedSearchChanged(String query) {
@@ -122,15 +136,35 @@ class _CatalogPageState extends State<CatalogPage>
     return counts;
   }
 
+  void _openCategoryItemsSheet(
+    BuildContext context, {
+    required Category category,
+    required List<CatalogItem> allCatalogs,
+    required String activeQuery,
+    required bool hasQuery,
+  }) {
+    final categoryId = category.id;
+    final shouldPrefill =
+        hasQuery &&
+        categoryId != null &&
+        CatalogSearchUtils.hasDirectItemMatchInCategory(
+          catalogItems: allCatalogs,
+          categoryId: categoryId,
+          query: activeQuery,
+        );
+    CategoryItemsBottomSheet.show(
+      context,
+      category: category,
+      initialSearchQuery: shouldPrefill ? activeQuery : '',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final semantic = context.semanticColors;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Catalog'),
-        actions: const [SettingsActionButton()],
-      ),
       body: BlocBuilder<CatalogBloc, CatalogState>(
         builder: (context, catalogState) {
           return BlocBuilder<CategoryBloc, CategoryState>(
@@ -154,74 +188,120 @@ class _CatalogPageState extends State<CatalogPage>
                 includeUnitMatch: true,
               );
 
-              return Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.pageHorizontal,
-                      AppSpacing.sm,
-                      AppSpacing.pageHorizontal,
-                      AppSpacing.xs,
-                    ),
-                    child: AppSearchBar(
-                      controller: _sharedSearchController,
-                      hintText: 'Search items or categories...',
-                      onChanged: _onSharedSearchChanged,
-                    ),
+              final tabBar = TabBar(
+                controller: _tabController,
+                dividerColor: semantic.cardBorder,
+                tabs: [
+                  Tab(
+                    text: hasQuery
+                        ? 'Items (${smartResult.totalMatchingItems})'
+                        : 'Items',
                   ),
-                  TabBar(
-                    controller: _tabController,
-                    dividerColor: semantic.cardBorder,
-                    tabs: [
-                      Tab(
-                        text: hasQuery
-                            ? 'Items (${smartResult.totalMatchingItems})'
-                            : 'Items',
+                  Tab(
+                    text: hasQuery
+                        ? 'Categories (${smartResult.matchingCategories.length})'
+                        : 'Categories',
+                  ),
+                ],
+              );
+
+              return SafeArea(
+                bottom: false,
+                child: NestedScrollView(
+                  floatHeaderSlivers: true,
+                  headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                    SliverAppBar(
+                      title: const Text('Catalog'),
+                      floating: true,
+                      snap: true,
+                      pinned: false,
+                      primary: false,
+                      forceElevated: innerBoxIsScrolled,
+                      actions: [
+                        if (_activeTabIndex == 1)
+                          IconButton(
+                            key: const ValueKey('category_view_toggle'),
+                            icon: Icon(
+                              _categoryViewMode == CategoryViewMode.grid
+                                  ? Icons.view_list_rounded
+                                  : Icons.grid_view_rounded,
+                            ),
+                            tooltip: _categoryViewMode == CategoryViewMode.grid
+                                ? 'Switch to list view'
+                                : 'Switch to grid view',
+                            onPressed: _toggleCategoryViewMode,
+                          ),
+                        const SettingsActionButton(),
+                      ],
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.pageHorizontal,
+                          AppSpacing.sm,
+                          AppSpacing.pageHorizontal,
+                          AppSpacing.xs,
+                        ),
+                        child: AppSearchBar(
+                          controller: _sharedSearchController,
+                          hintText: 'Search items or categories...',
+                          onChanged: _onSharedSearchChanged,
+                        ),
                       ),
-                      Tab(
-                        text: hasQuery
-                            ? 'Categories (${smartResult.matchingCategories.length})'
-                            : 'Categories',
+                    ),
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: PinnedTabBarHeaderDelegate(
+                        tabBar: tabBar,
+                        backgroundColor: theme.scaffoldBackgroundColor,
+                        rebuildKey:
+                            '${hasQuery ? smartResult.totalMatchingItems : -1}|'
+                            '${hasQuery ? smartResult.matchingCategories.length : -1}|'
+                            '${theme.brightness}',
+                      ),
+                    ),
+                  ],
+                  body: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _CatalogItemsTabView(
+                        catalogState: catalogState,
+                        categoryState: categoryState,
+                        smartResult: smartResult,
+                        onCategorySelected: _onCategoryChipSelected,
+                        onClearFilters: _clearAllFilters,
+                        onQuickAdd: (item) =>
+                            QuickAddToListBottomSheet.show(context, item),
+                        onEdit: (item) =>
+                            CatalogItemFormBottomSheet.showEdit(context, item),
+                        onDelete: (item) =>
+                            _showDeleteConfirmationDialog(context, item),
+                      ),
+                      CategoriesTabView(
+                        showSearchBar: false,
+                        viewMode: _categoryViewMode,
+                        itemCountsByCategoryId: _buildCategoryItemCounts(
+                          catalogState,
+                        ),
+                        overrideFilteredCategories: hasQuery
+                            ? smartResult.matchingCategories
+                            : null,
+                        matchedItemCountsByCategoryId: hasQuery
+                            ? smartResult.matchedItemCountsByCategoryId
+                            : const {},
+                        externalSearchQuery: activeQuery,
+                        onClearSearch: _clearAllFilters,
+                        onCategoryTap: (category) => _openCategoryItemsSheet(
+                          context,
+                          category: category,
+                          allCatalogs: allCatalogs,
+                          activeQuery: activeQuery,
+                          hasQuery: hasQuery,
+                        ),
                       ),
                     ],
                   ),
-                  Expanded(
-                    child: TabBarView(
-                      controller: _tabController,
-                      children: [
-                        _CatalogItemsTabView(
-                          catalogState: catalogState,
-                          categoryState: categoryState,
-                          smartResult: smartResult,
-                          onCategorySelected: _onCategoryChipSelected,
-                          onClearFilters: _clearAllFilters,
-                          onQuickAdd: (item) =>
-                              QuickAddToListBottomSheet.show(context, item),
-                          onEdit: (item) => CatalogItemFormBottomSheet.showEdit(
-                            context,
-                            item,
-                          ),
-                          onDelete: (item) =>
-                              _showDeleteConfirmationDialog(context, item),
-                        ),
-                        CategoriesTabView(
-                          showSearchBar: false,
-                          itemCountsByCategoryId: _buildCategoryItemCounts(
-                            catalogState,
-                          ),
-                          overrideFilteredCategories: hasQuery
-                              ? smartResult.matchingCategories
-                              : null,
-                          matchedItemCountsByCategoryId: hasQuery
-                              ? smartResult.matchedItemCountsByCategoryId
-                              : const {},
-                          externalSearchQuery: activeQuery,
-                          onClearSearch: _clearAllFilters,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               );
             },
           );
@@ -280,119 +360,142 @@ class _CatalogItemsTabViewState extends State<_CatalogItemsTabView>
     final catalogState = widget.catalogState;
     final categoryState = widget.categoryState;
 
-    return Column(
-      children: [
+    return CustomScrollView(
+      key: const PageStorageKey<String>('catalog_items_tab_scroll'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
         if (categoryState is CategoryLoaded &&
             categoryState.allCategories.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            child: AppFilterChipBar<int?>(
-              items: [
-                const AppFilterChipItem<int?>(
-                  value: null,
-                  label: 'All',
-                  icon: Icons.apps_rounded,
-                ),
-                ...categoryState.allCategories.map((category) {
-                  final visual = ProductVisualUtils.parse(category.imageUri);
-                  return AppFilterChipItem<int?>(
-                    value: category.id,
-                    label: category.name ?? 'Unnamed',
-                    avatarWidget: visual is EmojiVisual
-                        ? Text(
-                            visual.emoji,
-                            style: const TextStyle(fontSize: 14),
-                          )
-                        : null,
-                    icon:
-                        CategoryIconUtils.parseIconFromUri(category.imageUri) ??
-                        Icons.label_outline_rounded,
-                  );
-                }),
-              ],
-              selectedValue: catalogState is CatalogLoaded
-                  ? catalogState.selectedCategoryId
-                  : null,
-              highlightedValues: widget.smartResult.matchingCategoryIds,
-              onSelected: widget.onCategorySelected,
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: AppFilterChipBar<int?>(
+                items: [
+                  const AppFilterChipItem<int?>(
+                    value: null,
+                    label: 'All',
+                    icon: Icons.apps_rounded,
+                  ),
+                  ...categoryState.allCategories.map((category) {
+                    final visual = ProductVisualUtils.parse(category.imageUri);
+                    return AppFilterChipItem<int?>(
+                      value: category.id,
+                      label: category.name ?? 'Unnamed',
+                      avatarWidget: visual is EmojiVisual
+                          ? Text(
+                              visual.emoji,
+                              style: const TextStyle(fontSize: 14),
+                            )
+                          : null,
+                      icon:
+                          CategoryIconUtils.parseIconFromUri(
+                            category.imageUri,
+                          ) ??
+                          Icons.label_outline_rounded,
+                    );
+                  }),
+                ],
+                selectedValue: catalogState is CatalogLoaded
+                    ? catalogState.selectedCategoryId
+                    : null,
+                highlightedValues: widget.smartResult.matchingCategoryIds,
+                onSelected: widget.onCategorySelected,
+              ),
             ),
           ),
-        Expanded(
-          child: Builder(
-            builder: (context) {
-              if (catalogState is CatalogLoading) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (catalogState is CatalogError) {
-                return Center(
-                  child: Padding(
-                    padding: AppEdgeInsets.allXl,
-                    child: Text(
-                      catalogState.message,
-                      style: TextStyle(color: theme.colorScheme.error),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                );
-              }
-              if (catalogState is CatalogLoaded) {
-                final catalogs = catalogState.catalogs;
-                if (catalogs.isEmpty) {
-                  final hasFilter =
-                      catalogState.searchQuery.isNotEmpty ||
-                      catalogState.selectedCategoryId != null;
-                  final hasAlternativeMatchCategories =
-                      catalogState.selectedCategoryId != null &&
-                      widget.smartResult.matchingCategoryIds.any(
-                        (id) => id != catalogState.selectedCategoryId,
-                      );
-                  return AppEmptyState(
-                    icon: Icons.inventory_2_outlined,
-                    title: hasFilter
-                        ? 'No matching items'
-                        : 'Your catalog is empty',
-                    description: hasAlternativeMatchCategories
-                        ? 'No matching items in this category. Tap a highlighted category above or All to view matches.'
-                        : (hasFilter
-                              ? 'Adjust your search or category filter to see more items.'
-                              : 'Add frequently bought groceries to build shopping lists in seconds.'),
-                    actionLabel: hasFilter ? 'Clear Filters' : 'Add Item',
-                    actionIcon: hasFilter
-                        ? Icons.filter_alt_off_outlined
-                        : Icons.add_rounded,
-                    onAction: () {
-                      if (hasFilter) {
-                        widget.onClearFilters();
-                      } else {
-                        CatalogItemFormBottomSheet.showAdd(context);
-                      }
-                    },
-                  );
-                }
+        ..._buildBodySlivers(context, theme, catalogState),
+      ],
+    );
+  }
 
-                return ListView.separated(
-                  padding: AppEdgeInsets.listWithFab,
-                  itemCount: catalogs.length,
-                  separatorBuilder: (_, __) => AppGap.hMd,
-                  itemBuilder: (context, index) {
-                    final item = catalogs[index];
-                    return CatalogItemCard(
-                      key: ValueKey(
-                        item.id ?? '${item.name}_${item.category?.id}',
-                      ),
-                      item: item,
-                      onQuickAdd: () => widget.onQuickAdd(item),
-                      onEdit: () => widget.onEdit(item),
-                      onDelete: () => widget.onDelete(item),
-                    );
-                  },
-                );
-              }
-              return const SizedBox.shrink();
+  List<Widget> _buildBodySlivers(
+    BuildContext context,
+    ThemeData theme,
+    CatalogState catalogState,
+  ) {
+    if (catalogState is CatalogLoading) {
+      return const [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ];
+    }
+    if (catalogState is CatalogError) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: AppEdgeInsets.allXl,
+              child: Text(
+                catalogState.message,
+                style: TextStyle(color: theme.colorScheme.error),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ];
+    }
+    if (catalogState is CatalogLoaded) {
+      final catalogs = catalogState.catalogs;
+      if (catalogs.isEmpty) {
+        final hasFilter =
+            catalogState.searchQuery.isNotEmpty ||
+            catalogState.selectedCategoryId != null;
+        final hasAlternativeMatchCategories =
+            catalogState.selectedCategoryId != null &&
+            widget.smartResult.matchingCategoryIds.any(
+              (id) => id != catalogState.selectedCategoryId,
+            );
+        return [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: AppEmptyState(
+              icon: Icons.inventory_2_outlined,
+              title: hasFilter ? 'No matching items' : 'Your catalog is empty',
+              description: hasAlternativeMatchCategories
+                  ? 'No matching items in this category. Tap a highlighted category above or All to view matches.'
+                  : (hasFilter
+                        ? 'Adjust your search or category filter to see more items.'
+                        : 'Add frequently bought groceries to build shopping lists in seconds.'),
+              actionLabel: hasFilter ? 'Clear Filters' : 'Add Item',
+              actionIcon: hasFilter
+                  ? Icons.filter_alt_off_outlined
+                  : Icons.add_rounded,
+              onAction: () {
+                if (hasFilter) {
+                  widget.onClearFilters();
+                } else {
+                  CatalogItemFormBottomSheet.showAdd(context);
+                }
+              },
+            ),
+          ),
+        ];
+      }
+
+      return [
+        SliverPadding(
+          padding: AppEdgeInsets.listWithFab,
+          sliver: SliverList.separated(
+            itemCount: catalogs.length,
+            separatorBuilder: (_, __) => AppGap.hMd,
+            itemBuilder: (context, index) {
+              final item = catalogs[index];
+              return CatalogItemCard(
+                key: ValueKey(item.id ?? '${item.name}_${item.category?.id}'),
+                item: item,
+                onQuickAdd: () => widget.onQuickAdd(item),
+                onEdit: () => widget.onEdit(item),
+                onDelete: () => widget.onDelete(item),
+              );
             },
           ),
         ),
-      ],
-    );
+      ];
+    }
+    return const [SliverToBoxAdapter(child: SizedBox.shrink())];
   }
 }

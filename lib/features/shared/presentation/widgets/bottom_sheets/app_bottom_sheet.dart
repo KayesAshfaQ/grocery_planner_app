@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
 import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 
 /// Unified bottom sheet with consistent styling and layout
@@ -9,6 +10,15 @@ import 'package:grocery_planner_app/config/theme/app_spacing.dart';
 class AppBottomSheet extends StatefulWidget {
   /// Title of the bottom sheet
   final String title;
+
+  /// Optional leading widget shown beside the title (e.g., category avatar)
+  final Widget? titleLeading;
+
+  /// Optional muted subtitle shown beneath the title
+  final String? subtitle;
+
+  /// Optional trailing action widget shown at the right edge of the header
+  final Widget? headerTrailing;
 
   /// Main content area of the bottom sheet
   /// If [formFields] is provided, this will be ignored
@@ -46,6 +56,9 @@ class AppBottomSheet extends StatefulWidget {
   const AppBottomSheet({
     Key? key,
     required this.title,
+    this.titleLeading,
+    this.subtitle,
+    this.headerTrailing,
     this.content,
     this.actions,
     this.isScrollControlled = true,
@@ -62,6 +75,9 @@ class AppBottomSheet extends StatefulWidget {
   const AppBottomSheet.form({
     Key? key,
     required this.title,
+    this.titleLeading,
+    this.subtitle,
+    this.headerTrailing,
     required this.formFields,
     required this.formKey,
     required this.onSubmit,
@@ -200,8 +216,54 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Title
-              Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
+              // Header
+              if (widget.titleLeading != null ||
+                  widget.subtitle != null ||
+                  widget.headerTrailing != null)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    if (widget.titleLeading != null) ...[
+                      widget.titleLeading!,
+                      AppGap.wMd,
+                    ],
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.title,
+                            style: Theme.of(context).textTheme.titleLarge,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (widget.subtitle != null) ...[
+                            AppGap.hXxs,
+                            Text(
+                              widget.subtitle!,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: context.semanticColors.subtleText,
+                                  ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (widget.headerTrailing != null) ...[
+                      AppGap.wSm,
+                      widget.headerTrailing!,
+                    ],
+                  ],
+                )
+              else
+                Text(
+                  widget.title,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
               widget.formFields != null ? AppGap.hSm : AppGap.hLg,
               // Content - Make it flexible and scrollable
               Flexible(

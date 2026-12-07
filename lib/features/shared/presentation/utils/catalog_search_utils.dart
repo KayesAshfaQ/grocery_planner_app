@@ -324,4 +324,32 @@ class CatalogSearchUtils {
 
     return result;
   }
+
+  /// Returns true when [query] directly matches at least one item's name or
+  /// default unit inside [categoryId] (excluding category-name-only matches).
+  static bool hasDirectItemMatchInCategory({
+    required List<CatalogItem> catalogItems,
+    required int categoryId,
+    required String query,
+    bool includeUnitMatch = true,
+  }) {
+    final trimmed = query.trim().toLowerCase();
+    if (trimmed.isEmpty) return false;
+    final inCategory = deduplicateItems(catalogItems)
+        .where((item) => item.category?.id == categoryId);
+    for (final item in inCategory) {
+      if (_matchesWordPrefix(item.name, trimmed) ||
+          item.name.toLowerCase().contains(trimmed)) {
+        return true;
+      }
+      if (includeUnitMatch) {
+        final unit = item.defaultUnit ?? '';
+        if (_matchesWordPrefix(unit, trimmed) ||
+            unit.toLowerCase().contains(trimmed)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
 }

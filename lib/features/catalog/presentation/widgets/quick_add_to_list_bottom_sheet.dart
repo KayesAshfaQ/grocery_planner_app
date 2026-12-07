@@ -22,6 +22,7 @@ import 'package:grocery_planner_app/features/shared/domain/entities/purchase_lis
 import 'package:grocery_planner_app/features/shared/domain/utils/unit_conversion_utils.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/price_calculator_section.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/shopping_list_picker_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/unit_selector_chips.dart';
 import 'package:intl/intl.dart';
@@ -297,6 +298,39 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
     );
   }
 
+  Future<PurchaseList?> _createListInline(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || !sl.isRegistered<AddPurchaseListUsecase>()) {
+      return null;
+    }
+    final newList = PurchaseList(
+      name: trimmed,
+      currencySymbol: _defaultCurrency,
+      createdAt: DateTime.now(),
+      isCompleted: false,
+    );
+    final result = await sl<AddPurchaseListUsecase>()(newList);
+    if (!mounted) return null;
+    return result.fold(
+      (failure) {
+        AppToast.showError(context, failure.message);
+        return null;
+      },
+      (createdList) {
+        if (sl.isRegistered<AppEventBus>()) {
+          sl<AppEventBus>().fire(
+            list_bloc.AddPurchaseListEvent(item: createdList),
+          );
+        }
+        setState(() {
+          _lists = [createdList, ..._lists];
+          _selectedList = createdList;
+        });
+        return createdList;
+      },
+    );
+  }
+
   Future<void> _createListAndAdd() async {
     if (_isSubmitting) return;
     if (_formKey.currentState?.validate() != true) return;
@@ -541,30 +575,27 @@ class _QuickAddToListBottomSheetState extends State<QuickAddToListBottomSheet> {
                         ),
                       ),
                     ] else ...[
-                      DropdownButtonFormField<PurchaseList>(
-                        initialValue: _selectedList,
-                        decoration: const InputDecoration(
-                          labelText: 'Target Shopping List',
-                          prefixIcon: Icon(Icons.shopping_bag_outlined),
-                        ),
-                        items: _lists.map((list) {
-                          final label = list.name?.trim().isNotEmpty == true
-                              ? list.name!
-                              : 'List #${list.id}';
-                          final suffix = list.isCompleted == true
-                              ? ' (Purchased)'
-                              : '';
-                          return DropdownMenuItem<PurchaseList>(
-                            value: list,
-                            child: Text(
-                              '$label$suffix',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        }).toList(),
+                      ShoppingListPickerField(
+                        label: 'Target Shopping List',
+                        lists: _lists,
+                        selectedList: _selectedList,
+                        alreadyContainsItemListIds: {
+                          for (final list in _lists)
+                            if (list.id != null &&
+                                widget.catalogItem.id != null &&
+                                list.purchaseItems.any(
+                                  (item) =>
+                                      item.catalogId == widget.catalogItem.id,
+                                ))
+                              list.id!,
+                        },
                         onChanged: (value) {
                           setState(() => _selectedList = value);
                         },
+                        onCreateNewList:
+                            sl.isRegistered<AddPurchaseListUsecase>()
+                            ? _createListInline
+                            : null,
                       ),
                       if (existing != null) ...[
                         AppGap.hSm,

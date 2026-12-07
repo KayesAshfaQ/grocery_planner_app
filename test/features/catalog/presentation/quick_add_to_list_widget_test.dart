@@ -13,6 +13,7 @@ import 'package:grocery_planner_app/features/purchase_list/domain/usecases/updat
 import 'package:grocery_planner_app/features/shared/domain/entities/catalog_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_item.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/shopping_list_picker_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -435,21 +436,126 @@ void main() {
         greaterThanOrEqualTo(AppSpacing.sheetTopClearance),
       );
 
-      final dropdownRect = tester.getRect(
-        find.byType(DropdownButtonFormField<PurchaseList>),
-      );
+      final pickerRect = tester.getRect(find.byType(ShoppingListPickerField));
       final clipRect = tester.getRect(
         find
             .ancestor(
-              of: find.byType(DropdownButtonFormField<PurchaseList>),
+              of: find.byType(ShoppingListPickerField),
               matching: find.byType(ClipRect),
             )
             .first,
       );
       expect(
-        dropdownRect.top - clipRect.top,
+        pickerRect.top - clipRect.top,
         greaterThanOrEqualTo(AppSpacing.sheetTopClearance),
       );
+    },
+  );
+
+  testWidgets(
+    'QuickAddToListBottomSheet switches target list and creates a new list inline via ShoppingListPickerBottomSheet',
+    (tester) async {
+      final mockGetLists = MockGetPurchaseListUsecase();
+      final mockAddList = MockAddPurchaseListUsecase();
+      final mockAddItem = MockAddPurchaseItemUsecase();
+      final mockEventBus = MockAppEventBus();
+      when(() => mockEventBus.fire(any())).thenReturn(null);
+
+      sl.registerSingleton<GetPurchaseListUsecase>(mockGetLists);
+      sl.registerSingleton<AddPurchaseListUsecase>(mockAddList);
+      sl.registerSingleton<AddPurchaseItemUsecase>(mockAddItem);
+      sl.registerSingleton<AppEventBus>(mockEventBus);
+
+      const catalogItem = CatalogItem(id: 8, name: 'Bread', defaultUnit: 'pcs');
+      const existingList = PurchaseList(
+        id: 10,
+        name: 'Weekly',
+        currencySymbol: '\$',
+        isCompleted: false,
+        purchaseItems: [],
+      );
+      const secondList = PurchaseList(
+        id: 11,
+        name: 'Weekend',
+        currencySymbol: '\$',
+        isCompleted: false,
+        purchaseItems: [],
+      );
+
+      when(() => mockGetLists())
+          .thenAnswer((_) async => const Right([existingList, secondList]));
+      when(() => mockAddList(any())).thenAnswer(
+        (inv) async => Right(
+          (inv.positionalArguments.first as PurchaseList).copyWith(id: 77),
+        ),
+      );
+      when(() => mockAddItem(any())).thenAnswer(
+        (inv) async => Right(
+          (inv.positionalArguments.first as PurchaseItem).copyWith(id: 202),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () =>
+                    QuickAddToListBottomSheet.show(context, catalogItem),
+                child: const Text('Quick Add'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Quick Add'));
+      await tester.pumpAndSettle();
+
+      // Open modern ShoppingListPickerBottomSheet and switch to Weekend
+      await tester.tap(find.byType(ShoppingListPickerField));
+      await tester.pumpAndSettle();
+      expect(find.byType(ShoppingListPickerBottomSheet), findsOneWidget);
+
+      await tester.tap(find.text('Weekend'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(ShoppingListPickerField),
+          matching: find.text('Weekend'),
+        ),
+        findsOneWidget,
+      );
+
+      // Reopen and create a new list inline
+      await tester.tap(find.byType(ShoppingListPickerField));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+ Create New List'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'New List Name'),
+        'Bakery',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(ShoppingListPickerField),
+          matching: find.text('Bakery'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Add to List'));
+      await tester.pumpAndSettle();
+
+      final added =
+          verify(() => mockAddItem(captureAny())).captured.single
+              as PurchaseItem;
+      expect(added.listId, 77);
     },
   );
 }

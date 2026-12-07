@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grocery_planner_app/config/theme/app_semantic_colors.dart';
@@ -12,12 +11,16 @@ import 'package:grocery_planner_app/features/shared/presentation/widgets/app_emp
 import 'package:grocery_planner_app/features/shared/presentation/widgets/context_menu.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/dialogs/delete_confirmation_dialog.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/legacy_material_surface.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/pinned_tab_bar_header_delegate.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/settings_action_button.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:table_calendar/table_calendar.dart';
 
-/// Main Shopping Schedule page with collapsible [TableCalendar], Upcoming/Completed tabs,
-/// and recurring trip management.
+/// Main Shopping Schedule page with collapsible floating [SliverAppBar],
+/// collapsing [TableCalendar], pinned Upcoming/Completed tabs, and recurring
+/// trip management.
 class SchedulePage extends StatefulWidget {
   final List<Widget>? actions;
 
@@ -110,29 +113,6 @@ class _SchedulePageState extends State<SchedulePage>
     final semantic = context.semanticColors;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Shopping Schedule'),
-        actions:
-            widget.actions ??
-            [
-              IconButton(
-                icon: Icon(
-                  _showCalendar
-                      ? Icons.calendar_today
-                      : Icons.calendar_today_outlined,
-                ),
-                tooltip: _showCalendar ? 'Hide Calendar' : 'Show Calendar',
-                onPressed: () {
-                  setState(() => _showCalendar = !_showCalendar);
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.settings_outlined),
-                tooltip: 'Settings',
-                onPressed: () => context.push('/settings'),
-              ),
-            ],
-      ),
       body: BlocConsumer<ScheduleBloc, ScheduleState>(
         listener: (context, state) {
           if (state is ScheduleLoadedState && state.feedbackMessage != null) {
@@ -148,135 +128,184 @@ class _SchedulePageState extends State<SchedulePage>
               ? state.schedules
               : const <PurchaseSchedule>[];
 
-          return Column(
-            children: [
-              if (_showCalendar)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.pageHorizontal,
-                    AppSpacing.xs,
-                    AppSpacing.pageHorizontal,
-                    AppSpacing.sm,
-                  ),
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: LegacyMaterialSurface(
-                        child: TableCalendar<PurchaseSchedule>(
-                          firstDay: DateTime.utc(2020, 1, 1),
-                          lastDay: DateTime.utc(2035, 12, 31),
-                          focusedDay: _focusedDay,
-                          calendarFormat: _calendarFormat,
-                          availableCalendarFormats: const {
-                            CalendarFormat.month: 'Month',
-                            CalendarFormat.week: 'Week',
-                          },
-                          selectedDayPredicate: (day) =>
-                              _selectedDay != null &&
-                              isSameDay(_selectedDay, day),
-                          eventLoader: (day) =>
-                              _eventsForDay(day, allSchedules),
-                          onDaySelected: (selectedDay, focusedDay) {
-                            setState(() {
-                              if (_selectedDay != null &&
-                                  isSameDay(_selectedDay, selectedDay)) {
-                                _selectedDay = null;
-                              } else {
-                                _selectedDay = selectedDay;
-                              }
-                              _focusedDay = focusedDay;
-                            });
-                          },
-                          onFormatChanged: (format) {
-                            setState(() => _calendarFormat = format);
-                          },
-                          onPageChanged: (focusedDay) {
-                            _focusedDay = focusedDay;
-                          },
-                          headerStyle: HeaderStyle(
-                            titleCentered: false,
-                            formatButtonVisible: true,
-                            formatButtonShowsNext: false,
-                            formatButtonDecoration: BoxDecoration(
-                              color: theme.colorScheme.secondaryContainer,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            formatButtonTextStyle: theme.textTheme.labelSmall!
-                                .copyWith(
-                                  color: theme.colorScheme.onSecondaryContainer,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                            titleTextStyle: theme.textTheme.titleSmall!
-                                .copyWith(fontWeight: FontWeight.w600),
+          final tabBar = TabBar(
+            controller: _tabController,
+            dividerColor: semantic.cardBorder,
+            tabs: const [
+              Tab(text: 'Upcoming'),
+              Tab(text: 'Completed'),
+            ],
+          );
+
+          return SafeArea(
+            bottom: false,
+            child: NestedScrollView(
+              floatHeaderSlivers: true,
+              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                SliverAppBar(
+                  title: const Text('Shopping Schedule'),
+                  floating: true,
+                  snap: true,
+                  pinned: false,
+                  primary: false,
+                  forceElevated: innerBoxIsScrolled,
+                  actions:
+                      widget.actions ??
+                      [
+                        IconButton(
+                          icon: Icon(
+                            _showCalendar
+                                ? Icons.calendar_today
+                                : Icons.calendar_today_outlined,
                           ),
-                          calendarStyle: CalendarStyle(
-                            todayDecoration: BoxDecoration(
-                              color: theme.colorScheme.secondaryContainer,
-                              shape: BoxShape.circle,
+                          tooltip: _showCalendar
+                              ? 'Hide Calendar'
+                              : 'Show Calendar',
+                          onPressed: () {
+                            setState(() => _showCalendar = !_showCalendar);
+                          },
+                        ),
+                        const SettingsActionButton(),
+                      ],
+                ),
+                if (_showCalendar)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.pageHorizontal,
+                        AppSpacing.xs,
+                        AppSpacing.pageHorizontal,
+                        AppSpacing.sm,
+                      ),
+                      child: Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: LegacyMaterialSurface(
+                            child: TableCalendar<PurchaseSchedule>(
+                              firstDay: DateTime.utc(2020, 1, 1),
+                              lastDay: DateTime.utc(2035, 12, 31),
+                              focusedDay: _focusedDay,
+                              calendarFormat: _calendarFormat,
+                              availableCalendarFormats: const {
+                                CalendarFormat.month: 'Month',
+                                CalendarFormat.week: 'Week',
+                              },
+                              selectedDayPredicate: (day) =>
+                                  _selectedDay != null &&
+                                  isSameDay(_selectedDay, day),
+                              eventLoader: (day) =>
+                                  _eventsForDay(day, allSchedules),
+                              onDaySelected: (selectedDay, focusedDay) {
+                                setState(() {
+                                  if (_selectedDay != null &&
+                                      isSameDay(_selectedDay, selectedDay)) {
+                                    _selectedDay = null;
+                                  } else {
+                                    _selectedDay = selectedDay;
+                                  }
+                                  _focusedDay = focusedDay;
+                                });
+                              },
+                              onFormatChanged: (format) {
+                                setState(() => _calendarFormat = format);
+                              },
+                              onPageChanged: (focusedDay) {
+                                _focusedDay = focusedDay;
+                              },
+                              headerStyle: HeaderStyle(
+                                titleCentered: false,
+                                formatButtonVisible: true,
+                                formatButtonShowsNext: false,
+                                formatButtonDecoration: BoxDecoration(
+                                  color: theme.colorScheme.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                formatButtonTextStyle: theme
+                                    .textTheme
+                                    .labelSmall!
+                                    .copyWith(
+                                      color: theme
+                                          .colorScheme
+                                          .onSecondaryContainer,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                titleTextStyle: theme.textTheme.titleSmall!
+                                    .copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              calendarStyle: CalendarStyle(
+                                todayDecoration: BoxDecoration(
+                                  color: theme.colorScheme.secondaryContainer,
+                                  shape: BoxShape.circle,
+                                ),
+                                todayTextStyle: TextStyle(
+                                  color: theme.colorScheme.onSecondaryContainer,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                selectedDecoration: BoxDecoration(
+                                  color: theme.colorScheme.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                                selectedTextStyle: TextStyle(
+                                  color: theme.colorScheme.onPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                markerDecoration: BoxDecoration(
+                                  color: theme.colorScheme.secondary,
+                                  shape: BoxShape.circle,
+                                ),
+                                markersMaxCount: 3,
+                              ),
                             ),
-                            todayTextStyle: TextStyle(
-                              color: theme.colorScheme.onSecondaryContainer,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            selectedDecoration: BoxDecoration(
-                              color: theme.colorScheme.primary,
-                              shape: BoxShape.circle,
-                            ),
-                            selectedTextStyle: TextStyle(
-                              color: theme.colorScheme.onPrimary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            markerDecoration: BoxDecoration(
-                              color: theme.colorScheme.secondary,
-                              shape: BoxShape.circle,
-                            ),
-                            markersMaxCount: 3,
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              if (_selectedDay != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.pageHorizontal,
-                    0,
-                    AppSpacing.pageHorizontal,
-                    AppSpacing.xs,
-                  ),
-                  child: Row(
-                    children: [
-                      InputChip(
-                        avatar: Icon(
-                          Icons.filter_alt_outlined,
-                          size: 16,
-                          color: theme.colorScheme.onSecondaryContainer,
-                        ),
-                        label: Text(
-                          'Showing ${DateFormat('MMM d, yyyy').format(_selectedDay!)}',
-                        ),
-                        onDeleted: () => setState(() => _selectedDay = null),
-                        backgroundColor: theme.colorScheme.secondaryContainer,
-                        labelStyle: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSecondaryContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
+                if (_selectedDay != null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.pageHorizontal,
+                        0,
+                        AppSpacing.pageHorizontal,
+                        AppSpacing.xs,
                       ),
-                    ],
+                      child: Row(
+                        children: [
+                          InputChip(
+                            avatar: Icon(
+                              Icons.filter_alt_outlined,
+                              size: 16,
+                              color: theme.colorScheme.onSecondaryContainer,
+                            ),
+                            label: Text(
+                              'Showing ${DateFormat('MMM d, yyyy').format(_selectedDay!)}',
+                            ),
+                            onDeleted: () =>
+                                setState(() => _selectedDay = null),
+                            backgroundColor:
+                                theme.colorScheme.secondaryContainer,
+                            labelStyle: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.onSecondaryContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: PinnedTabBarHeaderDelegate(
+                    tabBar: tabBar,
+                    backgroundColor: theme.scaffoldBackgroundColor,
+                    rebuildKey: theme.brightness,
                   ),
                 ),
-              TabBar(
-                controller: _tabController,
-                dividerColor: semantic.cardBorder,
-                tabs: const [
-                  Tab(text: 'Upcoming'),
-                  Tab(text: 'Completed'),
-                ],
-              ),
-              Expanded(child: _buildBody(context, state)),
-            ],
+              ],
+              body: _buildBody(context, state),
+            ),
           );
         },
       ),
@@ -354,31 +383,44 @@ class _SchedulePageState extends State<SchedulePage>
   }) {
     if (schedules.isEmpty) {
       final hasDateFilter = _selectedDay != null;
-      return AppEmptyState(
-        icon: isCompletedTab
-            ? Icons.event_available_outlined
-            : Icons.calendar_month_outlined,
-        title: hasDateFilter
-            ? 'No trips on this date'
-            : (isCompletedTab
-                  ? 'No completed shopping trips yet'
-                  : 'No upcoming shopping trips'),
-        description: hasDateFilter
-            ? 'Select another date on the calendar or clear the date filter.'
-            : (isCompletedTab
-                  ? 'Completed trips will appear here for your reference.'
-                  : 'Plan your next grocery run with reminders and optional weekly recurrence.'),
-        actionLabel: hasDateFilter
-            ? 'Clear Date Filter'
-            : (isCompletedTab ? null : 'Schedule a Trip'),
-        actionIcon: hasDateFilter
-            ? Icons.filter_alt_off_outlined
-            : Icons.add_rounded,
-        onAction: hasDateFilter
-            ? () => setState(() => _selectedDay = null)
-            : (isCompletedTab
-                  ? null
-                  : () => ScheduleFormBottomSheet.showAdd(context)),
+      return RefreshIndicator(
+        onRefresh: () async {
+          context.read<ScheduleBloc>().add(const LoadSchedulesEvent());
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: AppEmptyState(
+                icon: isCompletedTab
+                    ? Icons.event_available_outlined
+                    : Icons.calendar_month_outlined,
+                title: hasDateFilter
+                    ? 'No trips on this date'
+                    : (isCompletedTab
+                          ? 'No completed shopping trips yet'
+                          : 'No upcoming shopping trips'),
+                description: hasDateFilter
+                    ? 'Select another date on the calendar or clear the date filter.'
+                    : (isCompletedTab
+                          ? 'Completed trips will appear here for your reference.'
+                          : 'Plan your next grocery run with reminders and optional weekly recurrence.'),
+                actionLabel: hasDateFilter
+                    ? 'Clear Date Filter'
+                    : (isCompletedTab ? null : 'Schedule a Trip'),
+                actionIcon: hasDateFilter
+                    ? Icons.filter_alt_off_outlined
+                    : Icons.add_rounded,
+                onAction: hasDateFilter
+                    ? () => setState(() => _selectedDay = null)
+                    : (isCompletedTab
+                          ? null
+                          : () => ScheduleFormBottomSheet.showAdd(context)),
+              ),
+            ),
+          ],
+        ),
       );
     }
 
@@ -387,6 +429,7 @@ class _SchedulePageState extends State<SchedulePage>
         context.read<ScheduleBloc>().add(const LoadSchedulesEvent());
       },
       child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.pageHorizontal,
           AppSpacing.md,

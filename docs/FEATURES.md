@@ -32,9 +32,11 @@ Maintain a master catalog of frequently purchased grocery items and organize the
 
 ### Capabilities
 - Pre-populate common grocery items and default categories with distinct colorful product visuals on first launch (with one-time backfill for existing seeded items)
+- Scroll comfortably with a collapsible floating/snap `SliverAppBar` and shared top `AppSearchBar` above a pinned `Items | Categories` `TabBar`
 - Add and edit catalog items with name, unit, barcode, auto-suggested/custom rich visuals (`ProductVisualPickerBottomSheet`: colorful product emojis, curated/Line Awesome icons, or image URLs), and a modern searchable `CategoryPickerBottomSheet`
 - Search items and categories together from a single top `AppSearchBar` with deduplicated word-prefix matching, live tab match counts, top suggested category chip highlighting beside the active filter without changing selection, and item-matched badges on the `Categories` tab
-- Quick-add catalog items directly into an active purchase list (including one-tap unit conversion and unit-aware duplicate merging)
+- Toggle Categories between 2-column Grid and compact List views from the AppBar (persisted via `SharedPreferences`), and tap any category to open a full-screen modal `CategoryItemsBottomSheet` (with left `×` close button, fixed search bar with smart search pre-fill, Quick Add, Edit/Delete, and bottom-right `Add Item` FAB pre-assigned to that category)
+- Quick-add catalog items directly into an active or newly created purchase list via a modern searchable `ShoppingListPickerBottomSheet` (with Active/Purchased badges, `"Already in list"` indicators, one-tap unit conversion, and unit-aware duplicate merging)
 - Create, edit, and delete custom categories with rich emojis or tree-shake-safe vector icons
 
 ### Default Categories (Seeded on First Launch)
@@ -55,7 +57,8 @@ Maintain a master catalog of frequently purchased grocery items and organize the
 Plan shopping trips with reminders and notifications.
 
 ### Capabilities
-- Schedule future shopping trips
+- Browse scheduled trips with a collapsible floating/snap `SliverAppBar`, collapsing `TableCalendar`, and pinned `Upcoming | Completed` tabs
+- Schedule future shopping trips with a modern searchable `ShoppingListPickerBottomSheet` (including inline list creation)
 - Set location/store for each trip
 - Add notes and planning details
 - Receive notifications before scheduled trips
@@ -74,6 +77,7 @@ Plan shopping trips with reminders and notifications.
 Track spending patterns and purchase history.
 
 ### Capabilities
+- Browse analytics with a collapsible floating/snap `SliverAppBar` (with `SafeArea` and pinned `< Date Range >` navigator) and pull-to-refresh
 - Weekly spending reports
 - Monthly spending summaries
 - Category-wise spending breakdown

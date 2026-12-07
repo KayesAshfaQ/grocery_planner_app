@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Collapsible AppBars, Category Items Sheet, View Toggle & Modern Shopping List Picker**:
+  - Upgraded `CatalogPage`, `SchedulePage`, and `ReportsPage` with `SafeArea(bottom: false)` and floating + snap `SliverAppBar(primary: false)` scroll headers (`PinnedTabBarHeaderDelegate` pinning `TabBar`s on `CatalogPage` and `SchedulePage` while search and `TableCalendar` collapse smoothly, and `_PinnedDateRangeHeaderDelegate` pinning the `< Date Range >` navigator below the status bar on `ReportsPage`)
+  - Added full-screen modal `CategoryItemsBottomSheet` (`MaterialPageRoute(fullscreenDialog: true)` over the root navigator with `Scaffold`, `AppBar` with left `×` close button, category avatar/title/live count, fixed `AppSearchBar`, rounded-tile items synced with `CatalogBloc`, Quick Add, Edit/Delete actions, and bottom-right `Add Item` Extended FAB pre-selected to the category), smart search pre-fill via `CatalogSearchUtils.hasDirectItemMatchInCategory`, optional header slots on `AppBottomSheet`, and `initialCategory` support on `CatalogItemFormBottomSheet`
+  - Added persisted Grid/List view toggle (`CategoryViewModePrefs` via `SharedPreferences`) in `CatalogPage` (visible when `Categories` tab is active) and `CategoryPage`, with `CategoriesTabView` supporting both `SliverGrid` and `SliverList.separated` inside `CustomScrollView`
+  - Added modern reusable `ShoppingListPickerField` and searchable `ShoppingListPickerBottomSheet` (Active/Purchased pills, item count badges, `"Already in list"` indicator, and inline `"+ Create New List"` flow) replacing `DropdownButtonFormField` in `QuickAddToListBottomSheet` and `ScheduleFormBottomSheet`
+
 - **Catalog Interactive `TabBarView`, Cross-Tab Smart Search, Rich Product Visuals & Modern Category Picker**:
   - Upgraded `CatalogPage` with a shared top `AppSearchBar`, live match counts on Material 3 `TabBar` (`Items (N)` | `Categories (M)`), and a swipeable `TabBarView` synced with the FAB
   - Upgraded `CatalogSearchUtils.filterCatalogItems` & `resolveSmartSearch` with defensive deduplication and tiered word-prefix search (prioritizing item name/unit matches before category-name and substring fallbacks so queries like `"oil"` return only actual oils without mid-word noise), highlighting and promoting the top suggested category chips beside the active selection without overriding it, and surfacing item-matched categories with match-count pills on `CategoriesTabView`

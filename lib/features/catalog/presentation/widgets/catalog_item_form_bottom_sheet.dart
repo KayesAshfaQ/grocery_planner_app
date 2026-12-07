@@ -18,21 +18,25 @@ import 'package:material_ui/material_ui.dart';
 class CatalogItemFormConfig {
   final String title;
   final CatalogItem? initialItem;
+  final Category? initialCategory;
   final bool isEditMode;
   final String successMessage;
 
   CatalogItemFormConfig({
     required this.title,
     this.initialItem,
+    this.initialCategory,
     required this.isEditMode,
     required this.successMessage,
   });
 
-  factory CatalogItemFormConfig.forAdd() => CatalogItemFormConfig(
-    title: 'Add New Catalog Item',
-    isEditMode: false,
-    successMessage: 'Catalog item added successfully',
-  );
+  factory CatalogItemFormConfig.forAdd({Category? initialCategory}) =>
+      CatalogItemFormConfig(
+        title: 'Add New Catalog Item',
+        initialCategory: initialCategory,
+        isEditMode: false,
+        successMessage: 'Catalog item added successfully',
+      );
 
   factory CatalogItemFormConfig.forEdit(CatalogItem item) =>
       CatalogItemFormConfig(
@@ -48,7 +52,10 @@ class CatalogItemFormBottomSheet extends StatefulWidget {
 
   const CatalogItemFormBottomSheet({super.key, required this.config});
 
-  static Future<void> showAdd(BuildContext context) {
+  static Future<void> showAdd(
+    BuildContext context, {
+    Category? initialCategory,
+  }) {
     return AppBottomSheet.show(
       context: context,
       child: MultiBlocProvider(
@@ -57,7 +64,9 @@ class CatalogItemFormBottomSheet extends StatefulWidget {
           BlocProvider.value(value: context.read<CatalogBloc>()),
         ],
         child: CatalogItemFormBottomSheet(
-          config: CatalogItemFormConfig.forAdd(),
+          config: CatalogItemFormConfig.forAdd(
+            initialCategory: initialCategory,
+          ),
         ),
       ),
     );
@@ -100,7 +109,7 @@ class _CatalogItemFormBottomSheetState
     _nameController = TextEditingController(text: item?.name ?? '');
     _unitController = TextEditingController(text: item?.defaultUnit ?? '');
     _barcodeController = TextEditingController(text: item?.barcode ?? '');
-    _selectedCategory = item?.category;
+    _selectedCategory = item?.category ?? widget.config.initialCategory;
     final initialVisual = item?.imageUri?.trim();
     _selectedVisualUri = (initialVisual != null && initialVisual.isNotEmpty)
         ? initialVisual

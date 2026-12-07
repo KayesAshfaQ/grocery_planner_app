@@ -1,12 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:grocery_planner_app/config/theme/app_spacing.dart';
+import 'package:grocery_planner_app/core/di/service_locator.dart';
+import 'package:grocery_planner_app/core/event/app_event_bus.dart';
 import 'package:grocery_planner_app/core/extensions/datetime_extension.dart';
+import 'package:grocery_planner_app/core/services/user_settings_service.dart';
+import 'package:grocery_planner_app/features/purchase_list/domain/usecases/add_purchase_list_usecase.dart';
+import 'package:grocery_planner_app/features/purchase_list/presentation/blocs/purchase_list/purchase_list_bloc.dart'
+    as list_bloc;
 import 'package:grocery_planner_app/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_list.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/purchase_schedule.dart';
 import 'package:grocery_planner_app/features/shared/domain/entities/schedule_recurrence.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/bottom_sheets/app_bottom_sheet.dart';
+import 'package:grocery_planner_app/features/shared/presentation/widgets/shopping_list_picker_bottom_sheet.dart';
 import 'package:grocery_planner_app/features/shared/presentation/widgets/toast/app_toast.dart';
 
 /// Preset reminder lead-time options for a scheduled shopping trip.
@@ -130,6 +137,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
   late final TextEditingController _storeAddressController;
   late final TextEditingController _noteController;
 
+  late List<PurchaseList> _lists;
   int? _selectedListId;
   late DateTime _marketDate;
   late bool _reminderEnabled;
@@ -137,12 +145,23 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
   DateTime? _notifyAt;
   ScheduleRecurrence _recurrence = ScheduleRecurrence.none;
 
-  List<PurchaseList> get _selectableLists =>
-      widget.availableLists.where((list) => list.id != null).toList();
+  PurchaseList? get _selectedList {
+    final targetId = _selectedListId;
+    if (targetId == null) return null;
+    for (final list in _lists) {
+      if (list.id == targetId) return list;
+    }
+    return null;
+  }
+
+  String get _defaultCurrency => sl.isRegistered<UserSettingsService>()
+      ? UserSettingsService.instance.defaultCurrency
+      : '\$';
 
   @override
   void initState() {
     super.initState();
+    _lists = widget.availableLists.where((list) => list.id != null).toList();
     final initial = widget.config.initialSchedule;
 
     _storeAddressController = TextEditingController(
@@ -151,9 +170,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
     _noteController = TextEditingController(text: initial?.note ?? '');
 
     if (initial != null) {
-      final hasMatchingList = _selectableLists.any(
-        (list) => list.id == initial.listId,
-      );
+      final hasMatchingList = _lists.any((list) => list.id == initial.listId);
       _selectedListId = hasMatchingList ? initial.listId : null;
       _marketDate = initial.marketDate;
       _reminderEnabled = initial.notifyAt != null;
@@ -169,8 +186,8 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
         10,
         0,
       );
-      if (_selectableLists.isNotEmpty) {
-        _selectedListId = _selectableLists.first.id;
+      if (_lists.isNotEmpty) {
+        _selectedListId = _lists.first.id;
       }
       _reminderEnabled = true;
       _reminderPreset = _ReminderPreset.oneHour;
@@ -312,8 +329,41 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
     });
   }
 
+  Future<PurchaseList?> _createListInline(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || !sl.isRegistered<AddPurchaseListUsecase>()) {
+      return null;
+    }
+    final newList = PurchaseList(
+      name: trimmed,
+      currencySymbol: _defaultCurrency,
+      createdAt: DateTime.now(),
+      isCompleted: false,
+    );
+    final result = await sl<AddPurchaseListUsecase>()(newList);
+    if (!mounted) return null;
+    return result.fold(
+      (failure) {
+        AppToast.showError(context, failure.message);
+        return null;
+      },
+      (createdList) {
+        if (sl.isRegistered<AppEventBus>()) {
+          sl<AppEventBus>().fire(
+            list_bloc.AddPurchaseListEvent(item: createdList),
+          );
+        }
+        setState(() {
+          _lists = [createdList, ..._lists];
+          _selectedListId = createdList.id;
+        });
+        return createdList;
+      },
+    );
+  }
+
   void _handleSubmit() {
-    if (_selectableLists.isEmpty) {
+    if (_lists.isEmpty) {
       AppToast.showWarning(
         context,
         'Create a purchase list first before scheduling a trip.',
@@ -336,13 +386,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
         ? (_notifyAt ?? _computePresetNotifyAt(_marketDate, _reminderPreset))
         : null;
 
-    PurchaseList? matchedList;
-    for (final list in _selectableLists) {
-      if (list.id == _selectedListId) {
-        matchedList = list;
-        break;
-      }
-    }
+    final matchedList = _selectedList;
 
     final initial = widget.config.initialSchedule;
     final schedule = widget.config.isEditMode && initial != null
@@ -420,7 +464,7 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
   }
 
   Widget _buildListSelector(ThemeData theme, ColorScheme colorScheme) {
-    if (_selectableLists.isEmpty) {
+    if (_lists.isEmpty) {
       return Container(
         width: double.infinity,
         padding: AppEdgeInsets.allMd,
@@ -446,33 +490,18 @@ class _ScheduleFormBottomSheetState extends State<ScheduleFormBottomSheet> {
       );
     }
 
-    return DropdownButtonFormField<int>(
-      initialValue: _selectedListId,
-      isExpanded: true,
-      decoration: const InputDecoration(
-        labelText: 'Purchase List',
-        prefixIcon: Icon(Icons.shopping_cart_outlined),
-        border: OutlineInputBorder(),
-      ),
-      items: _selectableLists.map((list) {
-        final name = list.name?.trim();
-        final displayName = (name != null && name.isNotEmpty)
-            ? name
-            : 'List #${list.id}';
-        final itemCount = list.purchaseItems.length;
-        return DropdownMenuItem<int>(
-          value: list.id,
-          child: Text(
-            '$displayName ($itemCount ${itemCount == 1 ? 'item' : 'items'})',
-            overflow: TextOverflow.ellipsis,
-          ),
-        );
-      }).toList(),
+    return ShoppingListPickerField(
+      label: 'Purchase List',
+      lists: _lists,
+      selectedList: _selectedList,
       onChanged: (value) {
         setState(() {
-          _selectedListId = value;
+          _selectedListId = value.id;
         });
       },
+      onCreateNewList: sl.isRegistered<AddPurchaseListUsecase>()
+          ? _createListInline
+          : null,
       validator: (value) {
         if (value == null) {
           return 'Please select a purchase list';
